@@ -20,51 +20,327 @@
 </head>
 <body>
 
-  <!-- ==================== SCREEN 1: HOME HUB ==================== -->
+  <!-- ==================== SCREEN 1: ADAPTIVE STUDENT PORTAL ==================== -->
   <section id="homeScreen" class="screen active">
-    <header class="topbar">
-      <div class="topbar-left">
-        <div class="brand-mark" aria-hidden="true">M</div>
-        <div class="brand-text">
-          <span class="brand-title" id="homePortalTitle">OSSSC MPHW(F) CBT</span>
-          <span class="brand-sub" id="homeInstituteName">ANM / MPHW(F) Exam Prep</span>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <a href="./admin.html" class="btn btn-tonal btn-sm" title="Teacher Publishing Panel">Teacher</a>
-        <button type="button" class="theme-btn" id="homeThemeBtn" aria-label="Toggle theme"></button>
-      </div>
-    </header>
+    <div class="app-shell">
+      <!-- Desktop / Tablet M3 Navigation Rail (>900px) -->
+      <aside class="m3-nav-rail" aria-label="Primary navigation">
+        <div class="rail-brand" aria-hidden="true">M</div>
+        <button type="button" class="m3-nav-item active" data-tab="tests">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span class="m3-nav-label">Tests</span>
+        </button>
+        <button type="button" class="m3-nav-item" data-tab="leaderboard">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </span>
+          <span class="m3-nav-label">Ranks</span>
+        </button>
+        <button type="button" class="m3-nav-item" data-tab="performance">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </span>
+          <span class="m3-nav-label">Matrix</span>
+        </button>
+        <button type="button" class="m3-nav-item" data-tab="syllabus">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <span class="m3-nav-label">Syllabus</span>
+        </button>
+        <button type="button" class="m3-nav-item" data-tab="saved">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </span>
+          <span class="m3-nav-label">Saved</span>
+        </button>
+      </aside>
 
-    <main class="page-container">
-      <div class="home-hero">
-        <h1 id="heroPortalHeading">OSSSC MPHW(F) CBT Practice Portal</h1>
-        <p>Timed Computer-Based Tests designed for Android phones, iPhones, iPads, and tablets. Submit to unlock instant scorecards and step-by-step solutions.</p>
-        <div class="hero-chip-row">
-          <span class="info-chip">+1.0 Correct</span>
-          <span class="info-chip">&minus;0.25 Wrong</span>
-          <span class="info-chip">Auto-Save Enabled</span>
-          <span class="info-chip" id="catalogStatusChip">Loading tests...</span>
-        </div>
-      </div>
+      <div class="shell-main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="brand-mark" aria-hidden="true">M</div>
+            <div class="brand-text">
+              <span class="brand-title" id="homePortalTitle">OSSSC MPHW(F) CBT</span>
+              <span class="brand-sub" id="homeInstituteName">ANM / MPHW(F) Exam Prep</span>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="btn btn-tonal btn-sm" id="topSignInBtn">Sign In</button>
+            <button type="button" class="theme-btn" id="homeThemeBtn" aria-label="Toggle theme"></button>
+          </div>
+        </header>
 
-      <div id="homePendingSyncBanner" class="sync-banner" role="status">
-        <span id="homePendingSyncText">Pending results waiting to sync.</span>
-        <button type="button" class="btn btn-warning-tonal btn-sm" id="homeRetrySyncBtn">Retry Sync Now</button>
-      </div>
+        <main class="page-container">
+          <!-- Hero Greeting Strip (Always at top) -->
+          <section class="greeting-strip" aria-label="Daily greeting and student status">
+            <div class="greeting-top">
+              <div class="greeting-clock-wrap">
+                <span class="greeting-date" id="liveDateText">Loading date...</span>
+                <span class="greeting-time" id="liveClockText">--:--:--</span>
+              </div>
+              <div class="greeting-badges">
+                <span class="countdown-pill" id="examCountdownPill" style="display:none;">Exam Countdown</span>
+                <span class="student-chip" id="verifiedStudentChip">
+                  <span id="verifiedStudentLabel">Guest Student</span>
+                  <button type="button" class="student-chip-action" id="switchStudentBtn">Verify</button>
+                </span>
+              </div>
+            </div>
+            <div id="pinnedNoticeBox" class="pinned-notice" role="status">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span id="pinnedNoticeText"></span>
+            </div>
+            <div class="quote-row">
+              <span class="quote-text" id="dailyQuoteText">"Consistency beats intensity."</span>
+              <button type="button" class="btn btn-surface btn-icon" id="refreshQuoteBtn" title="Next quote" aria-label="Show another daily quote">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+              </button>
+            </div>
+          </section>
 
-      <div class="filter-bar" role="tablist" aria-label="Filter tests">
-        <button type="button" class="filter-pill active" data-filter="all">All</button>
-        <button type="button" class="filter-pill" data-filter="topic_wise">Topic-Wise (25Q)</button>
-        <button type="button" class="filter-pill" data-filter="section_wise">Section-Wise</button>
-        <button type="button" class="filter-pill" data-filter="full_mock">Full-Length Mock (100Q)</button>
-      </div>
+          <div id="homePendingSyncBanner" class="sync-banner" role="status">
+            <span id="homePendingSyncText">Pending results waiting to sync.</span>
+            <button type="button" class="btn btn-warning-tonal btn-sm" id="homeRetrySyncBtn">Retry Sync Now</button>
+          </div>
 
-      <div id="testsGrid" class="tests-grid"></div>
-      <div id="testsEmpty" class="empty-state" style="display:none;">
-        <p>No tests found for this filter yet.</p>
+          <!-- ========== TAB 1: TESTS HUB ========== -->
+          <div id="tabTests" class="portal-tab active">
+            <div class="summary-pill-row">
+              <div class="summary-pill-card sky">
+                <span class="summary-pill-k">Available</span>
+                <span class="summary-pill-v" id="statTotalTests">0</span>
+              </div>
+              <div class="summary-pill-card mint">
+                <span class="summary-pill-k">Completed</span>
+                <span class="summary-pill-v" id="statDoneTests">0</span>
+              </div>
+              <div class="summary-pill-card peach">
+                <span class="summary-pill-k">Pending</span>
+                <span class="summary-pill-v" id="statPendingTests">0</span>
+              </div>
+            </div>
+
+            <div class="filter-bar" role="tablist" aria-label="Filter tests">
+              <button type="button" class="filter-pill active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="pending">Pending</button>
+              <button type="button" class="filter-pill" data-filter="completed">Completed</button>
+              <button type="button" class="filter-pill" data-filter="topic_wise">Topic-Wise (25Q)</button>
+              <button type="button" class="filter-pill" data-filter="section_wise">Section-Wise</button>
+              <button type="button" class="filter-pill" data-filter="full_mock">Full-Length Mock (100Q)</button>
+            </div>
+
+            <div id="testsGrid" class="tests-grid"></div>
+            <div id="testsEmpty" class="empty-state" style="display:none;">
+              <p>No tests found for this filter yet.</p>
+            </div>
+          </div>
+
+          <!-- ========== TAB 2: LIVE LEADERBOARD ========== -->
+          <div id="tabLeaderboard" class="portal-tab">
+            <div class="lb-controls">
+              <div>
+                <h2 style="font-size:20px; margin-bottom:2px;">Live Batch Leaderboard</h2>
+                <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant);">Ranked by Net Score, then Accuracy %, then fastest time.</p>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <select id="lbTestSelect" class="lb-select" aria-label="Select leaderboard test">
+                  <option value="ALL">Overall Batch Leaderboard</option>
+                </select>
+                <button type="button" class="btn btn-surface btn-sm" id="lbRefreshBtn">Refresh</button>
+              </div>
+            </div>
+
+            <div id="lbYourRankBanner" class="sync-banner" style="background:var(--pastel-sky-bg); border-color:var(--pastel-sky-border); color:var(--md-sys-color-on-primary-container); display:none;">
+              <span id="lbYourRankText">Your Rank: —</span>
+            </div>
+
+            <div id="lbPodium" class="podium-grid"></div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Student Name</th>
+                    <th>Roll No</th>
+                    <th>Net Score</th>
+                    <th>C / W</th>
+                    <th>Accuracy</th>
+                    <th>Time</th>
+                    <th>Submitted On</th>
+                  </tr>
+                </thead>
+                <tbody id="lbTableBody">
+                  <tr><td colspan="8" style="text-align:center; padding:24px; color:var(--md-sys-color-on-surface-variant);">Loading leaderboard...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ========== TAB 3: PERFORMANCE MATRIX ========== -->
+          <div id="tabPerformance" class="portal-tab">
+            <div id="perfLockedCard" class="card-surface" style="text-align:center; padding:32px 20px;">
+              <h2>Unlock Your Personal Performance Matrix</h2>
+              <p style="font-size:13.5px; color:var(--md-sys-color-on-surface-variant); margin:8px 0 18px;">Verify your registered Name &amp; Roll No to view your score trends, section mastery, rank history, and weakest ANM units.</p>
+              <button type="button" class="btn btn-primary" id="perfVerifyBtn">Verify Name &amp; Roll No</button>
+            </div>
+
+            <div id="perfContent" style="display:none;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                <div>
+                  <h2 style="font-size:20px; margin-bottom:2px;">Performance Matrix</h2>
+                  <p id="perfStudentSub" style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant);"></p>
+                </div>
+                <button type="button" class="btn btn-surface btn-sm" id="perfRefreshBtn">Refresh Stats</button>
+              </div>
+
+              <div class="perf-kpi-grid">
+                <div class="kpi-card sky"><div class="kpi-label">Tests Attempted</div><div class="kpi-value" id="pkTests">0/0</div></div>
+                <div class="kpi-card mint"><div class="kpi-label">Avg Net Score</div><div class="kpi-value" id="pkAvg">0</div></div>
+                <div class="kpi-card peach"><div class="kpi-label">Best Score</div><div class="kpi-value" id="pkBest">0</div></div>
+                <div class="kpi-card indigo"><div class="kpi-label">Overall Accuracy</div><div class="kpi-value" id="pkAcc">0%</div></div>
+                <div class="kpi-card lavender"><div class="kpi-label">Qs Practiced</div><div class="kpi-value" id="pkQs">0</div></div>
+                <div class="kpi-card mint"><div class="kpi-label">Active Streak</div><div class="kpi-value" id="pkStreak">0d</div></div>
+              </div>
+
+              <div class="card-surface">
+                <h2 style="font-size:16px; margin-bottom:10px;">Score &amp; Accuracy Trend</h2>
+                <div class="chart-box">
+                  <canvas id="perfTrendCanvas" width="800" height="220"></canvas>
+                </div>
+              </div>
+
+              <div class="part-grid" style="margin-bottom:14px;">
+                <div class="card-surface" style="margin-bottom:0;">
+                  <h2 style="font-size:16px; margin-bottom:12px;">4-Section Mastery Breakdown</h2>
+                  <div class="mastery-list" id="perfMasteryList"></div>
+                </div>
+                <div class="card-surface" style="margin-bottom:0;">
+                  <h2 style="font-size:16px; margin-bottom:12px;">My Weakest ANM Units</h2>
+                  <div id="perfWeakUnitsList" style="display:flex; flex-direction:column; gap:8px;">
+                    <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Attempt tests to detect weak units automatically.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-surface">
+                <h2 style="font-size:16px; margin-bottom:10px;">Personal Test History</h2>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Test Title</th>
+                        <th>Date</th>
+                        <th>Mode</th>
+                        <th>Net Score</th>
+                        <th>Accuracy</th>
+                        <th>Time</th>
+                        <th>Rank</th>
+                      </tr>
+                    </thead>
+                    <tbody id="perfHistoryBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========== TAB 4: INC ANM SYLLABUS CHECKLIST ========== -->
+          <div id="tabSyllabus" class="portal-tab">
+            <div class="syl-hero">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div>
+                  <h2 style="font-size:20px; margin-bottom:2px;">ANM / MPHW(F) Syllabus Tracker</h2>
+                  <p id="sylSummaryText" style="font-size:13px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">0 / 118 topics completed &bull; 0%</p>
+                </div>
+                <button type="button" class="btn btn-tonal btn-sm" id="sylSyncCloudBtn">Sync Progress to Cloud</button>
+              </div>
+              <div class="mastery-track" style="height:12px;">
+                <div class="mastery-fill mint" id="sylOverallBar" style="width:0%;"></div>
+              </div>
+              <div id="sylSyncStatus" style="font-size:12px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">Saved locally on this device.</div>
+              <div class="syl-toolbar">
+                <input type="search" id="sylSearchInput" class="syl-search" placeholder="Search unit (e.g., Immunization, Midwifery, Ratio)..." />
+                <button type="button" class="filter-pill active" data-syl-filter="all">All</button>
+                <button type="button" class="filter-pill" data-syl-filter="pending">Pending</button>
+                <button type="button" class="filter-pill" data-syl-filter="studied">Studied</button>
+                <button type="button" class="filter-pill" data-syl-filter="revised">Revised ✓</button>
+              </div>
+            </div>
+            <div id="sylAccordionsWrap"></div>
+          </div>
+
+          <!-- ========== TAB 5: SAVED MISTAKES & EXAM BLUEPRINT ========== -->
+          <div id="tabSaved" class="portal-tab">
+            <div class="card-surface">
+              <h2 style="font-size:17px;">OSSSC MPHW(F) Official Exam Blueprint</h2>
+              <div class="blueprint-grid">
+                <div class="bp-tile sky"><div class="bp-num">60</div><div class="bp-lbl">ANM Syllabus Theory</div></div>
+                <div class="bp-tile mint"><div class="bp-num">25</div><div class="bp-lbl">Practical Skills</div></div>
+                <div class="bp-tile peach"><div class="bp-num">10</div><div class="bp-lbl">Arithmetic (HSC)</div></div>
+                <div class="bp-tile lavender"><div class="bp-num">5</div><div class="bp-lbl">English (HSC)</div></div>
+              </div>
+              <div class="hero-chip-row" style="margin-top:12px;">
+                <span class="info-chip">100 Marks / 100 Qs</span>
+                <span class="info-chip">2 Hours (120 mins)</span>
+                <span class="info-chip">&minus;0.25 Negative Marking</span>
+                <span class="info-chip">Qualifying: 30% SC/ST/PwD &bull; 35% Gen</span>
+              </div>
+            </div>
+
+            <div class="card-surface">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                <h2 style="margin-bottom:0;">Saved Mistakes &amp; Bookmarks</h2>
+                <input type="search" id="savedSearchInput" class="syl-search" style="max-width:260px;" placeholder="Search bookmarked Qs..." />
+              </div>
+              <div id="savedListWrap"></div>
+            </div>
+          </div>
+
+          <footer class="portal-footer">
+            <span>OSSSC MPHW(F) Student Learning Portal v2.0</span>
+            <a href="./admin.html">Teacher Panel &rarr;</a>
+          </footer>
+        </main>
       </div>
-    </main>
+    </div>
+
+    <!-- Mobile M3 Bottom Navigation Bar (<=900px) -->
+    <nav class="m3-bottom-nav" aria-label="Bottom navigation">
+      <button type="button" class="m3-nav-item active" data-tab="tests">
+        <span class="m3-nav-pill" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <span class="m3-nav-label">Tests</span>
+      </button>
+      <button type="button" class="m3-nav-item" data-tab="leaderboard">
+        <span class="m3-nav-pill" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </span>
+        <span class="m3-nav-label">Ranks</span>
+      </button>
+      <button type="button" class="m3-nav-item" data-tab="performance">
+        <span class="m3-nav-pill" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        </span>
+        <span class="m3-nav-label">Matrix</span>
+      </button>
+      <button type="button" class="m3-nav-item" data-tab="syllabus">
+        <span class="m3-nav-pill" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </span>
+        <span class="m3-nav-label">Syllabus</span>
+      </button>
+      <button type="button" class="m3-nav-item" data-tab="saved">
+        <span class="m3-nav-pill" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </span>
+        <span class="m3-nav-label">Saved</span>
+      </button>
+    </nav>
   </section>
 
   <!-- ==================== SCREEN 2: PRE-EXAM INSTRUCTIONS ==================== -->
@@ -85,31 +361,16 @@
         <h2 id="preTestTitle" class="preexam-title">Loading test...</h2>
 
         <div class="preexam-stats">
-          <div class="pre-stat">
-            <div class="pre-stat-k">Questions</div>
-            <div class="pre-stat-v" id="preTotalQ">—</div>
-          </div>
-          <div class="pre-stat">
-            <div class="pre-stat-k">Duration</div>
-            <div class="pre-stat-v" id="preDuration">—</div>
-          </div>
-          <div class="pre-stat">
-            <div class="pre-stat-k">Max Marks</div>
-            <div class="pre-stat-v" id="preMaxMarks">—</div>
-          </div>
-          <div class="pre-stat">
-            <div class="pre-stat-k">Marking</div>
-            <div class="pre-stat-v" id="preMarking">+1 / &minus;0.25</div>
-          </div>
+          <div class="pre-stat"><div class="pre-stat-k">Questions</div><div class="pre-stat-v" id="preTotalQ">—</div></div>
+          <div class="pre-stat"><div class="pre-stat-k">Duration</div><div class="pre-stat-v" id="preDuration">—</div></div>
+          <div class="pre-stat"><div class="pre-stat-k">Max Marks</div><div class="pre-stat-v" id="preMaxMarks">—</div></div>
+          <div class="pre-stat"><div class="pre-stat-k">Marking</div><div class="pre-stat-v" id="preMarking">+1 / &minus;0.25</div></div>
         </div>
 
         <div class="section-table-wrap">
           <table class="data-table">
             <thead>
-              <tr>
-                <th>Section</th>
-                <th style="text-align:right;">Questions</th>
-              </tr>
+              <tr><th>Section</th><th style="text-align:right;">Questions</th></tr>
             </thead>
             <tbody id="preSectionTbody"></tbody>
           </table>
@@ -128,8 +389,8 @@
             <input type="text" id="studentNameInput" placeholder="e.g., Mamata Mohanty" autocomplete="name" />
           </div>
           <div class="field">
-            <label for="studentIdInput">Student ID / Mobile Number *</label>
-            <input type="text" id="studentIdInput" placeholder="e.g., 9876543210 or ANM-104" autocomplete="tel" />
+            <label for="studentIdInput">Roll No *</label>
+            <input type="text" id="studentIdInput" placeholder="e.g., ANM-104" autocomplete="off" />
           </div>
         </div>
 
@@ -144,14 +405,14 @@
         </div>
 
         <div class="btn-row" id="normalStartRow">
-          <button type="button" class="btn btn-primary" id="startExamBtn">Start Exam Now</button>
+          <button type="button" class="btn btn-primary" id="startExamBtn">Verify &amp; Start Exam</button>
           <button type="button" class="btn btn-surface" id="preCancelBtn">Back to Hub</button>
         </div>
       </div>
     </main>
   </section>
 
-  <!-- ==================== SCREEN 3: LIVE CBT RUNNER ==================== -->
+  <!-- ==================== SCREEN 3: LIVE CBT RUNNER (DISTRACTION-FREE) ==================== -->
   <section id="examScreen" class="screen">
     <header class="topbar">
       <div class="topbar-left">
@@ -240,11 +501,29 @@
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-primary" id="jumpToSolutionsBtn">View Solutions</button>
+          <button type="button" class="btn btn-tonal" id="resLeaderboardBtn">Leaderboard</button>
           <button type="button" class="btn btn-surface" id="reattemptBtn">Reattempt</button>
         </div>
       </div>
 
-      <div class="analysis-bento">
+      <!-- OSSSC Qualifying Cutoff Threshold Indicator -->
+      <div class="cutoff-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">OSSSC Qualifying Threshold Check</strong>
+          <span id="cutoffVerdictBadge" class="review-status-pill rs-skipped">Calculating...</span>
+        </div>
+        <div class="cutoff-track">
+          <div id="cutoffFillBar" class="cutoff-fill" style="width:0%;"></div>
+          <div class="cutoff-marker" style="left:30%;"><span>30% SC/ST</span></div>
+          <div class="cutoff-marker" style="left:35%;"><span>35% Gen</span></div>
+        </div>
+        <div class="cutoff-legend">
+          <span id="cutoffScorePctText">Score: 0%</span>
+          <span>Min Qualifying: 30% (SC/ST/PwD) &bull; 35% (General)</span>
+        </div>
+      </div>
+
+      <div class="analysis-bento" style="margin-top:14px;">
         <div class="donut-card">
           <span class="kpi-label">Accuracy Overview</span>
           <div class="donut-wrap">
@@ -262,30 +541,12 @@
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card sky">
-            <div class="kpi-label">Gross Marks</div>
-            <div class="kpi-value" id="kpiGross">0</div>
-          </div>
-          <div class="kpi-card rose">
-            <div class="kpi-label">Negative Marks</div>
-            <div class="kpi-value" id="kpiNeg">0</div>
-          </div>
-          <div class="kpi-card mint">
-            <div class="kpi-label">Correct</div>
-            <div class="kpi-value" id="kpiCorrect">0</div>
-          </div>
-          <div class="kpi-card rose">
-            <div class="kpi-label">Wrong</div>
-            <div class="kpi-value" id="kpiWrong">0</div>
-          </div>
-          <div class="kpi-card mist">
-            <div class="kpi-label">Skipped</div>
-            <div class="kpi-value" id="kpiSkipped">0</div>
-          </div>
-          <div class="kpi-card lavender">
-            <div class="kpi-label">Time Taken</div>
-            <div class="kpi-value" id="kpiTime">00:00</div>
-          </div>
+          <div class="kpi-card sky"><div class="kpi-label">Gross Marks</div><div class="kpi-value" id="kpiGross">0</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">Negative Marks</div><div class="kpi-value" id="kpiNeg">0</div></div>
+          <div class="kpi-card mint"><div class="kpi-label">Correct</div><div class="kpi-value" id="kpiCorrect">0</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">Wrong</div><div class="kpi-value" id="kpiWrong">0</div></div>
+          <div class="kpi-card mist"><div class="kpi-label">Skipped</div><div class="kpi-value" id="kpiSkipped">0</div></div>
+          <div class="kpi-card lavender"><div class="kpi-label">Time Taken</div><div class="kpi-value" id="kpiTime">00:00</div></div>
         </div>
       </div>
 
@@ -294,14 +555,7 @@
         <div class="section-table-wrap" style="margin-bottom:0;">
           <table class="data-table">
             <thead>
-              <tr>
-                <th>Section</th>
-                <th>Correct</th>
-                <th>Wrong</th>
-                <th>Skipped</th>
-                <th>Score</th>
-                <th>Accuracy</th>
-              </tr>
+              <tr><th>Section</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Score</th><th>Accuracy</th></tr>
             </thead>
             <tbody id="resSectionTbody"></tbody>
           </table>
@@ -320,6 +574,28 @@
       </div>
     </main>
   </section>
+
+  <!-- ==================== AUTHORIZED STUDENT VERIFICATION MODAL ==================== -->
+  <div id="authModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <h3 id="authModalTitle">Student Verification</h3>
+      <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your registered Full Name and Roll No to unlock exams, your Performance Matrix, and cloud-synced syllabus progress.</p>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="authNameInput">Full Name *</label>
+        <input type="text" id="authNameInput" placeholder="e.g., Mamata Mohanty" autocomplete="name" />
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="authRollInput">Roll No *</label>
+        <input type="text" id="authRollInput" placeholder="e.g., ANM-104" autocomplete="off" />
+      </div>
+      <div id="authModalError" class="form-error" role="alert"></div>
+      <div class="btn-row" style="justify-content:flex-end; margin-top:12px;">
+        <button type="button" class="btn btn-outline btn-sm" id="authLogoutBtn" style="display:none; margin-right:auto;">Logout</button>
+        <button type="button" class="btn btn-surface" id="authCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="authVerifyBtn">Verify</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== SUBMIT CONFIRMATION MODAL ==================== -->
   <div id="submitModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
@@ -345,6 +621,8 @@
   </div>
 
   <script src="./config.js"></script>
+  <script src="./syllabus-data.js"></script>
+  <script src="./motion-utils.js"></script>
   <script src="./app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

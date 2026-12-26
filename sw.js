@@ -1,12 +1,17 @@
-/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal (GitHub Pages) */
-const CACHE_NAME = "osssc-cbt-v2";
+/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v2.0 (GitHub Pages) */
+const CACHE_NAME = "osssc-cbt-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
+  "./admin.html",
   "./styles.css",
   "./m3-tokens.css",
   "./app.js",
-  "./config.js"
+  "./admin.js",
+  "./config.js",
+  "./motion-utils.js",
+  "./syllabus-data.js",
+  "./manifest.json"
 ];
 
 self.addEventListener("install", (event) => {
@@ -46,7 +51,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith("/config.js") ||
     url.search.includes("action=");
 
-  // Network-first for config.js and dynamic test JSON files
+  // Network-first for config.js, CDN modules, and dynamic test JSON files
   if (isDynamic) {
     event.respondWith(
       fetch(req)

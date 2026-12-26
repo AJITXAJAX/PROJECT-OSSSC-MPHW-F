@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#4b74e6" />
-  <title>Teacher Publishing Dashboard — OSSSC CBT</title>
+  <title>Teacher Command Center — OSSSC CBT v2.0</title>
   <script>
     try {
       if (localStorage.getItem("ossscDarkMode") === "1") {
@@ -18,109 +18,291 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <a href="./index.html" class="btn btn-surface btn-sm">&larr; Portal</a>
-      <span class="topbar-title">Teacher Publishing Panel</span>
+      <a href="./index.html" class="btn btn-surface btn-sm">&larr; Student Portal</a>
+      <span class="topbar-title">Teacher Command Center</span>
     </div>
     <div class="topbar-right">
+      <button type="button" class="btn btn-surface btn-sm" id="adminLockBtn" style="display:none;">Lock</button>
+      <button type="button" class="btn btn-tonal btn-sm" id="adminRefreshAllBtn" style="display:none;">Refresh</button>
       <button type="button" class="theme-btn" id="adminThemeBtn" aria-label="Toggle theme"></button>
     </div>
   </header>
 
   <main class="page-container">
-    <div class="home-hero">
-      <h1>Publish OSSSC MPHW(F) Tests</h1>
-      <p>Paste quiz JSON (markdown code fences supported) or upload a <code>.json</code> file. Publish directly to your central Google Sheet <code>TEST-BANK</code> or download a clean static file for <code>/tests/</code>.</p>
-      <div class="hero-chip-row">
-        <span class="info-chip">PIN Verified Server-Side</span>
-        <span class="info-chip">100Q Chunk-Safe (40k/cell)</span>
-        <span class="info-chip" id="adminBackendStatus">Checking backend...</span>
+    <!-- PIN Login Gate -->
+    <section id="adminLoginGate" class="admin-login-gate">
+      <span class="mode-badge mode-section_wise" style="margin-bottom:10px;">v2.0 Admin</span>
+      <h1 style="font-size:22px; margin-bottom:6px;">Unlock Teacher Dashboard</h1>
+      <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:16px;">Enter your private Teacher PIN once per session to manage tests, students, participation tracking, and portal settings.</p>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="loginPinInput">Teacher PIN</label>
+        <input type="password" id="loginPinInput" placeholder="Enter your PIN" autocomplete="off" />
       </div>
-    </div>
+      <button type="button" class="btn btn-primary" id="loginUnlockBtn" style="width:100%;">Unlock Dashboard</button>
+      <div id="loginStatusMsg" class="status-msg" role="alert"></div>
+    </section>
 
-    <div class="admin-grid">
-      <!-- Left Column: Editor & Publish -->
-      <section class="card-surface">
-        <h2>1. Paste or Upload Quiz JSON</h2>
-        <div class="form-grid" style="margin-bottom:12px;">
-          <div class="field">
-            <label for="teacherPinInput">Teacher PIN *</label>
-            <input type="password" id="teacherPinInput" placeholder="Enter your private PIN" autocomplete="off" />
+    <!-- Authenticated Dashboard -->
+    <div id="adminAppWrap" style="display:none;">
+      <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" class="admin-tab-btn active" data-admin-tab="overview">Overview &amp; Matrix</button>
+        <button type="button" class="admin-tab-btn" data-admin-tab="tests">Manage &amp; Publish</button>
+        <button type="button" class="admin-tab-btn" data-admin-tab="participation">Participation Tracker</button>
+        <button type="button" class="admin-tab-btn" data-admin-tab="students">Student Roster</button>
+        <button type="button" class="admin-tab-btn" data-admin-tab="settings">Settings &amp; Weak Units</button>
+      </div>
+
+      <div id="adminGlobalStatus" class="status-msg" role="status" style="margin-bottom:14px;"></div>
+
+      <!-- TAB 1: OVERVIEW & SCORE MATRIX -->
+      <section id="atabOverview" class="admin-tab-panel active">
+        <div class="perf-kpi-grid">
+          <div class="kpi-card sky"><div class="kpi-label">Total Tests</div><div class="kpi-value" id="akTests">0</div></div>
+          <div class="kpi-card lavender"><div class="kpi-label">Registered Students</div><div class="kpi-value" id="akStudents">0</div></div>
+          <div class="kpi-card mint"><div class="kpi-label">Total Submissions</div><div class="kpi-value" id="akSubmissions">0</div></div>
+          <div class="kpi-card peach"><div class="kpi-label">Batch Avg Score</div><div class="kpi-value" id="akAvgScore">0</div></div>
+          <div class="kpi-card indigo"><div class="kpi-label">Batch Avg Accuracy</div><div class="kpi-value" id="akAvgAcc">0%</div></div>
+          <div class="kpi-card sky"><div class="kpi-label">Most Active Test</div><div class="kpi-value" id="akMostActive" style="font-size:14px; line-height:1.25;">—</div></div>
+        </div>
+
+        <div class="card-surface">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <h2 style="margin-bottom:0;">Master Student &times; Test Score Matrix</h2>
+            <div class="btn-row">
+              <input type="search" id="matrixSearchInput" class="syl-search" style="max-width:220px;" placeholder="Search name or roll..." />
+              <select id="matrixTestFilter" class="lb-select" style="min-width:180px;">
+                <option value="ALL">All Tests Summary</option>
+              </select>
+              <button type="button" class="btn btn-tonal btn-sm" id="exportCsvBtn">Export CSV</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="jsonFileInput">Or Upload .json File</label>
-            <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="padding:9px 12px;" />
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="matrixTableHead"></thead>
+              <tbody id="matrixTableBody"></tbody>
+            </table>
           </div>
-        </div>
-
-        <div class="field" style="margin-bottom:12px;">
-          <label for="quizJsonInput">Quiz JSON Payload (<code>OSSSC_MPHWF_QUIZ_V1</code> or <code>PRACTICESYNC_QUIZ_V1</code>)</label>
-          <textarea id="quizJsonInput" class="mono-textarea" placeholder='Paste JSON here (even wrapped in ```json ... ``` fences)...'></textarea>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-tonal" id="validateBtn">Validate &amp; Preview</button>
-          <button type="button" class="btn btn-primary" id="publishBtn" disabled>Publish to Portal</button>
-          <button type="button" class="btn btn-outline" id="downloadBtn" disabled>Download Clean .json</button>
-        </div>
-
-        <div id="adminStatusMsg" class="status-msg" role="status"></div>
-
-        <div id="shareBox" class="share-box">
-          <strong style="color:var(--md-sys-color-on-success-container);">Test Published Successfully!</strong>
-          <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant); margin-top:4px;">Send this direct link to your students on WhatsApp or Telegram:</p>
-          <input type="text" id="shareLinkInput" class="share-link-input" readonly />
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary btn-sm" id="copyShareLinkBtn">Copy Student Link</button>
-            <a id="whatsappShareLink" class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-          </div>
-        </div>
-
-        <div id="staticSnippetWrap" style="display:none; margin-top:14px;">
-          <strong style="font-size:13px;">Add this entry to <code>tests/index.json</code> (if using static hosting):</strong>
-          <pre id="staticSnippetPre" class="code-snippet"></pre>
         </div>
       </section>
 
-      <!-- Right Column: Live Preview & Published Tests -->
-      <div style="display:flex; flex-direction:column; gap:16px;">
-        <section class="card-surface" style="margin-bottom:0;">
-          <h2>2. Live Metadata Preview</h2>
-          <div id="previewEmpty" class="empty-state" style="padding:20px;">
-            Paste or upload a valid JSON test to inspect its metadata, section breakdown, and validation warnings.
-          </div>
-          <div id="previewContent" style="display:none;">
-            <span class="mode-badge mode-topic_wise" id="prevModeBadge">Topic-Wise</span>
-            <h3 id="prevTitle" style="font-size:17px; margin:8px 0 12px;"></h3>
-            <div class="preexam-stats" style="grid-template-columns:repeat(2,1fr); margin-bottom:12px;">
-              <div class="pre-stat"><div class="pre-stat-k">Total Qs</div><div class="pre-stat-v" id="prevTotalQ">0</div></div>
-              <div class="pre-stat"><div class="pre-stat-k">Duration</div><div class="pre-stat-v" id="prevDuration">0 min</div></div>
-              <div class="pre-stat"><div class="pre-stat-k">Max Marks</div><div class="pre-stat-v" id="prevMaxMarks">0</div></div>
-              <div class="pre-stat"><div class="pre-stat-k">Neg. Marking</div><div class="pre-stat-v" id="prevNeg">0.25</div></div>
+      <!-- TAB 2: MANAGE & PUBLISH TESTS -->
+      <section id="atabTests" class="admin-tab-panel">
+        <div class="admin-grid">
+          <section class="card-surface">
+            <h2>Publish New Quiz JSON</h2>
+            <div class="form-grid" style="margin-bottom:12px;">
+              <div class="field">
+                <label for="jsonFileInput">Upload .json File</label>
+                <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="padding:9px 12px;" />
+              </div>
+              <div class="field">
+                <label for="allowReattemptToggle">Re-attempt Policy</label>
+                <select id="allowReattemptToggle" class="lb-select" style="width:100%;">
+                  <option value="true">Multiple Attempts Allowed</option>
+                  <option value="false">Single Attempt Only</option>
+                </select>
+              </div>
             </div>
-            <div class="section-table-wrap" style="margin-bottom:12px;">
+            <div class="field" style="margin-bottom:12px;">
+              <label for="quizJsonInput">Quiz JSON Payload</label>
+              <textarea id="quizJsonInput" class="mono-textarea" placeholder='Paste JSON here (markdown fences supported)...'></textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-tonal" id="validateBtn">Validate &amp; Preview</button>
+              <button type="button" class="btn btn-primary" id="publishBtn" disabled>Publish to Portal</button>
+              <button type="button" class="btn btn-outline" id="downloadBtn" disabled>Download .json</button>
+            </div>
+            <div id="adminStatusMsg" class="status-msg" role="status"></div>
+            <div id="shareBox" class="share-box">
+              <strong style="color:var(--md-sys-color-on-success-container);">Test Published Successfully!</strong>
+              <input type="text" id="shareLinkInput" class="share-link-input" readonly />
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="copyShareLinkBtn">Copy Student Link</button>
+                <a id="whatsappShareLink" class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+              </div>
+            </div>
+            <div id="staticSnippetWrap" style="display:none; margin-top:14px;">
+              <strong style="font-size:13px;">Entry for <code>tests/index.json</code>:</strong>
+              <pre id="staticSnippetPre" class="code-snippet"></pre>
+            </div>
+          </section>
+
+          <section class="card-surface" style="margin-bottom:0;">
+            <h2>Live Metadata Preview</h2>
+            <div id="previewEmpty" class="empty-state" style="padding:20px;">Paste or upload valid quiz JSON to inspect metadata and warnings.</div>
+            <div id="previewContent" style="display:none;">
+              <span class="mode-badge mode-topic_wise" id="prevModeBadge">Topic-Wise</span>
+              <h3 id="prevTitle" style="font-size:17px; margin:8px 0 12px;"></h3>
+              <div class="preexam-stats" style="grid-template-columns:repeat(2,1fr); margin-bottom:12px;">
+                <div class="pre-stat"><div class="pre-stat-k">Total Qs</div><div class="pre-stat-v" id="prevTotalQ">0</div></div>
+                <div class="pre-stat"><div class="pre-stat-k">Duration</div><div class="pre-stat-v" id="prevDuration">0 min</div></div>
+                <div class="pre-stat"><div class="pre-stat-k">Max Marks</div><div class="pre-stat-v" id="prevMaxMarks">0</div></div>
+                <div class="pre-stat"><div class="pre-stat-k">Neg. Marking</div><div class="pre-stat-v" id="prevNeg">0.25</div></div>
+              </div>
+              <div class="section-table-wrap" style="margin-bottom:12px;">
+                <table class="data-table">
+                  <thead><tr><th>Section</th><th style="text-align:right;">Qs</th></tr></thead>
+                  <tbody id="prevSectionsTbody"></tbody>
+                </table>
+              </div>
+              <div id="prevWarningsBox" class="status-msg warn"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card-surface" style="margin-top:16px;">
+          <h2>Published Tests</h2>
+          <div id="publishedTestsList"></div>
+        </section>
+      </section>
+
+      <!-- TAB 3: PARTICIPATION TRACKER -->
+      <section id="atabParticipation" class="admin-tab-panel">
+        <div class="card-surface">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <h2 style="margin-bottom:0;">Test Participation Tracker</h2>
+            <select id="partTestSelect" class="lb-select" aria-label="Select test to track"></select>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
+            <span id="partProgressLabel">Select a test</span>
+            <span id="partPctLabel">0%</span>
+          </div>
+          <div class="mastery-track" style="height:12px; margin-bottom:16px;">
+            <div class="mastery-fill mint" id="partProgressBar" style="width:0%;"></div>
+          </div>
+
+          <div class="part-grid">
+            <div>
+              <h3 style="font-size:15px; margin-bottom:8px;">Participated Students</h3>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead><tr><th>Roll</th><th>Name</th><th>Score</th><th>Acc</th><th>Time</th><th>At</th></tr></thead>
+                  <tbody id="partDoneBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                <h3 style="font-size:15px; margin-bottom:0;">Not Participated (Absentees)</h3>
+                <button type="button" class="btn btn-success btn-sm" id="copyReminderBtn">Copy WhatsApp Reminder</button>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead><tr><th>Roll</th><th>Name</th><th>Batch</th></tr></thead>
+                  <tbody id="partMissingBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: STUDENT ROSTER -->
+      <section id="atabStudents" class="admin-tab-panel">
+        <div class="part-grid" style="margin-bottom:16px;">
+          <section class="card-surface" style="margin-bottom:0;">
+            <h2>Add Single Student</h2>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div class="field">
+                <label for="stuRollInput">Roll No *</label>
+                <input type="text" id="stuRollInput" placeholder="e.g., ANM-01" />
+              </div>
+              <div class="field">
+                <label for="stuNameInput">Full Name *</label>
+                <input type="text" id="stuNameInput" placeholder="e.g., Ananya Das" />
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="stuBatchInput">Batch / Group (optional)</label>
+              <input type="text" id="stuBatchInput" placeholder="e.g., Morning Batch" />
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="addStudentBtn">Add Student</button>
+          </section>
+
+          <section class="card-surface" style="margin-bottom:0;">
+            <h2>Bulk Import Students</h2>
+            <p style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:8px;">One student per line: <code>ROLL01, Ananya Das</code> or <code>ROLL01 | Ananya Das | Batch</code></p>
+            <textarea id="bulkStudentsInput" class="mono-textarea" style="min-height:110px; margin-bottom:10px;" placeholder="ANM-01, Ananya Das&#10;ANM-02 | Mamata Mohanty | Morning"></textarea>
+            <button type="button" class="btn btn-tonal btn-sm" id="bulkImportBtn">Bulk Import Batch</button>
+          </section>
+        </div>
+
+        <section class="card-surface">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <h2 style="margin-bottom:0;">Authorized Students Roster</h2>
+            <input type="search" id="stuSearchInput" class="syl-search" style="max-width:240px;" placeholder="Search roll or name..." />
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Roll No</th><th>Full Name</th><th>Batch</th><th>Status</th><th>Tests</th><th>Avg Score</th><th>Actions</th></tr></thead>
+              <tbody id="studentsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 5: PORTAL SETTINGS & WEAK UNITS -->
+      <section id="atabSettings" class="admin-tab-panel">
+        <div class="part-grid">
+          <section class="card-surface" style="margin-bottom:0;">
+            <h2>Portal Settings</h2>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="setRosterAuth">Strict Roster Verification</label>
+              <select id="setRosterAuth" class="lb-select" style="width:100%;">
+                <option value="true">Enabled — Require registered Name + Roll No</option>
+                <option value="false">Disabled — Allow any Name + Roll No</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="setInstituteName">Institute / Batch Name</label>
+              <input type="text" id="setInstituteName" placeholder="ANM / MPHW(F) Exam Prep" />
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="setExamDate">Target Exam Date (Powers Student Countdown)</label>
+              <input type="date" id="setExamDate" />
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="setAnnouncement">Pinned Student Notice</label>
+              <textarea id="setAnnouncement" class="mono-textarea" style="min-height:80px; font-family:inherit;" placeholder="e.g., Full Mock #2 goes live Sunday at 10:00 AM!"></textarea>
+            </div>
+            <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
+          </section>
+
+          <section class="card-surface" style="margin-bottom:0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <h2 style="margin-bottom:0;">Batch Weakest ANM Units</h2>
+              <button type="button" class="btn btn-tonal btn-sm" id="rebuildWeakBtn">Rebuild Weak Units</button>
+            </div>
+            <div class="table-scroll">
               <table class="data-table">
-                <thead><tr><th>Section</th><th style="text-align:right;">Qs</th></tr></thead>
-                <tbody id="prevSectionsTbody"></tbody>
+                <thead><tr><th>Unit</th><th>Subject</th><th>Attempts</th><th>Acc %</th></tr></thead>
+                <tbody id="weakUnitsBody"></tbody>
               </table>
             </div>
-            <div id="prevWarningsBox" class="status-msg warn"></div>
-          </div>
-        </section>
-
-        <section class="card-surface" style="margin-bottom:0;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-            <h2 style="margin-bottom:0;">3. Published Sheet Tests</h2>
-            <button type="button" class="btn btn-surface btn-sm" id="refreshTestsBtn">Refresh</button>
-          </div>
-          <div id="publishedTestsList">
-            <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Loading tests from Google Sheet...</p>
-          </div>
-        </section>
-      </div>
+          </section>
+        </div>
+      </section>
     </div>
   </main>
 
+  <!-- Delete Test Confirmation Modal -->
+  <div id="deleteTestModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card">
+      <h3 id="deleteModalTitle">Delete Test?</h3>
+      <p id="deleteModalText" style="font-size:13.5px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;"></p>
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-bottom:16px; cursor:pointer;">
+        <input type="checkbox" id="deleteResultsCheckbox" />
+        Also delete linked student results &amp; question analytics
+      </label>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-surface" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
   <script src="./config.js"></script>
+  <script src="./motion-utils.js"></script>
   <script src="./admin.js"></script>
 </body>
 </html>
