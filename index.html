@@ -18,6 +18,36 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-sky"></div>
+    <div class="ambient-orb orb-lavender"></div>
+    <div class="ambient-orb orb-mint"></div>
+    <div class="ambient-dot-grid"></div>
+    <!-- ECG Heartbeat Pulse -->
+    <svg class="ambient-motif motif-ecg" viewBox="0 0 220 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 46 H58 L70 28 L84 62 L98 12 L114 68 L128 40 L142 46 H216" />
+    </svg>
+    <!-- Medical Cross -->
+    <svg class="ambient-motif motif-cross" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M24 8 H40 V24 H56 V40 H40 V56 H24 V40 H8 V24 H24 Z" />
+    </svg>
+    <!-- DNA Helix -->
+    <svg class="ambient-motif motif-dna" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M16 6 C16 28, 48 28, 48 52 C48 76, 16 76, 16 104" />
+      <path d="M48 6 C48 28, 16 28, 16 52 C16 76, 48 76, 48 104" />
+      <line x1="20" y1="18" x2="44" y2="18" />
+      <line x1="24" y1="36" x2="40" y2="36" />
+      <line x1="24" y1="68" x2="40" y2="68" />
+      <line x1="20" y1="88" x2="44" y2="88" />
+    </svg>
+    <!-- Stethoscope -->
+    <svg class="ambient-motif motif-steth" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 10 V24 A12 12 0 0 0 38 24 V10" />
+      <path d="M26 36 V44 A10 10 0 0 0 46 44 V38" />
+      <circle cx="46" cy="34" r="5" />
+    </svg>
+  </div>
 
   <!-- ==================== MAIN PORTAL SHELL (5 Destinations) ==================== -->
   <section id="homeScreen" class="screen active">
@@ -412,9 +442,11 @@
     <div class="modal-card">
       <h3>Student Profile</h3>
       <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your canonical Roll No &amp; Name to sync Q/A Vault, XP, and Analytics.</p>
-      <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="e.g., Sasmita Sahoo" /></div>
-      <div class="field" style="margin-bottom:14px;"><label for="profRollInput">Roll No</label><input type="text" id="profRollInput" placeholder="e.g., MPHW-8K4P9" /></div>
+      <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="e.g., Sasmita Sahoo" autocomplete="name" /></div>
+      <div class="field" style="margin-bottom:10px;"><label for="profRollInput">Roll No</label><input type="text" id="profRollInput" placeholder="e.g., MPHW-8K4P9" autocomplete="off" /></div>
+      <div id="profErr" class="form-error" role="alert" style="margin-bottom:12px;"></div>
       <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" id="profLogoutBtn" style="display:none; margin-right:auto;">Sign Out / Switch Student</button>
         <button type="button" class="btn btn-surface" id="profCancelBtn">Cancel</button>
         <button type="button" class="btn btn-primary" id="profSaveBtn">Save &amp; Sync</button>
       </div>

@@ -3152,3 +3152,169 @@ body.exam-locked {
 }
 .sg-key:active { background: var(--md-sys-color-primary-container); }
 .sg-live-stats { font-size: 12.5px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); margin-top: 12px; }
+
+
+/* ==================== EXPRESSIVE M3 AMBIENT BACKDROP & GLASS SURFACES ==================== */
+body {
+  position: relative;
+  overflow-x: hidden;
+}
+
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Automatically hide ambient orbs & watermarks during distraction-free live CBT exam */
+body.exam-active .ambient-bg {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+
+/* Keep app screens & topbars layered above the fixed ambient backdrop */
+.screen, .portal-shell, .topbar, .page-container {
+  position: relative;
+  z-index: 1;
+}
+
+/* Layer 1: Soft Pastel Mesh Gradient Orbs */
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  -webkit-filter: blur(80px);
+  opacity: 0.34;
+  will-change: transform;
+}
+html[data-theme="dark"] .ambient-orb {
+  opacity: 0.22;
+}
+.ambient-orb.orb-sky {
+  width: 440px;
+  height: 440px;
+  top: -110px;
+  left: -90px;
+  background: radial-gradient(circle, #6c93f8 0%, transparent 72%);
+  animation: orbDriftA 22s ease-in-out infinite alternate;
+}
+.ambient-orb.orb-lavender {
+  width: 480px;
+  height: 480px;
+  top: 22%;
+  right: -130px;
+  background: radial-gradient(circle, #a67ce8 0%, transparent 72%);
+  animation: orbDriftB 26s ease-in-out infinite alternate;
+}
+.ambient-orb.orb-mint {
+  width: 420px;
+  height: 420px;
+  bottom: -120px;
+  left: 26%;
+  background: radial-gradient(circle, #49bd78 0%, transparent 72%);
+  animation: orbDriftC 24s ease-in-out infinite alternate;
+}
+
+@keyframes orbDriftA {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(48px, 36px) scale(1.08); }
+}
+@keyframes orbDriftB {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-44px, 42px) scale(1.06); }
+}
+@keyframes orbDriftC {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(34px, -38px) scale(1.07); }
+}
+
+/* Layer 2: Subtle 24px Architectural Dot Grid */
+.ambient-dot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(31, 36, 48, 0.055) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 45%, #000 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 45%, #000 45%, transparent 100%);
+}
+html[data-theme="dark"] .ambient-dot-grid {
+  background-image: radial-gradient(rgba(232, 236, 245, 0.07) 1.15px, transparent 1.15px);
+}
+
+/* Layer 3: Subtle ANM / Health-Worker Line-Art Watermarks */
+.ambient-motif {
+  position: absolute;
+  color: var(--md-sys-color-on-surface);
+  opacity: 0.045;
+  pointer-events: none;
+}
+html[data-theme="dark"] .ambient-motif {
+  opacity: 0.06;
+}
+.ambient-motif.motif-ecg {
+  top: 96px;
+  right: 3%;
+  width: 190px;
+  height: 76px;
+}
+.ambient-motif.motif-cross {
+  top: 42%;
+  left: 18px;
+  width: 84px;
+  height: 84px;
+}
+.ambient-motif.motif-dna {
+  bottom: 92px;
+  right: 28px;
+  width: 96px;
+  height: 150px;
+}
+.ambient-motif.motif-steth {
+  bottom: 110px;
+  left: 3%;
+  width: 108px;
+  height: 108px;
+}
+@media (max-width: 720px) {
+  .ambient-motif.motif-cross,
+  .ambient-motif.motif-steth {
+    opacity: 0.035;
+  }
+  .ambient-motif.motif-ecg {
+    width: 130px;
+    top: 72px;
+    right: -10px;
+  }
+}
+
+/* Glass-Tinted M3 Cards & Surfaces */
+.home-hero,
+.card-surface,
+.preexam-card,
+.test-card,
+.modal-card,
+.analysis-hero {
+  background: color-mix(in srgb, var(--md-sys-color-surface) 84%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 85%, transparent);
+}
+.kpi-card {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.topbar {
+  background: color-mix(in srgb, var(--md-sys-color-surface) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb {
+    animation: none !important;
+  }
+}
