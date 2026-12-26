@@ -1,5 +1,5 @@
-/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v2.0 (GitHub Pages) */
-const CACHE_NAME = "osssc-cbt-v7";
+/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v3.0 (GitHub Pages) */
+const CACHE_NAME = "osssc-cbt-v10";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -8,9 +8,12 @@ const SHELL_ASSETS = [
   "./m3-tokens.css",
   "./app.js",
   "./admin.js",
+  "./speed-gym.js",
   "./config.js",
   "./motion-utils.js",
   "./syllabus-data.js",
+  "./data/vocab-manifest.json",
+  "./data/vocab/batch-01.json",
   "./manifest.json"
 ];
 
@@ -48,10 +51,11 @@ self.addEventListener("fetch", (event) => {
   const isDynamic =
     url.origin !== self.location.origin ||
     url.pathname.includes("/tests/") ||
+    url.pathname.includes("/data/vocab/") ||
     url.pathname.endsWith("/config.js") ||
     url.search.includes("action=");
 
-  // Network-first for config.js, CDN modules, and dynamic test JSON files
+  // Network-first for config.js, CDN modules, vocab batches, and dynamic test JSON files
   if (isDynamic) {
     event.respondWith(
       fetch(req)

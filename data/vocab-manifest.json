@@ -1,0 +1,15 @@
+{
+  "version": "3.0.0",
+  "targetTotalWords": 3000,
+  "batchSize": 200,
+  "description": "Modular OSSSC MPHW(F) competitive exam vocabulary dataset loaded progressively from ./data/vocab/batch-XX.json.",
+  "batches": [
+    {
+      "id": "batch-01",
+      "file": "./data/vocab/batch-01.json",
+      "label": "Starter High-Frequency Set (25 words)",
+      "count": 25,
+      "active": true
+    }
+  ]
+}
