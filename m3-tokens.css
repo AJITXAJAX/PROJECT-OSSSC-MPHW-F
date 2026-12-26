@@ -1,0 +1,236 @@
+/* OSSSC MPHW(F) CBT Portal — Material Design 3 Pastel Palette (Light & Dark) */
+:root {
+  /* Canvas & Surfaces — Airy Neutral-Cool Base */
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-surface-dim: #e5ebf6;
+  --md-sys-color-surface-bright: #ffffff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f8fafe;
+  --md-sys-color-surface-container: #f1f5fc;
+  --md-sys-color-surface-container-high: #e8effa;
+  --md-sys-color-surface-container-highest: #dfe8f7;
+
+  /* Primary / Secondary / Tertiary — Soft Android Sky & Lavender */
+  --md-sys-color-primary: #4b74e6;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dce8ff;
+  --md-sys-color-on-primary-container: #132a6b;
+
+  --md-sys-color-secondary: #5c6bc0;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #e7e4ff;
+  --md-sys-color-on-secondary-container: #261e5c;
+
+  --md-sys-color-tertiary: #9b72cf;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #f2e7ff;
+  --md-sys-color-on-tertiary-container: #381e5e;
+
+  /* Inverse Surface (Snackbar / Tooltips) */
+  --md-sys-color-inverse-surface: #252b38;
+  --md-sys-color-inverse-on-surface: #f4f7fc;
+  --md-sys-color-inverse-primary: #a6c2ff;
+
+  /* Text & Ultra-Soft Borders */
+  --md-sys-color-on-surface: #1f2430;
+  --md-sys-color-on-surface-variant: #525b6e;
+  --md-sys-color-outline: #98a3b8;
+  --md-sys-color-outline-variant: #e1e7f2;
+
+  /* Semantic Roles */
+  --md-sys-color-success: #248249;
+  --md-sys-color-on-success: #ffffff;
+  --md-sys-color-success-container: #d3f4df;
+  --md-sys-color-on-success-container: #0d4222;
+
+  --md-sys-color-error: #c9413d;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #fce0df;
+  --md-sys-color-on-error-container: #5e1715;
+
+  --md-sys-color-warning: #b56914;
+  --md-sys-color-on-warning: #ffffff;
+  --md-sys-color-warning-container: #ffe8cc;
+  --md-sys-color-on-warning-container: #4e2a02;
+
+  --md-sys-color-neutral: #5e6878;
+  --md-sys-color-neutral-container: #e8ecf3;
+  --md-sys-color-on-neutral-container: #2b3340;
+
+  /* Dedicated Pastel Bento Surface & Vivid-Pastel Accent Tokens */
+  --pastel-sky-bg: #eaf2ff;
+  --pastel-sky-border: #d2e3fc;
+  --pastel-sky-bar: #6c93f8;
+  --pastel-sky-track: #d4e4ff;
+
+  --pastel-mint-bg: #ebf9f0;
+  --pastel-mint-border: #cbefd8;
+  --pastel-mint-bar: #49bd78;
+  --pastel-mint-track: #cbefd8;
+
+  --pastel-rose-bg: #fef0f0;
+  --pastel-rose-border: #fad6d5;
+  --pastel-rose-bar: #ec7370;
+  --pastel-rose-track: #fad6d5;
+
+  --pastel-mist-bg: #f3f5f9;
+  --pastel-mist-border: #e0e5ee;
+  --pastel-mist-bar: #9aa6b8;
+  --pastel-mist-track: #dfe5ef;
+
+  --pastel-indigo-bg: #eff1ff;
+  --pastel-indigo-border: #d9dfff;
+  --pastel-indigo-bar: #6e82f5;
+  --pastel-indigo-track: #d9dfff;
+
+  --pastel-lavender-bg: #f5eeff;
+  --pastel-lavender-border: #e5d4ff;
+  --pastel-lavender-bar: #a67ce8;
+  --pastel-lavender-track: #e5d4ff;
+
+  --pastel-peach-bg: #fff5e8;
+  --pastel-peach-border: #fde0be;
+  --pastel-peach-bar: #f2a350;
+  --pastel-peach-track: #fde0be;
+
+  /* Scrim */
+  --md-sys-color-scrim: rgba(15, 23, 42, 0.4);
+
+  /* Typography */
+  --md-sys-typescale-font: "Google Sans", "Roboto", system-ui, -apple-system, sans-serif;
+
+  /* Shape Scale */
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 20px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* Motion */
+  --md-sys-motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short: 160ms;
+  --md-sys-motion-duration-medium: 260ms;
+
+  /* Subtle Elevation */
+  --md-sys-elevation-1: 0 2px 6px rgba(31, 36, 48, 0.06), 0 1px 2px rgba(31, 36, 48, 0.04);
+  --md-sys-elevation-2: 0 4px 12px rgba(31, 36, 48, 0.08), 0 1px 3px rgba(31, 36, 48, 0.05);
+  --md-sys-elevation-3: 0 10px 26px rgba(31, 36, 48, 0.14), 0 2px 8px rgba(31, 36, 48, 0.08);
+}
+
+html[data-theme="dark"] {
+  /* Canvas & Surfaces — Soft Low-Glare Dark */
+  --md-sys-color-surface: #12151c;
+  --md-sys-color-surface-dim: #0e1117;
+  --md-sys-color-surface-bright: #2e3545;
+  --md-sys-color-surface-container-lowest: #1b202b;
+  --md-sys-color-surface-container-low: #171b24;
+  --md-sys-color-surface-container: #202634;
+  --md-sys-color-surface-container-high: #272e3f;
+  --md-sys-color-surface-container-highest: #30384c;
+
+  /* Primary / Secondary / Tertiary */
+  --md-sys-color-primary: #a6c2ff;
+  --md-sys-color-on-primary: #0f2557;
+  --md-sys-color-primary-container: #24396b;
+  --md-sys-color-on-primary-container: #dce8ff;
+
+  --md-sys-color-secondary: #bcc3f5;
+  --md-sys-color-on-secondary: #222959;
+  --md-sys-color-secondary-container: #313866;
+  --md-sys-color-on-secondary-container: #e7e4ff;
+
+  --md-sys-color-tertiary: #d4b6ff;
+  --md-sys-color-on-tertiary: #3a1d61;
+  --md-sys-color-tertiary-container: #4a3073;
+  --md-sys-color-on-tertiary-container: #f2e7ff;
+
+  /* Inverse Surface */
+  --md-sys-color-inverse-surface: #e6ebf5;
+  --md-sys-color-inverse-on-surface: #1f2430;
+  --md-sys-color-inverse-primary: #4b74e6;
+
+  /* Text & Outlines */
+  --md-sys-color-on-surface: #e8ecf5;
+  --md-sys-color-on-surface-variant: #b8c1d4;
+  --md-sys-color-outline: #7c879e;
+  --md-sys-color-outline-variant: #2f374a;
+
+  /* Semantic Roles */
+  --md-sys-color-success: #7ce0a1;
+  --md-sys-color-on-success: #0b3a1d;
+  --md-sys-color-success-container: #1d442c;
+  --md-sys-color-on-success-container: #d3f4df;
+
+  --md-sys-color-error: #f59a96;
+  --md-sys-color-on-error: #531311;
+  --md-sys-color-error-container: #5a2220;
+  --md-sys-color-on-error-container: #fce0df;
+
+  --md-sys-color-warning: #ffc37d;
+  --md-sys-color-on-warning: #482700;
+  --md-sys-color-warning-container: #543712;
+  --md-sys-color-on-warning-container: #ffe8cc;
+
+  --md-sys-color-neutral: #a9b4c6;
+  --md-sys-color-neutral-container: #2e3545;
+  --md-sys-color-on-neutral-container: #e2e8f2;
+
+  /* Dark Pastel Card Tints & Luminous Pastel Bars */
+  --pastel-sky-bg: #1b2336;
+  --pastel-sky-border: #2b3957;
+  --pastel-sky-bar: #8ab4f8;
+  --pastel-sky-track: #273452;
+
+  --pastel-mint-bg: #17271f;
+  --pastel-mint-border: #254233;
+  --pastel-mint-bar: #7ce0a1;
+  --pastel-mint-track: #233d2e;
+
+  --pastel-rose-bg: #2a1c1f;
+  --pastel-rose-border: #4a2c30;
+  --pastel-rose-bar: #f59a96;
+  --pastel-rose-track: #42262a;
+
+  --pastel-mist-bg: #1e222d;
+  --pastel-mist-border: #313849;
+  --pastel-mist-bar: #a9b4c6;
+  --pastel-mist-track: #2e3545;
+
+  --pastel-indigo-bg: #1c2036;
+  --pastel-indigo-border: #2e365c;
+  --pastel-indigo-bar: #9fb0ff;
+  --pastel-indigo-track: #2a3154;
+
+  --pastel-lavender-bg: #241d33;
+  --pastel-lavender-border: #3d3059;
+  --pastel-lavender-bar: #cda8ff;
+  --pastel-lavender-track: #362b4e;
+
+  --pastel-peach-bg: #292118;
+  --pastel-peach-border: #4a3925;
+  --pastel-peach-bar: #ffc37d;
+  --pastel-peach-track: #423320;
+
+  --md-sys-color-scrim: rgba(0, 0, 0, 0.62);
+
+  --md-sys-elevation-1: 0 2px 6px rgba(0, 0, 0, 0.36);
+  --md-sys-elevation-2: 0 4px 12px rgba(0, 0, 0, 0.44);
+  --md-sys-elevation-3: 0 10px 28px rgba(0, 0, 0, 0.54);
+}
+
+/* Global Accessible Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4b74e6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>OSSSC MPHW(F) CBT Practice Portal</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script>
+    try {
+      if (localStorage.getItem("ossscDarkMode") === "1") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="./m3-tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- ==================== SCREEN 1: HOME HUB ==================== -->
+  <section id="homeScreen" class="screen active">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div class="brand-text">
+          <span class="brand-title" id="homePortalTitle">OSSSC MPHW(F) CBT</span>
+          <span class="brand-sub" id="homeInstituteName">ANM / MPHW(F) Exam Prep</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <a href="./admin.html" class="btn btn-tonal btn-sm" title="Teacher Publishing Panel">Teacher</a>
+        <button type="button" class="theme-btn" id="homeThemeBtn" aria-label="Toggle theme"></button>
+      </div>
+    </header>
+
+    <main class="page-container">
+      <div class="home-hero">
+        <h1 id="heroPortalHeading">OSSSC MPHW(F) CBT Practice Portal</h1>
+        <p>Timed Computer-Based Tests designed for Android phones, iPhones, iPads, and tablets. Submit to unlock instant scorecards and step-by-step solutions.</p>
+        <div class="hero-chip-row">
+          <span class="info-chip">+1.0 Correct</span>
+          <span class="info-chip">&minus;0.25 Wrong</span>
+          <span class="info-chip">Auto-Save Enabled</span>
+          <span class="info-chip" id="catalogStatusChip">Loading tests...</span>
+        </div>
+      </div>
+
+      <div id="homePendingSyncBanner" class="sync-banner" role="status">
+        <span id="homePendingSyncText">Pending results waiting to sync.</span>
+        <button type="button" class="btn btn-warning-tonal btn-sm" id="homeRetrySyncBtn">Retry Sync Now</button>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Filter tests">
+        <button type="button" class="filter-pill active" data-filter="all">All</button>
+        <button type="button" class="filter-pill" data-filter="topic_wise">Topic-Wise (25Q)</button>
+        <button type="button" class="filter-pill" data-filter="section_wise">Section-Wise</button>
+        <button type="button" class="filter-pill" data-filter="full_mock">Full-Length Mock (100Q)</button>
+      </div>
+
+      <div id="testsGrid" class="tests-grid"></div>
+      <div id="testsEmpty" class="empty-state" style="display:none;">
+        <p>No tests found for this filter yet.</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 2: PRE-EXAM INSTRUCTIONS ==================== -->
+  <section id="preExamScreen" class="screen">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-surface btn-sm" id="preBackBtn">&larr; Tests</button>
+        <span class="topbar-title">Instructions</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="theme-btn" id="preThemeBtn" aria-label="Toggle theme"></button>
+      </div>
+    </header>
+
+    <main class="page-container">
+      <div class="preexam-card">
+        <span id="preModeBadge" class="mode-badge mode-topic_wise">Topic-Wise</span>
+        <h2 id="preTestTitle" class="preexam-title">Loading test...</h2>
+
+        <div class="preexam-stats">
+          <div class="pre-stat">
+            <div class="pre-stat-k">Questions</div>
+            <div class="pre-stat-v" id="preTotalQ">—</div>
+          </div>
+          <div class="pre-stat">
+            <div class="pre-stat-k">Duration</div>
+            <div class="pre-stat-v" id="preDuration">—</div>
+          </div>
+          <div class="pre-stat">
+            <div class="pre-stat-k">Max Marks</div>
+            <div class="pre-stat-v" id="preMaxMarks">—</div>
+          </div>
+          <div class="pre-stat">
+            <div class="pre-stat-k">Marking</div>
+            <div class="pre-stat-v" id="preMarking">+1 / &minus;0.25</div>
+          </div>
+        </div>
+
+        <div class="section-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th style="text-align:right;">Questions</th>
+              </tr>
+            </thead>
+            <tbody id="preSectionTbody"></tbody>
+          </table>
+        </div>
+
+        <ul class="instructions-list">
+          <li>Each correct answer awards <strong>+1.0</strong> mark; each wrong answer deducts <strong id="preNegInline">0.25</strong> mark; skipped questions score <strong>0</strong>.</li>
+          <li>Your progress is auto-saved every interaction and every 5 seconds.</li>
+          <li>The exam auto-submits when the countdown timer reaches <strong>00:00</strong>.</li>
+          <li>Answers and step-by-step solutions remain locked until you submit the test.</li>
+        </ul>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="studentNameInput">Student Full Name *</label>
+            <input type="text" id="studentNameInput" placeholder="e.g., Mamata Mohanty" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="studentIdInput">Student ID / Mobile Number *</label>
+            <input type="text" id="studentIdInput" placeholder="e.g., 9876543210 or ANM-104" autocomplete="tel" />
+          </div>
+        </div>
+
+        <div id="preFormError" class="form-error" role="alert"></div>
+
+        <div id="resumeBox" class="resume-box">
+          <p id="resumeSummaryText">An unfinished attempt was found on this device.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="resumeAttemptBtn">Resume Previous Attempt</button>
+            <button type="button" class="btn btn-outline" id="startFreshBtn">Start Fresh</button>
+          </div>
+        </div>
+
+        <div class="btn-row" id="normalStartRow">
+          <button type="button" class="btn btn-primary" id="startExamBtn">Start Exam Now</button>
+          <button type="button" class="btn btn-surface" id="preCancelBtn">Back to Hub</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 3: LIVE CBT RUNNER ==================== -->
+  <section id="examScreen" class="screen">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-title" id="examTitleCrumb">OSSSC CBT</span>
+      </div>
+      <div class="topbar-right">
+        <span class="timer-pill" id="examTimerPill" aria-live="polite">--:--</span>
+        <button type="button" class="palette-toggle-btn" id="paletteToggleBtn" aria-label="Toggle question palette">
+          <span id="paletteProgressText">0/0</span>
+        </button>
+        <button type="button" class="theme-btn" id="examThemeBtn" aria-label="Toggle theme"></button>
+        <button type="button" class="btn btn-primary btn-sm" id="topSubmitBtn">Submit</button>
+      </div>
+    </header>
+
+    <nav id="sectionBar" class="section-bar" aria-label="Exam sections"></nav>
+
+    <div class="cbt-layout" id="cbtLayout">
+      <div class="cbt-main">
+        <main class="question-area" id="questionArea">
+          <div class="q-header">
+            <div class="q-header-left">
+              <span class="q-num-badge" id="qNumBadge">Q1</span>
+              <span class="q-sub-tag" id="qSubTag">Section</span>
+            </div>
+            <span class="marks-tag" id="qMarksTag">+1 / &minus;0.25</span>
+          </div>
+
+          <div class="q-text" id="qText">Loading question...</div>
+          <div class="options-list" id="optionsList" role="radiogroup" aria-label="Answer options"></div>
+        </main>
+
+        <footer class="bottom-bar">
+          <button type="button" class="btn btn-surface" id="prevBtn">&larr; Prev</button>
+          <button type="button" class="btn btn-tonal btn-mark" id="markBtn">Mark</button>
+          <button type="button" class="btn btn-outline" id="clearBtn">Clear</button>
+          <button type="button" class="btn btn-primary" id="saveNextBtn">Save &amp; Next</button>
+        </footer>
+      </div>
+
+      <div class="palette-backdrop" id="paletteBackdrop"></div>
+      <aside class="palette-panel" id="palettePanel" aria-label="Question Palette">
+        <div class="palette-header">
+          <h3>Question Palette</h3>
+          <button type="button" class="btn btn-surface btn-sm" id="paletteCloseBtn">Close</button>
+        </div>
+        <div class="palette-legend">
+          <div class="leg-row"><span class="leg-swatch sw-ans"></span>Answered</div>
+          <div class="leg-row"><span class="leg-swatch sw-mark"></span>Marked</div>
+          <div class="leg-row"><span class="leg-swatch sw-mark-ans"></span>Ans &amp; Marked</div>
+          <div class="leg-row"><span class="leg-swatch sw-not-ans"></span>Not Answered</div>
+          <div class="leg-row"><span class="leg-swatch sw-not-vis"></span>Not Visited</div>
+        </div>
+        <div class="palette-body">
+          <div class="palette-grid" id="paletteGrid"></div>
+        </div>
+        <div class="palette-footer">
+          <button type="button" class="btn btn-primary" id="paletteSubmitBtn" style="width:100%;">Submit Test</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 4: ANALYSIS & SOLUTION REVIEW ==================== -->
+  <section id="resultScreen" class="screen">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-surface btn-sm" id="resHomeBtn">&larr; All Tests</button>
+        <span class="topbar-title">Scorecard &amp; Solutions</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="theme-btn" id="resThemeBtn" aria-label="Toggle theme"></button>
+      </div>
+    </header>
+
+    <main class="page-container">
+      <div class="analysis-hero">
+        <div>
+          <span class="mode-badge mode-topic_wise" id="resModeBadge">Completed</span>
+          <h1 class="analysis-hero-title" id="resTestTitle" style="margin-top:8px;">Test Summary</h1>
+          <p id="resStudentLine" style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-top:4px;"></p>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <span class="sync-pill" id="resSyncPill">Preparing sync...</span>
+            <button type="button" class="btn btn-warning-tonal btn-sm" id="resRetrySyncBtn" style="display:none;">Sync Pending &mdash; Tap to Retry</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="jumpToSolutionsBtn">View Solutions</button>
+          <button type="button" class="btn btn-surface" id="reattemptBtn">Reattempt</button>
+        </div>
+      </div>
+
+      <div class="analysis-bento">
+        <div class="donut-card">
+          <span class="kpi-label">Accuracy Overview</span>
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--pastel-mist-track)" stroke-width="14"></circle>
+              <circle id="donutCorrectArc" cx="60" cy="60" r="48" fill="none" stroke="var(--pastel-mint-bar)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 302"></circle>
+              <circle id="donutWrongArc" cx="60" cy="60" r="48" fill="none" stroke="var(--pastel-rose-bar)" stroke-width="14" stroke-dasharray="0 302"></circle>
+            </svg>
+            <div class="donut-center">
+              <span class="donut-score" id="resNetScore">0</span>
+              <span class="donut-pct" id="resAccuracyPct">0% Acc</span>
+            </div>
+          </div>
+          <span id="resMaxMarksNote" style="font-size:12px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">Out of 0 marks</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card sky">
+            <div class="kpi-label">Gross Marks</div>
+            <div class="kpi-value" id="kpiGross">0</div>
+          </div>
+          <div class="kpi-card rose">
+            <div class="kpi-label">Negative Marks</div>
+            <div class="kpi-value" id="kpiNeg">0</div>
+          </div>
+          <div class="kpi-card mint">
+            <div class="kpi-label">Correct</div>
+            <div class="kpi-value" id="kpiCorrect">0</div>
+          </div>
+          <div class="kpi-card rose">
+            <div class="kpi-label">Wrong</div>
+            <div class="kpi-value" id="kpiWrong">0</div>
+          </div>
+          <div class="kpi-card mist">
+            <div class="kpi-label">Skipped</div>
+            <div class="kpi-value" id="kpiSkipped">0</div>
+          </div>
+          <div class="kpi-card lavender">
+            <div class="kpi-label">Time Taken</div>
+            <div class="kpi-value" id="kpiTime">00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-surface">
+        <h2>Section-Wise Performance</h2>
+        <div class="section-table-wrap" style="margin-bottom:0;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Correct</th>
+                <th>Wrong</th>
+                <th>Skipped</th>
+                <th>Score</th>
+                <th>Accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="resSectionTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-surface" id="solutionsAnchor">
+        <h2>Solution Review</h2>
+        <div class="review-tabs" role="tablist">
+          <button type="button" class="review-tab active" data-review-filter="all">All <span class="review-count" id="revCntAll">0</span></button>
+          <button type="button" class="review-tab" data-review-filter="correct">Correct <span class="review-count" id="revCntCorrect">0</span></button>
+          <button type="button" class="review-tab" data-review-filter="incorrect">Incorrect <span class="review-count" id="revCntIncorrect">0</span></button>
+          <button type="button" class="review-tab" data-review-filter="skipped">Skipped <span class="review-count" id="revCntSkipped">0</span></button>
+        </div>
+        <div id="reviewList"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SUBMIT CONFIRMATION MODAL ==================== -->
+  <div id="submitModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+    <div class="modal-card">
+      <h3 id="submitModalTitle">Submit Test?</h3>
+      <p style="font-size:13.5px; color:var(--md-sys-color-on-surface-variant);">Review your attempt counts before submitting. Solutions unlock immediately after submission.</p>
+      <div class="modal-stats">
+        <div class="m-stat" style="background:var(--pastel-mint-bg); color:var(--md-sys-color-on-success-container);">
+          <strong id="modAnswered">0</strong>Answered
+        </div>
+        <div class="m-stat" style="background:var(--pastel-lavender-bg); color:var(--md-sys-color-on-tertiary-container);">
+          <strong id="modMarked">0</strong>Marked
+        </div>
+        <div class="m-stat" style="background:var(--pastel-rose-bg); color:var(--md-sys-color-on-error-container);">
+          <strong id="modUnanswered">0</strong>Unanswered
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-surface" id="cancelSubmitBtn">Keep Reviewing</button>
+        <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Submit Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

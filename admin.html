@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4b74e6" />
+  <title>Teacher Publishing Dashboard — OSSSC CBT</title>
+  <script>
+    try {
+      if (localStorage.getItem("ossscDarkMode") === "1") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="./m3-tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="./index.html" class="btn btn-surface btn-sm">&larr; Portal</a>
+      <span class="topbar-title">Teacher Publishing Panel</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="theme-btn" id="adminThemeBtn" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="home-hero">
+      <h1>Publish OSSSC MPHW(F) Tests</h1>
+      <p>Paste quiz JSON (markdown code fences supported) or upload a <code>.json</code> file. Publish directly to your central Google Sheet <code>TEST-BANK</code> or download a clean static file for <code>/tests/</code>.</p>
+      <div class="hero-chip-row">
+        <span class="info-chip">PIN Verified Server-Side</span>
+        <span class="info-chip">100Q Chunk-Safe (40k/cell)</span>
+        <span class="info-chip" id="adminBackendStatus">Checking backend...</span>
+      </div>
+    </div>
+
+    <div class="admin-grid">
+      <!-- Left Column: Editor & Publish -->
+      <section class="card-surface">
+        <h2>1. Paste or Upload Quiz JSON</h2>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="field">
+            <label for="teacherPinInput">Teacher PIN *</label>
+            <input type="password" id="teacherPinInput" placeholder="Enter your private PIN" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="jsonFileInput">Or Upload .json File</label>
+            <input type="file" id="jsonFileInput" accept=".json,application/json,text/plain" style="padding:9px 12px;" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label for="quizJsonInput">Quiz JSON Payload (<code>OSSSC_MPHWF_QUIZ_V1</code> or <code>PRACTICESYNC_QUIZ_V1</code>)</label>
+          <textarea id="quizJsonInput" class="mono-textarea" placeholder='Paste JSON here (even wrapped in ```json ... ``` fences)...'></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-tonal" id="validateBtn">Validate &amp; Preview</button>
+          <button type="button" class="btn btn-primary" id="publishBtn" disabled>Publish to Portal</button>
+          <button type="button" class="btn btn-outline" id="downloadBtn" disabled>Download Clean .json</button>
+        </div>
+
+        <div id="adminStatusMsg" class="status-msg" role="status"></div>
+
+        <div id="shareBox" class="share-box">
+          <strong style="color:var(--md-sys-color-on-success-container);">Test Published Successfully!</strong>
+          <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant); margin-top:4px;">Send this direct link to your students on WhatsApp or Telegram:</p>
+          <input type="text" id="shareLinkInput" class="share-link-input" readonly />
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="copyShareLinkBtn">Copy Student Link</button>
+            <a id="whatsappShareLink" class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+          </div>
+        </div>
+
+        <div id="staticSnippetWrap" style="display:none; margin-top:14px;">
+          <strong style="font-size:13px;">Add this entry to <code>tests/index.json</code> (if using static hosting):</strong>
+          <pre id="staticSnippetPre" class="code-snippet"></pre>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Preview & Published Tests -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <section class="card-surface" style="margin-bottom:0;">
+          <h2>2. Live Metadata Preview</h2>
+          <div id="previewEmpty" class="empty-state" style="padding:20px;">
+            Paste or upload a valid JSON test to inspect its metadata, section breakdown, and validation warnings.
+          </div>
+          <div id="previewContent" style="display:none;">
+            <span class="mode-badge mode-topic_wise" id="prevModeBadge">Topic-Wise</span>
+            <h3 id="prevTitle" style="font-size:17px; margin:8px 0 12px;"></h3>
+            <div class="preexam-stats" style="grid-template-columns:repeat(2,1fr); margin-bottom:12px;">
+              <div class="pre-stat"><div class="pre-stat-k">Total Qs</div><div class="pre-stat-v" id="prevTotalQ">0</div></div>
+              <div class="pre-stat"><div class="pre-stat-k">Duration</div><div class="pre-stat-v" id="prevDuration">0 min</div></div>
+              <div class="pre-stat"><div class="pre-stat-k">Max Marks</div><div class="pre-stat-v" id="prevMaxMarks">0</div></div>
+              <div class="pre-stat"><div class="pre-stat-k">Neg. Marking</div><div class="pre-stat-v" id="prevNeg">0.25</div></div>
+            </div>
+            <div class="section-table-wrap" style="margin-bottom:12px;">
+              <table class="data-table">
+                <thead><tr><th>Section</th><th style="text-align:right;">Qs</th></tr></thead>
+                <tbody id="prevSectionsTbody"></tbody>
+              </table>
+            </div>
+            <div id="prevWarningsBox" class="status-msg warn"></div>
+          </div>
+        </section>
+
+        <section class="card-surface" style="margin-bottom:0;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <h2 style="margin-bottom:0;">3. Published Sheet Tests</h2>
+            <button type="button" class="btn btn-surface btn-sm" id="refreshTestsBtn">Refresh</button>
+          </div>
+          <div id="publishedTestsList">
+            <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Loading tests from Google Sheet...</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

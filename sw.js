@@ -1,0 +1,78 @@
+/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal (GitHub Pages) */
+const CACHE_NAME = "osssc-cbt-v2";
+const SHELL_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./m3-tokens.css",
+  "./app.js",
+  "./config.js"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+
+  // Strictly network-only for Google Apps Script endpoints (never cached)
+  if (
+    url.hostname === "script.google.com" ||
+    url.hostname === "script.googleusercontent.com" ||
+    url.hostname.endsWith(".script.google.com") ||
+    url.hostname.endsWith(".script.googleusercontent.com")
+  ) {
+    event.respondWith(fetch(req));
+    return;
+  }
+
+  const isDynamic =
+    url.origin !== self.location.origin ||
+    url.pathname.includes("/tests/") ||
+    url.pathname.endsWith("/config.js") ||
+    url.search.includes("action=");
+
+  // Network-first for config.js and dynamic test JSON files
+  if (isDynamic) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok && url.origin === self.location.origin) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-first for static app shell assets
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        }
+        return res;
+      });
+    })
+  );
+});
