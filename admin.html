@@ -18,6 +18,22 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 3c0 0 4.5 3 4.5 6s-4.5 6-4.5 6s4.5 3 4.5 6" />
+          <path d="M19.5 3c0 0-4.5 3-4.5 6s4.5 6 4.5 6s-4.5 3-4.5 6" />
+          <line x1="5.3" y1="4.5" x2="18.7" y2="4.5" opacity="0.85" stroke-dasharray="0.5 1.5" stroke-width="1.8" />
+          <line x1="8.5" y1="7.5" x2="15.5" y2="7.5" stroke-width="2" />
+          <line x1="7.5" y1="10.5" x2="16.5" y2="10.5" stroke-width="2" />
+          <line x1="5.5" y1="13.5" x2="18.5" y2="13.5" stroke-width="2" />
+          <line x1="8.5" y1="16.5" x2="15.5" y2="16.5" stroke-width="2" />
+          <line x1="5.3" y1="19.5" x2="18.7" y2="19.5" opacity="0.85" stroke-dasharray="0.5 1.5" stroke-width="1.8" />
+          <circle cx="9" cy="9" r="1.5" fill="currentColor" />
+          <circle cx="15" cy="9" r="1.5" fill="currentColor" />
+          <circle cx="4.5" cy="15" r="1.5" fill="currentColor" />
+          <circle cx="19.5" cy="15" r="1.5" fill="currentColor" />
+        </svg>
+      </div>
       <a href="./index.html" class="btn btn-surface btn-sm">&larr; Student Portal</a>
       <span class="topbar-title">Teacher Command Center</span>
     </div>
@@ -102,6 +118,10 @@
                   <option value="false">Single Attempt Only</option>
                 </select>
               </div>
+              <div class="field">
+                <label for="publishCutoffInput">Cutoff Marks <span id="publishCutoffPctHint" style="color:var(--md-sys-color-primary); font-weight:700;"></span></label>
+                <input type="number" id="publishCutoffInput" min="0" step="0.25" placeholder="e.g., 18 (0 = no cutoff)" />
+              </div>
             </div>
             <div class="field" style="margin-bottom:12px;">
               <label for="quizJsonInput">Quiz JSON Payload</label>
@@ -176,7 +196,7 @@
               <h3 style="font-size:15px; margin-bottom:8px;">Participated Students</h3>
               <div class="table-scroll">
                 <table class="data-table">
-                  <thead><tr><th>Roll</th><th>Name</th><th>Score</th><th>Acc</th><th>Time</th><th>At</th></tr></thead>
+                  <thead><tr><th>Roll</th><th>Name</th><th>Score</th><th>Cutoff</th><th>Acc</th><th>Time</th><th>At</th></tr></thead>
                   <tbody id="partDoneBody"></tbody>
                 </table>
               </div>
@@ -204,8 +224,11 @@
             <h2>Add Single Student</h2>
             <div class="form-grid" style="margin-bottom:10px;">
               <div class="field">
-                <label for="stuRollInput">Roll No *</label>
-                <input type="text" id="stuRollInput" placeholder="e.g., ANM-01" />
+                <label for="stuRollInput">Roll No <span style="font-size:11px; color:var(--md-sys-color-on-surface-variant);">(optional)</span></label>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="text" id="stuRollInput" placeholder="Auto-generated if blank (e.g. MPHW-7K4M2)" style="flex:1; min-width:0;" />
+                  <button type="button" class="btn btn-tonal btn-sm" id="genRollBtn" title="Generate random Roll No">🎲 Generate</button>
+                </div>
               </div>
               <div class="field">
                 <label for="stuNameInput">Full Name *</label>
@@ -221,8 +244,8 @@
 
           <section class="card-surface" style="margin-bottom:0;">
             <h2>Bulk Import Students</h2>
-            <p style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:8px;">One student per line: <code>ROLL01, Ananya Das</code> or <code>ROLL01 | Ananya Das | Batch</code></p>
-            <textarea id="bulkStudentsInput" class="mono-textarea" style="min-height:110px; margin-bottom:10px;" placeholder="ANM-01, Ananya Das&#10;ANM-02 | Mamata Mohanty | Morning"></textarea>
+            <p style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:8px;">Paste <strong>just student names</strong> (one per line) to auto-generate unique unpredictable Roll Nos — or use <code>MPHW-4H8K2, Name, Batch</code>.</p>
+            <textarea id="bulkStudentsInput" class="mono-textarea" style="min-height:110px; margin-bottom:10px;" placeholder="Priyanka Panda&#10;Sunita Mohanty&#10;MPHW-4H8K2, Ananya Das, Morning"></textarea>
             <button type="button" class="btn btn-tonal btn-sm" id="bulkImportBtn">Bulk Import Batch</button>
           </section>
         </div>
@@ -234,7 +257,7 @@
           </div>
           <div class="table-scroll">
             <table class="data-table">
-              <thead><tr><th>Roll No</th><th>Full Name</th><th>Batch</th><th>Status</th><th>Tests</th><th>Avg Score</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Roll No</th><th>Full Name</th><th>Batch</th><th>Status</th><th>Tests</th><th>Avg Score</th><th>Errors Solved</th><th>Pending Err</th><th>Actions</th></tr></thead>
               <tbody id="studentsTableBody"></tbody>
             </table>
           </div>
@@ -284,6 +307,22 @@
       </section>
     </div>
   </main>
+
+  <!-- Edit Cutoff Marks Modal -->
+  <div id="editCutoffModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="editCutoffTitle">
+    <div class="modal-card">
+      <h3 id="editCutoffTitle">Edit Test Cutoff Marks</h3>
+      <p id="editCutoffSub" style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;"></p>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="editCutoffInput">Cutoff Marks <span id="editCutoffPctHint" style="color:var(--md-sys-color-primary); font-weight:700;"></span></label>
+        <input type="number" id="editCutoffInput" min="0" step="0.25" placeholder="0 = no cutoff" />
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-surface" id="cancelCutoffBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveCutoffBtn">Save Cutoff</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Delete Test Confirmation Modal -->
   <div id="deleteTestModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">

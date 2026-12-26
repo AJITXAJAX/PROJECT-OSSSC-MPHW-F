@@ -21,6 +21,22 @@
   let overview = { tests: [], students: [], results: [], settings: {}, weakUnits: [] };
   let validatedQuiz = null;
   let pendingDeleteTestId = "";
+  let pendingCutoffTest = null;
+
+  function renderCutoffBadge(netScore, cutoffMarks) {
+    const c = Number(cutoffMarks) || 0;
+    if (c <= 0) return `<span class="cutoff-badge none">No Cutoff</span>`;
+    const cleared = Number(netScore) >= c;
+    return `<span class="cutoff-badge ${cleared ? "cleared" : "below"}">${cleared ? "Cleared" : "Below"}</span>`;
+  }
+  function updateCutoffHint(inputId, hintId, maxMarks) {
+    const hint = el(hintId);
+    if (!hint) return;
+    const raw = el(inputId).value.trim();
+    const val = Number(raw);
+    if (!raw || isNaN(val) || val <= 0 || !maxMarks) { hint.textContent = ""; return; }
+    hint.textContent = `= ${Math.round((val / maxMarks) * 100)}%`;
+  }
 
   /* ---------- Theme & Helpers ---------- */
   function applyTheme(isDark) {
@@ -57,6 +73,21 @@
   }
   function slugify(str) {
     return String(str || "osssc-test").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "osssc-test";
+  }
+  function generateClientRollNo() {
+    const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const existing = new Set(overview.students.map((s) => normText(s.rollNo)));
+    let code = "";
+    for (let g = 0; g < 100; g++) {
+      let suffix = "";
+      for (let i = 0; i < 5; i++) suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+      code = "MPHW-" + suffix;
+      if (!existing.has(normText(code))) return code;
+    }
+    return code;
+  }
+  function buildPortalHomeUrl() {
+    return new URL("./index.html", window.location.href).toString();
   }
   function buildStudentDirectUrl(testId) {
     const target = new URL("./index.html", window.location.href);
@@ -214,7 +245,7 @@
     tbody.innerHTML = "";
 
     if (tFilter === "ALL") {
-      thead.innerHTML = `<tr><th>Roll No</th><th>Student Name</th><th>Batch</th><th>Tests Taken</th><th>Avg Score</th><th>Best Score</th><th>Avg Acc</th></tr>`;
+      thead.innerHTML = `<tr><th>Roll No</th><th>Student Name</th><th>Batch</th><th>Tests Taken</th><th>Avg Score</th><th>Best Score</th><th>Avg Acc</th><th>Errors Solved</th><th>Pending Err</th></tr>`;
       const rows = overview.students
         .filter((s) => !q || normText(`${s.rollNo} ${s.name} ${s.batch}`).includes(q))
         .map((s) => {
@@ -227,29 +258,31 @@
         });
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--md-sys-color-on-surface-variant);">No matching students.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--md-sys-color-on-surface-variant);">No matching students.</td></tr>`;
         return;
       }
       rows.forEach(({ s, uniqueTests, avg, best, acc }) => {
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td><strong>${escapeHtml(s.rollNo)}</strong></td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.batch || "—")}</td><td>${uniqueTests}</td><td>${formatNum(avg)}</td><td><strong>${formatNum(best)}</strong></td><td>${acc}%</td>`;
+        tr.innerHTML = `<td><strong>${escapeHtml(s.rollNo)}</strong></td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.batch || "—")}</td><td>${uniqueTests}</td><td>${formatNum(avg)}</td><td><strong>${formatNum(best)}</strong></td><td>${acc}%</td><td><strong style="color:var(--md-sys-color-success);">${Number(s.resolvedErrors) || 0}</strong></td><td><strong style="color:${(Number(s.pendingErrors) || 0) > 0 ? "var(--md-sys-color-error)" : "var(--md-sys-color-on-surface-variant)"};">${Number(s.pendingErrors) || 0}</strong></td>`;
         tbody.appendChild(tr);
       });
       return;
     }
 
-    thead.innerHTML = `<tr><th>Roll No</th><th>Student Name</th><th>Net Score</th><th>C / W / S</th><th>Accuracy</th><th>Time</th><th>Submitted</th></tr>`;
+    thead.innerHTML = `<tr><th>Roll No</th><th>Student Name</th><th>Net Score</th><th>Cutoff</th><th>C / W / S</th><th>Accuracy</th><th>Time</th><th>Submitted</th></tr>`;
     const filtered = overview.results.filter((r) =>
       r.resolvedTestId === tFilter &&
       (!q || normText(`${r.studentId} ${r.studentName}`).includes(q))
     );
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--md-sys-color-on-surface-variant);">No submissions for this test yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--md-sys-color-on-surface-variant);">No submissions for this test yet.</td></tr>`;
       return;
     }
+    const testMeta = overview.tests.find((t) => t.testId === tFilter);
+    const liveCutoff = testMeta ? (Number(testMeta.cutoffMarks) || 0) : 0;
     filtered.sort((a, b) => b.netScore - a.netScore).forEach((r) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td><strong>${escapeHtml(r.studentId)}</strong></td><td>${escapeHtml(r.studentName)}</td><td><strong>${formatNum(r.netScore)}</strong></td><td>${r.correct}/${r.wrong}/${r.skipped}</td><td>${r.accuracy}%</td><td>${escapeHtml(r.timeTakenFormatted)}</td><td>${escapeHtml(formatDateTime(r.submittedAt))}</td>`;
+      tr.innerHTML = `<td><strong>${escapeHtml(r.studentId)}</strong></td><td>${escapeHtml(r.studentName)}</td><td><strong>${formatNum(r.netScore)}</strong></td><td>${renderCutoffBadge(r.netScore, liveCutoff)}</td><td>${r.correct}/${r.wrong}/${r.skipped}</td><td>${r.accuracy}%</td><td>${escapeHtml(r.timeTakenFormatted)}</td><td>${escapeHtml(formatDateTime(r.submittedAt))}</td>`;
       tbody.appendChild(tr);
     });
   }
@@ -364,6 +397,7 @@
       warnBox.textContent = warnings.length ? `Warnings (${warnings.length}): ${warnings.slice(0, 4).join(" | ")}` : "All questions validated cleanly.";
       el("publishBtn").disabled = false;
       el("downloadBtn").disabled = false;
+      updateCutoffHint("publishCutoffInput", "publishCutoffPctHint", normalized.maxMarks);
       showStatus("ok", `Ready to publish "${normalized.testTitle}".`, "adminStatusMsg");
     } catch (err) {
       validatedQuiz = null;
@@ -374,15 +408,21 @@
   }
   async function publishToSheet() {
     if (!validatedQuiz) return runValidate();
+    const rawCut = el("publishCutoffInput").value.trim();
+    const cutoffMarks = rawCut === "" ? 0 : Number(rawCut);
+    if (isNaN(cutoffMarks) || cutoffMarks < 0 || cutoffMarks > validatedQuiz.maxMarks) {
+      showStatus("err", `Cutoff Marks must be between 0 and ${validatedQuiz.maxMarks}.`, "adminStatusMsg");
+      return;
+    }
     el("publishBtn").disabled = true;
     el("publishBtn").textContent = "Publishing...";
     try {
       const allowReattempt = el("allowReattemptToggle").value === "true";
-      const data = await gasPost({ action: "publishTest", pin: sessionPin, quiz: validatedQuiz, allowReattempt });
+      const data = await gasPost({ action: "publishTest", pin: sessionPin, quiz: validatedQuiz, allowReattempt, cutoffMarks });
       if (!data || !data.ok) throw new Error((data && data.error) || "Publish failed.");
       const link = buildStudentDirectUrl(data.testId);
       el("shareLinkInput").value = link;
-      const waText = encodeURIComponent(`OSSSC MPHW(F) CBT Practice Test\n\n*${validatedQuiz.testTitle}*\nQuestions: ${validatedQuiz.totalQuestions} | Time: ${validatedQuiz.durationMinutes} min\n\nStart Exam: ${link}`);
+      const waText = encodeURIComponent(`OSSSC MPHW(F) CBT Practice Test\n\n*${validatedQuiz.testTitle}*\nQuestions: ${validatedQuiz.totalQuestions} | Time: ${validatedQuiz.durationMinutes} min${cutoffMarks > 0 ? ` | Cutoff: ${cutoffMarks}` : ""}\n\nStart Exam: ${link}`);
       el("whatsappShareLink").href = `https://wa.me/?text=${waText}`;
       el("shareBox").classList.add("show");
       showStatus("ok", `Published! Test ID: ${data.testId}`, "adminStatusMsg");
@@ -414,24 +454,39 @@
     wrap.innerHTML = "";
     overview.tests.forEach((t) => {
       const isActive = t.status === "ACTIVE";
+      const cm = Number(t.cutoffMarks) || 0;
+      const cutBadge = cm > 0
+        ? `<span class="cutoff-badge cleared">Cutoff: ${formatNum(cm)} / ${t.totalQuestions} (${Math.round((cm / Math.max(1, t.totalQuestions)) * 100)}%)</span>`
+        : `<span class="cutoff-badge none">No Cutoff Set</span>`;
       const row = document.createElement("div");
       row.className = "sheet-test-row";
       row.innerHTML = `
         <div style="min-width:0; flex:1;">
-          <div style="font-size:14px; font-weight:700;">${escapeHtml(t.testTitle)}</div>
-          <div style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant);">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:14px; font-weight:700;">${escapeHtml(t.testTitle)}</span>
+            ${cutBadge}
+          </div>
+          <div style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant); margin-top:2px;">
             ${escapeHtml(formatDateTime(t.publishedAt))} &bull; ${t.totalQuestions}Q &bull; ${t.durationMinutes}m &bull;
             ${t.submissionCount || 0} / ${activeStuCount} submitted &bull;
             <strong style="color:${isActive ? "var(--md-sys-color-success)" : "var(--md-sys-color-warning)"};">${t.status}</strong>
           </div>
         </div>
         <div class="btn-row">
+          <button type="button" class="btn btn-tonal btn-sm cutoff-btn">Edit Cutoff</button>
           <button type="button" class="btn btn-surface btn-sm copy-btn">Copy Link</button>
           <a class="btn btn-success btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(`OSSSC CBT Test: *${t.testTitle}*\nStart here: ${buildStudentDirectUrl(t.testId)}`)}">WhatsApp</a>
           <button type="button" class="btn ${isActive ? "btn-outline" : "btn-tonal"} btn-sm toggle-btn">${isActive ? "Pause" : "Activate"}</button>
           <button type="button" class="btn btn-danger btn-sm del-btn">Delete</button>
         </div>
       `;
+      row.querySelector(".cutoff-btn").addEventListener("click", () => {
+        pendingCutoffTest = t;
+        el("editCutoffSub").textContent = `${t.testTitle} (Max: ${t.totalQuestions} marks)`;
+        el("editCutoffInput").value = cm > 0 ? String(cm) : "";
+        updateCutoffHint("editCutoffInput", "editCutoffPctHint", t.totalQuestions);
+        el("editCutoffModal").classList.add("show");
+      });
       row.querySelector(".copy-btn").addEventListener("click", async () => {
         const link = buildStudentDirectUrl(t.testId);
         try { await navigator.clipboard.writeText(link); showStatus("ok", `Copied link for "${t.testTitle}".`); }
@@ -491,10 +546,12 @@
     el("partPctLabel").textContent = `${pct}%`;
     M().animateBarWidth(el("partProgressBar"), pct);
 
-    if (!doneList.length) doneBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:16px; color:var(--md-sys-color-on-surface-variant);">No submissions yet.</td></tr>`;
+    const tMeta = overview.tests.find((t) => t.testId === testId);
+    const liveCutoff = tMeta ? (Number(tMeta.cutoffMarks) || 0) : 0;
+    if (!doneList.length) doneBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:16px; color:var(--md-sys-color-on-surface-variant);">No submissions yet.</td></tr>`;
     else doneList.forEach((r) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td><strong>${escapeHtml(r.studentId)}</strong></td><td>${escapeHtml(r.studentName)}</td><td><strong>${formatNum(r.netScore)}</strong></td><td>${r.accuracy}%</td><td>${escapeHtml(r.timeTakenFormatted)}</td><td>${escapeHtml(formatDateShort(r.submittedAt))}</td>`;
+      tr.innerHTML = `<td><strong>${escapeHtml(r.studentId)}</strong></td><td>${escapeHtml(r.studentName)}</td><td><strong>${formatNum(r.netScore)}</strong></td><td>${renderCutoffBadge(r.netScore, liveCutoff)}</td><td>${r.accuracy}%</td><td>${escapeHtml(r.timeTakenFormatted)}</td><td>${escapeHtml(formatDateShort(r.submittedAt))}</td>`;
       doneBody.appendChild(tr);
     });
 
@@ -528,7 +585,7 @@
     tbody.innerHTML = "";
     const filtered = overview.students.filter((s) => !q || normText(`${s.rollNo} ${s.name} ${s.batch}`).includes(q));
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--md-sys-color-on-surface-variant);">No students found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--md-sys-color-on-surface-variant);">No students found.</td></tr>`;
       return;
     }
     filtered.forEach((s) => {
@@ -543,14 +600,26 @@
         <td><strong style="color:${isActive ? "var(--md-sys-color-success)" : "var(--md-sys-color-error)"};">${s.status}</strong></td>
         <td>${mine.length}</td>
         <td>${avg}</td>
+        <td><strong style="color:var(--md-sys-color-success);">${Number(s.resolvedErrors) || 0}</strong></td>
+        <td><strong style="color:${(Number(s.pendingErrors) || 0) > 0 ? "var(--md-sys-color-error)" : "var(--md-sys-color-on-surface-variant)"};">${Number(s.pendingErrors) || 0}</strong></td>
         <td>
           <div class="btn-row" style="gap:6px;">
+            <button type="button" class="btn btn-tonal btn-sm copy-login-btn">Copy Login</button>
             <button type="button" class="btn btn-surface btn-sm edit-stu-btn">Edit</button>
             <button type="button" class="btn ${isActive ? "btn-outline" : "btn-tonal"} btn-sm toggle-stu-btn">${isActive ? "Block" : "Unblock"}</button>
             <button type="button" class="btn btn-danger btn-sm del-stu-btn">Del</button>
           </div>
         </td>
       `;
+      tr.querySelector(".copy-login-btn").addEventListener("click", async () => {
+        const msg = `OSSSC MPHW(F) Portal Login\nName: ${s.name}\nRoll No: ${s.rollNo}\nLink: ${buildPortalHomeUrl()}`;
+        try {
+          await navigator.clipboard.writeText(msg);
+          showStatus("ok", `Copied login details for ${s.name}.`);
+        } catch (_) {
+          prompt("Copy login details:", msg);
+        }
+      });
       tr.querySelector(".edit-stu-btn").addEventListener("click", async () => {
         const newName = prompt("Edit Full Name:", s.name);
         if (newName === null || !newName.trim()) return;
@@ -643,6 +712,36 @@
       try { await navigator.clipboard.writeText(el("shareLinkInput").value); } catch (_) {}
     });
 
+    el("publishCutoffInput").addEventListener("input", () => {
+      updateCutoffHint("publishCutoffInput", "publishCutoffPctHint", validatedQuiz ? validatedQuiz.maxMarks : 0);
+    });
+    el("editCutoffInput").addEventListener("input", () => {
+      updateCutoffHint("editCutoffInput", "editCutoffPctHint", pendingCutoffTest ? pendingCutoffTest.totalQuestions : 0);
+    });
+    el("cancelCutoffBtn").addEventListener("click", () => {
+      el("editCutoffModal").classList.remove("show");
+      pendingCutoffTest = null;
+    });
+    el("saveCutoffBtn").addEventListener("click", async () => {
+      if (!pendingCutoffTest) return;
+      const raw = el("editCutoffInput").value.trim();
+      const val = raw === "" ? 0 : Number(raw);
+      if (isNaN(val) || val < 0 || val > pendingCutoffTest.totalQuestions) {
+        showStatus("err", `Cutoff must be between 0 and ${pendingCutoffTest.totalQuestions}.`);
+        return;
+      }
+      el("saveCutoffBtn").disabled = true;
+      try {
+        const r = await gasPost({ action: "updateTestCutoff", pin: sessionPin, testId: pendingCutoffTest.testId, cutoffMarks: val });
+        if (!r || !r.ok) throw new Error((r && r.error) || "Update failed.");
+        el("editCutoffModal").classList.remove("show");
+        showStatus("ok", `Updated cutoff for "${pendingCutoffTest.testTitle}" to ${val}.`);
+        pendingCutoffTest = null;
+        await refreshOverview(true);
+      } catch (err) { showStatus("err", err.message || String(err)); }
+      finally { el("saveCutoffBtn").disabled = false; }
+    });
+
     el("cancelDeleteBtn").addEventListener("click", () => el("deleteTestModal").classList.remove("show"));
     el("confirmDeleteBtn").addEventListener("click", async () => {
       if (!pendingDeleteTestId) return;
@@ -661,31 +760,38 @@
     el("partTestSelect").addEventListener("change", renderParticipation);
     el("copyReminderBtn").addEventListener("click", copyWhatsappReminder);
 
+    el("genRollBtn").addEventListener("click", () => {
+      el("stuRollInput").value = generateClientRollNo();
+    });
     el("addStudentBtn").addEventListener("click", async () => {
-      const rollNo = el("stuRollInput").value.trim();
+      const rollNo = el("stuRollInput").value.trim().toUpperCase();
       const name = el("stuNameInput").value.trim();
       const batch = el("stuBatchInput").value.trim();
-      if (!rollNo || !name) { showStatus("err", "Enter both Roll No and Name."); return; }
+      if (!name) { showStatus("err", "Enter the student's Full Name."); return; }
       try {
         const r = await gasPost({ action: "manageStudents", pin: sessionPin, op: "add", rollNo, name, batch });
         if (!r || !r.ok) throw new Error((r && r.error) || "Add failed.");
         el("stuRollInput").value = ""; el("stuNameInput").value = ""; el("stuBatchInput").value = "";
-        showStatus("ok", `Added ${name} (${rollNo}).`);
+        showStatus("ok", `Added ${name} with Roll No: ${r.rollNo}`);
         await refreshOverview(true);
       } catch (err) { showStatus("err", err.message || String(err)); }
     });
     el("bulkImportBtn").addEventListener("click", async () => {
       const lines = el("bulkStudentsInput").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       const students = lines.map((line) => {
-        const parts = line.split(/[|,]/).map((p) => p.trim());
-        return { rollNo: parts[0] || "", name: parts[1] || "", batch: parts[2] || "" };
-      }).filter((s) => s.rollNo && s.name);
+        if (line.includes(",") || line.includes("|")) {
+          const parts = line.split(/[|,]/).map((p) => p.trim());
+          return { rollNo: parts[0] || "", name: parts[1] || "", batch: parts[2] || "" };
+        }
+        // Name-only line -> backend auto-generates unique unpredictable MPHW-XXXXX
+        return { rollNo: "", name: line, batch: "" };
+      }).filter((s) => s.name);
       if (!students.length) { showStatus("err", "No valid student lines found."); return; }
       try {
         const r = await gasPost({ action: "manageStudents", pin: sessionPin, op: "bulkAdd", students });
         if (!r || !r.ok) throw new Error((r && r.error) || "Bulk import failed.");
         el("bulkStudentsInput").value = "";
-        showStatus("ok", `Imported ${r.added} students (${r.skipped} skipped as duplicate/invalid).`);
+        showStatus("ok", `Imported ${r.added} students with unique Roll Nos (${r.skipped} skipped).`);
         await refreshOverview(true);
       } catch (err) { showStatus("err", err.message || String(err)); }
     });
