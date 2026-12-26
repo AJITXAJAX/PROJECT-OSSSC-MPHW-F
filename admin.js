@@ -324,10 +324,91 @@
     });
     el("pubCopyBtn").addEventListener("click", () => navigator.clipboard?.writeText(el("pubShareInput").value));
 
+    function updateJsonPill(textareaId, pillId, emptyLabel) {
+      const pill = el(pillId);
+      if (!pill) return;
+      const raw = String(el(textareaId).value || "").trim();
+      if (!raw) {
+        pill.className = "json-status-pill";
+        pill.textContent = emptyLabel || "Ready";
+        return;
+      }
+      try {
+        const parsed = extractJson(raw);
+        const count = Array.isArray(parsed)
+          ? parsed.length
+          : (parsed && Array.isArray(parsed.questions) ? parsed.questions.length : 1);
+        pill.className = "json-status-pill ok";
+        pill.textContent = `Valid JSON (${count} ${count === 1 ? "item" : "items"})`;
+      } catch (_) {
+        pill.className = "json-status-pill err";
+        pill.textContent = "Invalid JSON";
+      }
+    }
+
+    el("pubJsonInput").addEventListener("input", () => updateJsonPill("pubJsonInput", "pubJsonStatus", "Ready"));
+    el("pubFormatBtn")?.addEventListener("click", () => {
+      try {
+        const parsed = extractJson(el("pubJsonInput").value);
+        el("pubJsonInput").value = JSON.stringify(parsed, null, 2);
+        updateJsonPill("pubJsonInput", "pubJsonStatus", "Ready");
+      } catch (e) { globalMsg("err", "Cannot format invalid JSON: " + e.message); }
+    });
+    el("pubClearBtn")?.addEventListener("click", () => {
+      el("pubJsonInput").value = "";
+      validatedQuiz = null;
+      el("pubPublishBtn").disabled = true;
+      updateJsonPill("pubJsonInput", "pubJsonStatus", "Ready");
+    });
+
     el("enrExportBtn").addEventListener("click", async () => {
       const res = await apiPost({ action: "adminExportPendingEnrichment", target: el("enrTargetSelect").value, batchSize: Number(el("enrSizeInput").value) || 50 });
       el("enrExportOut").value = JSON.stringify(res.items, null, 2);
+      const pill = el("enrExportStatus");
+      if (pill) { pill.className = "json-status-pill ok"; pill.textContent = `${res.count} items`; }
       globalMsg("ok", `Exported ${res.count} unique pending question(s).`);
+    });
+    el("enrCopyBtn")?.addEventListener("click", async () => {
+      const val = el("enrExportOut").value;
+      if (!val) return;
+      try { await navigator.clipboard.writeText(val); globalMsg("ok", "Exported JSON copied!"); }
+      catch (_) { el("enrExportOut").select(); }
+    });
+    el("enrDownloadBtn")?.addEventListener("click", () => {
+      const val = el("enrExportOut").value;
+      if (!val) return;
+      const blob = new Blob([val], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `qa-enrichment-${el("enrTargetSelect").value}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    el("enrImportInput").addEventListener("input", () => updateJsonPill("enrImportInput", "enrImportStatus", "Ready"));
+    el("enrPasteBtn")?.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        el("enrImportInput").value = text;
+        updateJsonPill("enrImportInput", "enrImportStatus", "Ready");
+      } catch (_) {
+        globalMsg("warn", "Clipboard access blocked — please press Ctrl+V inside the box.");
+      }
+    });
+    el("enrUploadBtn")?.addEventListener("click", () => el("enrImportFile")?.click());
+    el("enrImportFile")?.addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        el("enrImportInput").value = String(r.result || "");
+        updateJsonPill("enrImportInput", "enrImportStatus", "Ready");
+      };
+      r.readAsText(f);
+    });
+    el("enrClearBtn")?.addEventListener("click", () => {
+      el("enrImportInput").value = "";
+      updateJsonPill("enrImportInput", "enrImportStatus", "Ready");
     });
     el("enrImportBtn").addEventListener("click", async () => {
       try {

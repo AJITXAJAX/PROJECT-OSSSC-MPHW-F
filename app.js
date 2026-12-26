@@ -653,7 +653,7 @@
     showScreen("preExamScreen");
   }
 
-  function validatePreProfile() {
+  async function validatePreProfile() {
     const name = el("studentNameInput").value.trim();
     const id = el("studentIdInput").value.trim().toUpperCase();
     const err = el("preFormError");
@@ -662,15 +662,26 @@
       err.classList.add("show");
       return false;
     }
+    const requireRoster = String(portalSettings.REQUIRE_ROSTER_AUTH || "true").toLowerCase() !== "false";
+    if (requireRoster) {
+      const check = await verifyStudentAgainstRoster(name, id);
+      if (!check.ok && !check.offline) {
+        err.textContent = check.error || "Roll No not found in class roster. Contact your teacher.";
+        err.classList.add("show");
+        return false;
+      }
+      currentStudent = { name: check.name || name, id: check.id || id };
+    } else {
+      currentStudent = { name, id };
+    }
     err.classList.remove("show");
-    currentStudent = { name, id };
     writeJson(STORAGE.profile, currentStudent);
     updateProfileUI();
     return true;
   }
 
-  function startExam(resumeObj) {
-    if (!validatePreProfile()) return;
+  async function startExam(resumeObj) {
+    if (!(await validatePreProfile())) return;
     const n = currentQuiz.totalQuestions;
     totalDurationSec = currentQuiz.durationMinutes * 60;
     if (resumeObj) {
@@ -1058,7 +1069,7 @@
     if (!cleanRoll || !cleanName) {
       return { ok: false, error: "Please enter both your Full Name and Roll No." };
     }
-    const requireRoster = String(portalSettings.REQUIRE_ROSTER_AUTH || "false").toLowerCase() === "true";
+    const requireRoster = String(portalSettings.REQUIRE_ROSTER_AUTH || "true").toLowerCase() !== "false";
     if (!WEB_APP_URL) {
       return { ok: true, id: cleanRoll, name: cleanName, verified: false };
     }
@@ -1102,7 +1113,9 @@
 
   async function init() {
     applyTheme(document.documentElement.getAttribute("data-theme") === "dark");
-    currentStudent = readJson(STORAGE.profile, { name: "", id: "" });
+    const savedProfile = readJson(STORAGE.profile, { name: "", id: "" });
+    // Keep UI as Guest until saved profile is verified against the roster
+    currentStudent = { name: "", id: "" };
     updateProfileUI();
     bindEvents();
     renderPendingBanner();
@@ -1110,9 +1123,9 @@
     if (window.SpeedGym) await window.SpeedGym.loadVocabDataset();
     await loadBootstrapAndCatalog();
 
-    // Auto-clear legacy/dummy unverified profiles (e.g., 101 / abc) on startup
-    if (currentStudent.id) {
-      const check = await verifyStudentAgainstRoster(currentStudent.name, currentStudent.id);
+    // Auto-clear legacy/dummy unverified profiles (e.g., 101 / abc) BEFORE painting Welcome
+    if (savedProfile && savedProfile.id) {
+      const check = await verifyStudentAgainstRoster(savedProfile.name, savedProfile.id);
       if (!check.ok && !check.offline) {
         signOutStudent();
         const err = el("profErr");
@@ -1125,8 +1138,8 @@
         const logoutBtn = el("profLogoutBtn");
         if (logoutBtn) logoutBtn.style.display = "none";
         el("profileModal").classList.add("show");
-      } else if (check.ok) {
-        currentStudent = { name: check.name, id: check.id };
+      } else {
+        currentStudent = { name: check.name || savedProfile.name, id: check.id || savedProfile.id };
         writeJson(STORAGE.profile, currentStudent);
         updateProfileUI();
         loadAnalytics();

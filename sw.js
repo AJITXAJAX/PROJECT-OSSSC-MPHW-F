@@ -1,5 +1,5 @@
-/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v3.0 (GitHub Pages) */
-const CACHE_NAME = "osssc-cbt-v11";
+/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v3.2 (GitHub Pages) */
+const CACHE_NAME = "osssc-cbt-v13";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -48,40 +48,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const isDynamic =
-    url.origin !== self.location.origin ||
-    url.pathname.includes("/tests/") ||
-    url.pathname.includes("/data/vocab/") ||
-    url.pathname.endsWith("/config.js") ||
-    url.search.includes("action=");
-
-  // Network-first for config.js, CDN modules, vocab batches, and dynamic test JSON files
-  if (isDynamic) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok && url.origin === self.location.origin) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
-    return;
-  }
-
-  // Cache-first for static app shell assets
+  // Network-First with cache fallback for ALL same-origin HTML/CSS/JS/JSON assets
+  // and dynamic routes so GitHub Pages updates appear immediately when online.
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok) {
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok && url.origin === self.location.origin) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
         return res;
-      });
-    })
+      })
+      .catch(() => caches.match(req))
   );
 });

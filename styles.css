@@ -1324,8 +1324,8 @@ button, input, textarea, select {
   .topbar { height: 64px; }
   .section-bar { top: 64px; padding: 8px 24px; }
   .question-area { padding: 24px 32px 100px; }
-  .palette-backdrop { display: none !important; }
-  .palette-panel {
+  #examScreen .palette-backdrop { display: none !important; }
+  #examScreen .palette-panel {
     position: sticky;
     top: 64px;
     height: calc(100vh - 64px);
@@ -2448,10 +2448,10 @@ body.exam-locked {
   }
 }
 @media (min-width: 901px) {
-  .palette-backdrop {
+  #examScreen .palette-backdrop {
     display: none !important;
   }
-  .palette-panel {
+  #examScreen .palette-panel {
     width: 300px !important;
     flex-shrink: 0 !important;
     position: relative !important;
@@ -2463,20 +2463,57 @@ body.exam-locked {
     transform: none !important;
     overflow: hidden !important;
   }
-  .palette-panel.collapsed {
+  #examScreen .palette-panel.collapsed {
     display: none !important;
   }
-  .palette-body {
+  #examScreen .palette-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
   }
-  .palette-footer {
+  #examScreen .palette-footer {
     flex-shrink: 0;
   }
   #paletteCloseBtn {
     display: none !important;
   }
+}
+
+/* Dedicated Admin Student Inspector Drawer (never shares .palette-panel) */
+.inspector-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 890;
+  display: none;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.inspector-backdrop.show {
+  display: block;
+}
+.inspector-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 92vw);
+  height: 100vh;
+  height: 100dvh;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: var(--md-sys-color-surface);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-3);
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 240ms cubic-bezier(0.2, 0, 0, 1), visibility 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.inspector-drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 
 /* Universal Centered Modals (direct children of <body>) */
@@ -3317,4 +3354,208 @@ html[data-theme="dark"] .ambient-motif {
   .ambient-orb {
     animation: none !important;
   }
+}
+
+
+/* ==================== v3.3 SLEEK M3 JSON CODE-EDITOR CARDS ==================== */
+.json-editor-box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  transition: border-color 160ms var(--md-sys-motion-emphasized), box-shadow 160ms var(--md-sys-motion-emphasized);
+}
+.json-editor-box:focus-within {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+.json-editor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.json-editor-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}
+.json-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+.json-status-pill.ok {
+  background: var(--pastel-mint-bg);
+  color: var(--md-sys-color-on-success-container);
+}
+.json-status-pill.err {
+  background: var(--pastel-rose-bg);
+  color: var(--md-sys-color-on-error-container);
+}
+.json-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.json-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.json-tb-btn:hover {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: var(--md-sys-color-primary);
+}
+.mono-textarea {
+  display: block !important;
+  width: 100% !important;
+  min-height: 220px !important;
+  padding: 14px 16px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  resize: vertical;
+  background: transparent !important;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+  tab-size: 2;
+  color: var(--md-sys-color-on-surface) !important;
+}
+.mono-textarea::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.mono-textarea::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--md-sys-color-outline) 45%, transparent);
+  border-radius: 9999px;
+}
+.json-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* ==================== v3.3 TRUE MATERIAL DESIGN 3 NAVIGATION RAIL ==================== */
+.v3-nav {
+  background: color-mix(in srgb, var(--md-sys-color-surface) 82%, transparent) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 85%, transparent);
+}
+.v3-nav-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 4px 2px !important;
+  border: none !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: color 160ms var(--md-sys-motion-emphasized);
+}
+.v3-nav-btn.active {
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+.v3-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: background-color 180ms var(--md-sys-motion-emphasized),
+              color 180ms var(--md-sys-motion-emphasized),
+              transform 140ms var(--md-sys-motion-emphasized);
+}
+.v3-nav-pill svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.v3-nav-btn:hover:not(.active) .v3-nav-pill {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+}
+.v3-nav-btn.active .v3-nav-pill {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.v3-nav-btn:active .v3-nav-pill {
+  transform: scale(0.94);
+}
+.v3-nav-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.v3-nav-btn.active .v3-nav-label {
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}
+@media (min-width: 901px) {
+  .v3-nav {
+    width: 88px !important;
+    padding: 16px 8px !important;
+    gap: 8px !important;
+    border-top: none !important;
+    border-right: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 85%, transparent) !important;
+  }
+}
+
+/* ==================== v3.3 SYLLABUS GAP RADAR WRAPPING ==================== */
+#atab-syllabus .section-table-wrap {
+  overflow-x: auto;
+}
+#atab-syllabus .data-table td:nth-child(1),
+#atab-syllabus .data-table td:nth-child(2),
+#atab-syllabus .data-table td:nth-child(3) {
+  white-space: normal !important;
+  word-break: break-word;
+  max-width: 260px;
+  min-width: 110px;
+}
+#atab-syllabus .data-table th:nth-child(n+4),
+#atab-syllabus .data-table td:nth-child(n+4) {
+  white-space: nowrap;
 }

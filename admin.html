@@ -12,8 +12,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.3" />
+  <link rel="stylesheet" href="styles.css?v=3.3" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background -->
@@ -22,13 +22,13 @@
     <div class="ambient-orb orb-lavender"></div>
     <div class="ambient-orb orb-mint"></div>
     <div class="ambient-dot-grid"></div>
-    <svg class="ambient-motif motif-ecg" viewBox="0 0 220 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <svg class="ambient-motif motif-ecg" width="190" height="76" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 220 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 46 H58 L70 28 L84 62 L98 12 L114 68 L128 40 L142 46 H216" />
     </svg>
-    <svg class="ambient-motif motif-cross" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+    <svg class="ambient-motif motif-cross" width="84" height="84" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
       <path d="M24 8 H40 V24 H56 V40 H40 V56 H24 V40 H8 V24 H24 Z" />
     </svg>
-    <svg class="ambient-motif motif-dna" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <svg class="ambient-motif motif-dna" width="96" height="150" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <path d="M16 6 C16 28, 48 28, 48 52 C48 76, 16 76, 16 104" />
       <path d="M48 6 C48 28, 16 28, 16 52 C16 76, 48 76, 48 104" />
       <line x1="20" y1="18" x2="44" y2="18" />
@@ -36,7 +36,7 @@
       <line x1="24" y1="68" x2="40" y2="68" />
       <line x1="20" y1="88" x2="44" y2="88" />
     </svg>
-    <svg class="ambient-motif motif-steth" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg class="ambient-motif motif-steth" width="108" height="108" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 10 V24 A12 12 0 0 0 38 24 V10" />
       <path d="M26 36 V44 A10 10 0 0 0 46 44 V38" />
       <circle cx="46" cy="34" r="5" />
@@ -45,6 +45,22 @@
 
   <header class="topbar">
     <div class="topbar-left">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 3c0 0 4.5 3 4.5 6s-4.5 6-4.5 6s4.5 3 4.5 6" />
+          <path d="M19.5 3c0 0-4.5 3-4.5 6s4.5 6 4.5 6s-4.5 3-4.5 6" />
+          <line x1="5.3" y1="4.5" x2="18.7" y2="4.5" opacity="0.85" stroke-dasharray="0.5 1.5" stroke-width="1.8" />
+          <line x1="8.5" y1="7.5" x2="15.5" y2="7.5" stroke-width="2" />
+          <line x1="7.5" y1="10.5" x2="16.5" y2="10.5" stroke-width="2" />
+          <line x1="5.5" y1="13.5" x2="18.5" y2="13.5" stroke-width="2" />
+          <line x1="8.5" y1="16.5" x2="15.5" y2="16.5" stroke-width="2" />
+          <line x1="5.3" y1="19.5" x2="18.7" y2="19.5" opacity="0.85" stroke-dasharray="0.5 1.5" stroke-width="1.8" />
+          <circle cx="9" cy="9" r="1.5" fill="currentColor" />
+          <circle cx="15" cy="9" r="1.5" fill="currentColor" />
+          <circle cx="4.5" cy="15" r="1.5" fill="currentColor" />
+          <circle cx="19.5" cy="15" r="1.5" fill="currentColor" />
+        </svg>
+      </div>
       <a href="index.html" class="btn btn-surface btn-sm">&larr; Student Portal</a>
       <span class="topbar-title">Teacher Command Center v3.0</span>
     </div>
@@ -134,11 +150,20 @@
               <div class="field"><label for="pubCutoffInput">Cutoff Marks (Optional)</label><input type="number" id="pubCutoffInput" step="0.25" placeholder="e.g., 15" /></div>
               <div class="field"><label for="pubFileInput">Upload .json File</label><input type="file" id="pubFileInput" accept=".json,application/json,text/plain" style="padding:8px;" /></div>
             </div>
-            <div class="field" style="margin-bottom:12px;">
-              <label for="pubJsonInput">Paste Quiz JSON (auto-defaults duration to 60s × Qs)</label>
+            <div class="json-editor-box">
+              <div class="json-editor-bar">
+                <div class="json-editor-meta">
+                  <span>Quiz JSON</span>
+                  <span class="json-status-pill" id="pubJsonStatus">Ready</span>
+                </div>
+                <div class="json-editor-actions">
+                  <button type="button" class="json-tb-btn" id="pubFormatBtn">Format</button>
+                  <button type="button" class="json-tb-btn" id="pubClearBtn">Clear</button>
+                </div>
+              </div>
               <textarea id="pubJsonInput" class="mono-textarea" placeholder='Paste JSON (```json fences supported)...'></textarea>
             </div>
-            <div class="btn-row">
+            <div class="json-action-row">
               <button type="button" class="btn btn-tonal" id="pubValidateBtn">Validate</button>
               <button type="button" class="btn btn-primary" id="pubPublishBtn" disabled>Publish to Portal</button>
             </div>
@@ -175,14 +200,42 @@
               <div class="field"><label for="enrSizeInput">Batch Size</label><input type="number" id="enrSizeInput" value="50" min="5" max="200" /></div>
             </div>
             <button type="button" class="btn btn-primary" id="enrExportBtn">Export Pending JSON Batch</button>
-            <textarea id="enrExportOut" class="mono-textarea" style="margin-top:12px; min-height:160px;" readonly placeholder="Exported JSON will appear here..."></textarea>
+            <div class="json-editor-box" style="margin-top:12px;">
+              <div class="json-editor-bar">
+                <div class="json-editor-meta">
+                  <span>JSON Output</span>
+                  <span class="json-status-pill" id="enrExportStatus">0 items</span>
+                </div>
+                <div class="json-editor-actions">
+                  <button type="button" class="json-tb-btn" id="enrCopyBtn">Copy JSON</button>
+                  <button type="button" class="json-tb-btn" id="enrDownloadBtn">Download .json</button>
+                </div>
+              </div>
+              <textarea id="enrExportOut" class="mono-textarea" readonly placeholder="Exported JSON will appear here..."></textarea>
+            </div>
           </section>
 
           <section class="card-surface">
             <h2>Import Enriched JSON</h2>
             <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant); margin-bottom:10px;">Paste <code>[{ questionKey, subject, unit, content, difficulty, solution }]</code> to update ALL matching student rows in <code>QA-BANK</code>.</p>
-            <textarea id="enrImportInput" class="mono-textarea" style="min-height:180px;" placeholder="Paste enriched JSON array..."></textarea>
-            <button type="button" class="btn btn-primary" id="enrImportBtn" style="margin-top:10px;">Apply Updates &amp; Rebuild Trackers</button>
+            <input type="file" id="enrImportFile" accept=".json,application/json,text/plain" style="display:none;" />
+            <div class="json-editor-box">
+              <div class="json-editor-bar">
+                <div class="json-editor-meta">
+                  <span>JSON Input</span>
+                  <span class="json-status-pill" id="enrImportStatus">Ready</span>
+                </div>
+                <div class="json-editor-actions">
+                  <button type="button" class="json-tb-btn" id="enrPasteBtn">Paste</button>
+                  <button type="button" class="json-tb-btn" id="enrUploadBtn">Upload .json</button>
+                  <button type="button" class="json-tb-btn" id="enrClearBtn">Clear</button>
+                </div>
+              </div>
+              <textarea id="enrImportInput" class="mono-textarea" placeholder="Paste enriched JSON array..."></textarea>
+            </div>
+            <div class="json-action-row">
+              <button type="button" class="btn btn-primary" id="enrImportBtn">Apply Updates &amp; Rebuild Trackers</button>
+            </div>
           </section>
         </div>
       </section>
@@ -219,8 +272,8 @@
   </main>
 
   <!-- Slide-Over Student Deep-Dive Inspector -->
-  <div class="palette-backdrop" id="inspectorBackdrop"></div>
-  <aside class="palette-panel" id="inspectorDrawer" aria-label="Student Deep-Dive Inspector">
+  <div class="inspector-backdrop" id="inspectorBackdrop"></div>
+  <aside class="inspector-drawer" id="inspectorDrawer" aria-label="Student Deep-Dive Inspector">
     <div class="palette-header">
       <h3 id="inspTitle">Student Inspector</h3>
       <button type="button" class="btn btn-surface btn-sm" id="inspCloseBtn">Close</button>
@@ -230,6 +283,6 @@
 
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
-  <script src="admin.js"></script>
+  <script src="admin.js?v=3.3"></script>
 </body>
 </html>

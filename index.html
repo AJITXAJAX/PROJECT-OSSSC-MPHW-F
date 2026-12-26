@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.3" />
+  <link rel="stylesheet" href="styles.css?v=3.3" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
@@ -25,15 +25,15 @@
     <div class="ambient-orb orb-mint"></div>
     <div class="ambient-dot-grid"></div>
     <!-- ECG Heartbeat Pulse -->
-    <svg class="ambient-motif motif-ecg" viewBox="0 0 220 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <svg class="ambient-motif motif-ecg" width="190" height="76" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 220 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 46 H58 L70 28 L84 62 L98 12 L114 68 L128 40 L142 46 H216" />
     </svg>
     <!-- Medical Cross -->
-    <svg class="ambient-motif motif-cross" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+    <svg class="ambient-motif motif-cross" width="84" height="84" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
       <path d="M24 8 H40 V24 H56 V40 H40 V56 H24 V40 H8 V24 H24 Z" />
     </svg>
     <!-- DNA Helix -->
-    <svg class="ambient-motif motif-dna" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <svg class="ambient-motif motif-dna" width="96" height="150" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <path d="M16 6 C16 28, 48 28, 48 52 C48 76, 16 76, 16 104" />
       <path d="M48 6 C48 28, 16 28, 16 52 C16 76, 48 76, 48 104" />
       <line x1="20" y1="18" x2="44" y2="18" />
@@ -42,7 +42,7 @@
       <line x1="20" y1="88" x2="44" y2="88" />
     </svg>
     <!-- Stethoscope -->
-    <svg class="ambient-motif motif-steth" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg class="ambient-motif motif-steth" width="108" height="108" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 10 V24 A12 12 0 0 0 38 24 V10" />
       <path d="M26 36 V44 A10 10 0 0 0 46 44 V38" />
       <circle cx="46" cy="34" r="5" />
@@ -53,7 +53,22 @@
   <section id="homeScreen" class="screen active">
     <header class="topbar">
       <div class="topbar-left">
-        <div class="brand-mark" aria-hidden="true">M</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 3c0 0 4.5 3 4.5 6s-4.5 6-4.5 6s4.5 3 4.5 6" />
+            <path d="M19.5 3c0 0-4.5 3-4.5 6s4.5 6 4.5 6s-4.5 3-4.5 6" />
+            <line x1="5.3" y1="4.5" x2="18.7" y2="4.5" opacity="0.85" stroke-dasharray="0.5 1.5" stroke-width="1.8" />
+            <line x1="8.5" y1="7.5" x2="15.5" y2="7.5" stroke-width="2" />
+            <line x1="7.5" y1="10.5" x2="16.5" y2="10.5" stroke-width="2" />
+            <line x1="5.5" y1="13.5" x2="18.5" y2="13.5" stroke-width="2" />
+            <line x1="8.5" y1="16.5" x2="15.5" y2="16.5" stroke-width="2" />
+            <line x1="5.3" y1="19.5" x2="18.7" y2="19.5" opacity="0.85" stroke-dasharray="0.5 1.5" stroke-width="1.8" />
+            <circle cx="9" cy="9" r="1.5" fill="currentColor" />
+            <circle cx="15" cy="9" r="1.5" fill="currentColor" />
+            <circle cx="4.5" cy="15" r="1.5" fill="currentColor" />
+            <circle cx="19.5" cy="15" r="1.5" fill="currentColor" />
+          </svg>
+        </div>
         <div class="brand-text">
           <span class="brand-title" id="homePortalTitle">OSSSC MPHW(F) CBT</span>
           <span class="brand-sub" id="homeInstituteName">ANM / MPHW(F) Exam Prep</span>
@@ -70,19 +85,34 @@
       <!-- M3 Navigation Rail (Desktop) / Bottom Bar (Mobile) -->
       <nav class="v3-nav" aria-label="Primary navigation">
         <button type="button" class="v3-nav-btn active" data-tab="tests">
-          <span class="v3-nav-ico">📝</span><span>Tests</span>
+          <span class="v3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+          </span>
+          <span class="v3-nav-label">Tests</span>
         </button>
         <button type="button" class="v3-nav-btn" data-tab="vault">
-          <span class="v3-nav-ico">📚</span><span>Q/A Vault</span>
+          <span class="v3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </span>
+          <span class="v3-nav-label">Q/A Vault</span>
         </button>
         <button type="button" class="v3-nav-btn" data-tab="analytics">
-          <span class="v3-nav-ico">📊</span><span>Analytics</span>
+          <span class="v3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </span>
+          <span class="v3-nav-label">Analytics</span>
         </button>
         <button type="button" class="v3-nav-btn" data-tab="gym">
-          <span class="v3-nav-ico">⚡</span><span>Skill Gym</span>
+          <span class="v3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+          <span class="v3-nav-label">Skill Gym</span>
         </button>
         <button type="button" class="v3-nav-btn" data-tab="leaderboard">
-          <span class="v3-nav-ico">🏆</span><span>Ranks</span>
+          <span class="v3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </span>
+          <span class="v3-nav-label">Ranks</span>
         </button>
       </nav>
 
@@ -272,8 +302,8 @@
           <li>Every attempt syncs automatically to your Q/A Vault so you can review and fix mistakes later.</li>
         </ul>
         <div class="form-grid">
-          <div class="field"><label for="studentNameInput">Student Full Name *</label><input type="text" id="studentNameInput" placeholder="e.g., Sasmita Sahoo" /></div>
-          <div class="field"><label for="studentIdInput">Roll No / Student ID *</label><input type="text" id="studentIdInput" placeholder="e.g., MPHW-8K4P9" /></div>
+          <div class="field"><label for="studentNameInput">Student Full Name *</label><input type="text" id="studentNameInput" placeholder="Enter your full name" autocomplete="name" /></div>
+          <div class="field"><label for="studentIdInput">Roll No / Student ID *</label><input type="text" id="studentIdInput" placeholder="Enter your Roll No (e.g., MPHW-XXXXX)" autocomplete="off" /></div>
         </div>
         <div id="preFormError" class="form-error"></div>
         <div id="resumeBox" class="resume-box">
@@ -442,8 +472,8 @@
     <div class="modal-card">
       <h3>Student Profile</h3>
       <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your canonical Roll No &amp; Name to sync Q/A Vault, XP, and Analytics.</p>
-      <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="e.g., Sasmita Sahoo" autocomplete="name" /></div>
-      <div class="field" style="margin-bottom:10px;"><label for="profRollInput">Roll No</label><input type="text" id="profRollInput" placeholder="e.g., MPHW-8K4P9" autocomplete="off" /></div>
+      <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="Enter your full name" autocomplete="name" /></div>
+      <div class="field" style="margin-bottom:10px;"><label for="profRollInput">Roll No</label><input type="text" id="profRollInput" placeholder="Enter your Roll No (e.g., MPHW-XXXXX)" autocomplete="off" /></div>
       <div id="profErr" class="form-error" role="alert" style="margin-bottom:12px;"></div>
       <div class="btn-row" style="justify-content:flex-end;">
         <button type="button" class="btn btn-outline btn-sm" id="profLogoutBtn" style="display:none; margin-right:auto;">Sign Out / Switch Student</button>
@@ -474,8 +504,8 @@
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
   <script src="syllabus-data.js"></script>
-  <script src="speed-gym.js"></script>
-  <script src="app.js"></script>
+  <script src="speed-gym.js?v=3.3"></script>
+  <script src="app.js?v=3.3"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
