@@ -664,10 +664,28 @@
     }
     const requireRoster = String(portalSettings.REQUIRE_ROSTER_AUTH || "true").toLowerCase() !== "false";
     if (requireRoster) {
-      const check = await verifyStudentAgainstRoster(name, id);
+      const preCard = document.querySelector("#preExamScreen .preexam-card");
+      const startBtn = el("startExamBtn");
+      const oldHtml = startBtn ? startBtn.innerHTML : "Start Exam Now";
+      if (preCard) preCard.classList.add("is-loading");
+      if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.innerHTML = `<span class="btn-spinner"></span><span>Verifying...</span>`;
+      }
+      let check;
+      try {
+        check = await verifyStudentAgainstRoster(name, id);
+      } finally {
+        if (preCard) preCard.classList.remove("is-loading");
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.innerHTML = oldHtml;
+        }
+      }
       if (!check.ok && !check.offline) {
         err.textContent = check.error || "Roll No not found in class roster. Contact your teacher.";
         err.classList.add("show");
+        if (preCard) { preCard.classList.remove("m3-anim-shake"); void preCard.offsetWidth; preCard.classList.add("m3-anim-shake"); }
         return false;
       }
       currentStudent = { name: check.name || name, id: check.id || id };
@@ -949,9 +967,23 @@
       signOutStudent();
       el("profileModal").classList.remove("show");
     });
+    const ICON_CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    ["profNameInput", "profRollInput"].forEach((id) => {
+      el(id)?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); el("profSaveBtn").click(); }
+      });
+    });
+
     el("profSaveBtn").addEventListener("click", async () => {
-      const name = el("profNameInput").value.trim();
-      const id = el("profRollInput").value.trim().toUpperCase();
+      const nameInp = el("profNameInput");
+      const rollInp = el("profRollInput");
+      const cancelBtn = el("profCancelBtn");
+      const saveBtn = el("profSaveBtn");
+      const modalCard = document.querySelector("#profileModal .modal-card");
+      const caption = el("profStatusCaption");
+      const name = nameInp.value.trim();
+      const id = rollInp.value.trim().toUpperCase();
       const err = el("profErr");
       if (err) { err.textContent = ""; err.classList.remove("show"); }
 
@@ -960,13 +992,19 @@
           err.textContent = "Please enter both your Full Name and Roll No.";
           err.classList.add("show");
         }
+        if (modalCard) { modalCard.classList.remove("m3-anim-shake"); void modalCard.offsetWidth; modalCard.classList.add("m3-anim-shake"); }
         return;
       }
 
-      const saveBtn = el("profSaveBtn");
-      const oldText = saveBtn.textContent;
+      if (modalCard) modalCard.classList.add("is-loading");
+      nameInp.disabled = true;
+      rollInp.disabled = true;
+      cancelBtn.disabled = true;
       saveBtn.disabled = true;
-      saveBtn.textContent = "Verifying...";
+      saveBtn.classList.remove("btn-auth-ok");
+      saveBtn.innerHTML = `<span class="btn-spinner"></span><span>Verifying Roll No...</span>`;
+      if (caption) caption.textContent = "Checking class roster...";
+
       try {
         const res = await verifyStudentAgainstRoster(name, id);
         if (!res.ok) {
@@ -974,8 +1012,14 @@
             err.textContent = res.error || "Roll No not found in class roster. Contact your teacher.";
             err.classList.add("show");
           }
+          if (modalCard) { modalCard.classList.remove("m3-anim-shake"); void modalCard.offsetWidth; modalCard.classList.add("m3-anim-shake"); }
           return;
         }
+        saveBtn.classList.add("btn-auth-ok");
+        saveBtn.innerHTML = `${ICON_CHECK}<span>Verified! Syncing...</span>`;
+        if (caption) caption.textContent = "";
+        await new Promise((r) => setTimeout(r, 350));
+
         currentStudent = { name: res.name || name, id: res.id || id };
         writeJson(STORAGE.profile, currentStudent);
         updateProfileUI();
@@ -983,8 +1027,20 @@
         loadAnalytics();
         if (activeTab === "vault") loadVault();
       } finally {
+        if (modalCard) modalCard.classList.remove("is-loading");
+        nameInp.disabled = false;
+        rollInp.disabled = false;
+        cancelBtn.disabled = false;
         saveBtn.disabled = false;
-        saveBtn.textContent = oldText;
+        if (caption) caption.textContent = "";
+        if (!saveBtn.classList.contains("btn-auth-ok")) {
+          saveBtn.textContent = "Save & Sync";
+        } else {
+          setTimeout(() => {
+            saveBtn.classList.remove("btn-auth-ok");
+            saveBtn.textContent = "Save & Sync";
+          }, 400);
+        }
       }
     });
 
@@ -1125,6 +1181,8 @@
 
     // Auto-clear legacy/dummy unverified profiles (e.g., 101 / abc) BEFORE painting Welcome
     if (savedProfile && savedProfile.id) {
+      const chip = el("studentProfileChip");
+      if (chip) chip.innerHTML = `<span class="chip-spinner"></span><span>Verifying...</span>`;
       const check = await verifyStudentAgainstRoster(savedProfile.name, savedProfile.id);
       if (!check.ok && !check.offline) {
         signOutStudent();

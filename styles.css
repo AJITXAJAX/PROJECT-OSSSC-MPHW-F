@@ -3559,3 +3559,133 @@ html[data-theme="dark"] .ambient-motif {
 #atab-syllabus .data-table td:nth-child(n+4) {
   white-space: nowrap;
 }
+
+
+/* ==================== v3.5 M3 AUTH LOADING, PROGRESS BAR & PIN EYE TOGGLE ==================== */
+.input-with-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.input-with-toggle input {
+  width: 100%;
+  padding-right: 44px !important;
+}
+.input-eye-btn {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms var(--md-sys-motion-emphasized), color 140ms var(--md-sys-motion-emphasized);
+}
+.input-eye-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+.input-eye-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* M3 Indeterminate Linear Progress Bar anchored along top inner edge of card */
+#pinGateCard,
+#profileModal .modal-card,
+#preExamScreen .preexam-card {
+  position: relative;
+  overflow: hidden;
+}
+.auth-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 180ms ease;
+  z-index: 5;
+}
+.is-loading > .auth-progress-track {
+  opacity: 1;
+}
+.auth-progress-bar {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 42%;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--md-sys-color-primary);
+}
+.is-loading .auth-progress-bar {
+  animation: authLinearSlide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes authLinearSlide {
+  0% { left: -42%; width: 32%; }
+  50% { width: 52%; }
+  100% { left: 102%; width: 28%; }
+}
+
+/* Inline Button & Chip Spinners */
+@keyframes authSpin {
+  to { transform: rotate(360deg); }
+}
+.btn-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: authSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+.chip-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: authSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+/* Brief Success State on Auth Buttons */
+.btn-auth-ok {
+  background: var(--md-sys-color-success) !important;
+  color: var(--md-sys-color-on-success) !important;
+  border-color: var(--md-sys-color-success) !important;
+}
+
+.auth-status-caption {
+  min-height: 18px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-loading .auth-progress-bar,
+  .btn-spinner,
+  .chip-spinner {
+    animation: none !important;
+  }
+}

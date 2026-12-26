@@ -267,19 +267,101 @@
   /* ---------- Init & Bind ---------- */
   function bindEvents() {
     el("adminThemeBtn").addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") !== "dark"));
+    const ICON_CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    // Show / Hide PIN Toggle
+    el("togglePinBtn")?.addEventListener("click", () => {
+      const inp = el("gatePinInput");
+      const btn = el("togglePinBtn");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.setAttribute("aria-label", show ? "Hide PIN" : "Show PIN");
+      btn.title = show ? "Hide PIN" : "Show PIN";
+      if (el("pinEyeOpen")) el("pinEyeOpen").style.display = show ? "none" : "block";
+      if (el("pinEyeClosed")) el("pinEyeClosed").style.display = show ? "block" : "none";
+      inp.focus();
+    });
+
+    // Enter key triggers Unlock
+    el("gatePinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        el("gateUnlockBtn").click();
+      }
+    });
+
     el("gateUnlockBtn").addEventListener("click", async () => {
-      const pin = el("gatePinInput").value.trim();
-      if (!pin) return;
+      const pinInput = el("gatePinInput");
+      const btn = el("gateUnlockBtn");
+      const card = el("pinGateCard");
+      const caption = el("gateStatusCaption");
+      const errBox = el("gateErr");
+      const pin = pinInput.value.trim();
+      if (!pin) {
+        errBox.textContent = "Please enter your Teacher PIN.";
+        errBox.classList.add("show");
+        card.classList.remove("m3-anim-shake"); void card.offsetWidth; card.classList.add("m3-anim-shake");
+        pinInput.focus();
+        return;
+      }
+
+      errBox.textContent = "";
+      errBox.classList.remove("show");
+      card.classList.add("is-loading");
+      pinInput.disabled = true;
+      btn.disabled = true;
+      btn.classList.remove("btn-auth-ok");
+      btn.innerHTML = `<span class="btn-spinner"></span><span>Verifying PIN &amp; Loading...</span>`;
+      if (caption) caption.textContent = "Connecting to backend...";
+      const wakeTimer = setTimeout(() => {
+        if (caption && card.classList.contains("is-loading")) {
+          caption.textContent = "Waking up Apps Script server...";
+        }
+      }, 1800);
+
       teacherPin = pin;
       try {
         await loadOverview();
+        clearTimeout(wakeTimer);
+        btn.classList.add("btn-auth-ok");
+        btn.innerHTML = `${ICON_CHECK}<span>Unlocked!</span>`;
+        if (caption) caption.textContent = "";
+        await new Promise((r) => setTimeout(r, 300));
+
+        // Reset PIN field & mask state
+        pinInput.value = "";
+        pinInput.type = "password";
+        if (el("pinEyeOpen")) el("pinEyeOpen").style.display = "block";
+        if (el("pinEyeClosed")) el("pinEyeClosed").style.display = "none";
+        el("togglePinBtn")?.setAttribute("aria-pressed", "false");
+        el("togglePinBtn")?.setAttribute("aria-label", "Show PIN");
+
+        card.classList.remove("is-loading");
         el("pinGateCard").style.display = "none";
         el("adminWorkspace").style.display = "block";
         el("adminLockBtn").style.display = "inline-flex";
+        if (M) M.animateViewEnter(el("adminWorkspace"), false);
       } catch (err) {
+        clearTimeout(wakeTimer);
         teacherPin = "";
-        el("gateErr").textContent = err.message || "Invalid PIN";
-        el("gateErr").classList.add("show");
+        card.classList.remove("is-loading");
+        if (caption) caption.textContent = "";
+        errBox.textContent = err.message || "Invalid PIN";
+        errBox.classList.add("show");
+        card.classList.remove("m3-anim-shake"); void card.offsetWidth; card.classList.add("m3-anim-shake");
+        pinInput.focus();
+      } finally {
+        pinInput.disabled = false;
+        btn.disabled = false;
+        if (!btn.classList.contains("btn-auth-ok")) {
+          btn.textContent = "Unlock Command Center";
+        } else {
+          setTimeout(() => {
+            btn.classList.remove("btn-auth-ok");
+            btn.textContent = "Unlock Command Center";
+          }, 400);
+        }
       }
     });
     el("adminLockBtn").addEventListener("click", () => {

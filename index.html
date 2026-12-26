@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.3" />
-  <link rel="stylesheet" href="styles.css?v=3.3" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.5" />
+  <link rel="stylesheet" href="styles.css?v=3.5" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
@@ -272,6 +272,7 @@
     </header>
     <main class="page-container">
       <div class="preexam-card">
+        <div class="auth-progress-track" aria-hidden="true"><div class="auth-progress-bar"></div></div>
         <span id="preModeBadge" class="mode-badge mode-topic_wise">Topic-Wise</span>
         <h2 id="preTestTitle" class="preexam-title">Loading test...</h2>
         <div class="preexam-stats">
@@ -460,6 +461,7 @@
   <!-- Student Identity Modal -->
   <div id="profileModal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
+      <div class="auth-progress-track" aria-hidden="true"><div class="auth-progress-bar"></div></div>
       <h3>Student Profile</h3>
       <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your canonical Roll No &amp; Name to sync Q/A Vault, XP, and Analytics.</p>
       <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="Enter your full name" autocomplete="name" /></div>
@@ -470,6 +472,7 @@
         <button type="button" class="btn btn-surface" id="profCancelBtn">Cancel</button>
         <button type="button" class="btn btn-primary" id="profSaveBtn">Save &amp; Sync</button>
       </div>
+      <div id="profStatusCaption" class="auth-status-caption" aria-live="polite"></div>
     </div>
   </div>
 
@@ -494,8 +497,8 @@
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
   <script src="syllabus-data.js"></script>
-  <script src="speed-gym.js?v=3.3"></script>
-  <script src="app.js?v=3.3"></script>
+  <script src="speed-gym.js?v=3.5"></script>
+  <script src="app.js?v=3.5"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
