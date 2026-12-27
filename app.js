@@ -288,17 +288,30 @@
     if (M) M.animateStagger(grid.children, 0.03);
   }
 
-  /* ---------- Q/A Vault & Error Lab ---------- */
-  async function loadVault() {
+  /* ---------- Q/A Vault & Error Lab (FAST Server-Side Pagination & Filtering) ---------- */
+  let vaultTotalFiltered = 0;
+  let vaultCounts = { all: 0, correct: 0, incorrect: 0, errorCorrected: 0 };
+  let vaultSubjects = [];
+  let vaultSearchDebounce = null;
+
+  async function loadVault(pageOverride) {
     if (!currentStudent.id || !WEB_APP_URL) {
       el("vaultList").innerHTML = `<div class="empty-state">Sign in with your Roll No to view your synced Q/A Vault &amp; Error Lab.</div>`;
       return;
     }
-    el("vaultList").innerHTML = `<div class="empty-state">Loading Q/A Vault...</div>`;
+    if (pageOverride) vaultPage = pageOverride;
+    const subj = el("vaultSubjectFilter")?.value || "";
+    const q = el("vaultSearchInput")?.value.trim() || "";
+    el("vaultList").innerHTML = `<div class="empty-state">Loading page ${vaultPage}...</div>`;
     try {
-      const res = await fetch(`${WEB_APP_URL}?action=getQABank&rollNo=${encodeURIComponent(currentStudent.id)}`, { redirect: "follow" });
+      const u = `${WEB_APP_URL}?action=getQABank&rollNo=${encodeURIComponent(currentStudent.id)}&status=${encodeURIComponent(vaultStatusFilter)}&subject=${encodeURIComponent(subj)}&search=${encodeURIComponent(q)}&page=${vaultPage}&pageSize=${VAULT_PAGE_SIZE}`;
+      const res = await fetch(u, { redirect: "follow" });
       const data = await res.json();
-      qaBankItems = (data && data.ok && Array.isArray(data.items)) ? data.items : [];
+      if (!data || !data.ok) throw new Error((data && data.error) || "Load failed");
+      qaBankItems = Array.isArray(data.items) ? data.items : [];
+      vaultTotalFiltered = Number(data.totalFiltered) || qaBankItems.length;
+      if (data.counts) vaultCounts = data.counts;
+      if (Array.isArray(data.subjects)) vaultSubjects = data.subjects;
       populateVaultFilters();
       renderVault();
     } catch (_) {
@@ -308,52 +321,33 @@
 
   function populateVaultFilters() {
     const sel = el("vaultSubjectFilter");
+    if (!sel) return;
     const cur = sel.value;
-    const subjects = Array.from(new Set(qaBankItems.map((i) => i.subject).filter(Boolean))).sort();
+    const subjects = vaultSubjects.length ? vaultSubjects : Array.from(new Set(qaBankItems.map((i) => i.subject).filter(Boolean))).sort();
     sel.innerHTML = `<option value="">All Subjects</option>` + subjects.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
     sel.value = cur;
   }
 
-  let vaultPage = 1;
-  const VAULT_PAGE_SIZE = 50;
-  let arenaStateMap = {}; // remembers answered state per rowKey during Error Lab session
-
-  function getFilteredVaultItems() {
-    const subj = el("vaultSubjectFilter").value;
-    const q = el("vaultSearchInput").value.trim().toLowerCase();
-    return qaBankItems.filter((it) => {
-      if (vaultStatusFilter !== "ALL" && it.status !== vaultStatusFilter) return false;
-      if (subj && it.subject !== subj) return false;
-      if (q && !(it.question + " " + it.chapter + " " + it.content).toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }
-
   function renderVault() {
-    el("vCntAll").textContent = String(qaBankItems.length);
-    el("vCntCorrect").textContent = String(qaBankItems.filter((x) => x.status === "CORRECT").length);
-    const incCnt = qaBankItems.filter((x) => x.status === "INCORRECT").length;
-    el("vCntIncorrect").textContent = String(incCnt);
-    el("vCntFixed").textContent = String(qaBankItems.filter((x) => x.status === "ERROR_CORRECTED").length);
-    el("quickPendingErrors").textContent = String(incCnt);
+    el("vCntAll").textContent = String(vaultCounts.all || 0);
+    el("vCntCorrect").textContent = String(vaultCounts.correct || 0);
+    el("vCntIncorrect").textContent = String(vaultCounts.incorrect || 0);
+    el("vCntFixed").textContent = String(vaultCounts.errorCorrected || 0);
+    el("quickPendingErrors").textContent = String(vaultCounts.incorrect || 0);
 
-    const list = getFilteredVaultItems();
     const wrap = el("vaultList");
     const pagBar = el("vaultPaginationBar");
-    if (!list.length) {
+    if (!qaBankItems.length) {
       wrap.innerHTML = `<div class="empty-state">No questions match these filters.</div>`;
       if (pagBar) pagBar.style.display = "none";
       return;
     }
 
-    const totalPages = Math.max(1, Math.ceil(list.length / VAULT_PAGE_SIZE));
-    if (vaultPage > totalPages) vaultPage = totalPages;
-    if (vaultPage < 1) vaultPage = 1;
+    const totalPages = Math.max(1, Math.ceil(vaultTotalFiltered / VAULT_PAGE_SIZE));
     const startIdx = (vaultPage - 1) * VAULT_PAGE_SIZE;
-    const endIdx = Math.min(list.length, startIdx + VAULT_PAGE_SIZE);
-    const slice = list.slice(startIdx, endIdx);
+    const endIdx = Math.min(vaultTotalFiltered, startIdx + qaBankItems.length);
 
-    wrap.innerHTML = slice.map((it) => {
+    wrap.innerHTML = qaBankItems.map((it) => {
       const cls = it.status === "CORRECT" ? "rs-correct" : (it.status === "ERROR_CORRECTED" ? "rs-correct" : (it.status === "INCORRECT" ? "rs-wrong" : "rs-skipped"));
       const solHtml = it.solution
         ? `<div class="solution-box"><h4>Solution</h4><p style="font-size:13.5px; white-space:pre-line;">${esc(it.solution)}</p></div>`
@@ -376,16 +370,16 @@
     if (pagBar) {
       pagBar.style.display = "flex";
       pagBar.innerHTML = `
-        <span>Showing ${startIdx + 1}–${endIdx} of ${list.length}</span>
+        <span>Showing ${startIdx + 1}–${endIdx} of ${vaultTotalFiltered}</span>
         <div class="btn-row" style="gap:6px;">
           <button type="button" class="btn btn-surface btn-sm" id="vPrevPageBtn" ${vaultPage <= 1 ? "disabled" : ""}>&larr; Prev</button>
           <span style="padding:0 6px;">Page ${vaultPage}/${totalPages}</span>
           <button type="button" class="btn btn-surface btn-sm" id="vNextPageBtn" ${vaultPage >= totalPages ? "disabled" : ""}>Next &rarr;</button>
-          ${endIdx < list.length ? `<button type="button" class="btn btn-tonal btn-sm" id="vLoadMoreBtn">Load More (+50)</button>` : ""}
+          ${endIdx < vaultTotalFiltered ? `<button type="button" class="btn btn-tonal btn-sm" id="vLoadMoreBtn">Load More (+50)</button>` : ""}
         </div>`;
-      el("vPrevPageBtn")?.addEventListener("click", () => { vaultPage--; renderVault(); el("tab-vault").scrollIntoView({ behavior: "smooth" }); });
-      el("vNextPageBtn")?.addEventListener("click", () => { vaultPage++; renderVault(); el("tab-vault").scrollIntoView({ behavior: "smooth" }); });
-      el("vLoadMoreBtn")?.addEventListener("click", () => { vaultPage++; renderVault(); });
+      el("vPrevPageBtn")?.addEventListener("click", () => { loadVault(Math.max(1, vaultPage - 1)); el("tab-vault").scrollIntoView({ behavior: "smooth" }); });
+      el("vNextPageBtn")?.addEventListener("click", () => { loadVault(Math.min(totalPages, vaultPage + 1)); el("tab-vault").scrollIntoView({ behavior: "smooth" }); });
+      el("vLoadMoreBtn")?.addEventListener("click", () => { loadVault(Math.min(totalPages, vaultPage + 1)); });
     }
   }
 
@@ -398,14 +392,29 @@
       .slice(0, 4);
   }
 
-  function openErrorArena() {
-    const pool = getFilteredVaultItems().filter((i) => i.status === "INCORRECT");
-    if (!pool.length) { alert("No incorrect questions in the current filter to reattempt!"); return; }
-    arenaQueue = pool;
-    arenaIdx = 0;
-    arenaStateMap = {};
-    el("arenaModal").classList.add("show");
-    renderArenaItem();
+  async function openErrorArena() {
+    if (!currentStudent.id || !WEB_APP_URL) { alert("Sign in with your Roll No first!"); return; }
+    const subj = el("vaultSubjectFilter")?.value || "";
+    const q = el("vaultSearchInput")?.value.trim() || "";
+    const btn = el("launchErrorArenaBtn");
+    const oldTxt = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Loading Errors..."; }
+    try {
+      const u = `${WEB_APP_URL}?action=getQABank&rollNo=${encodeURIComponent(currentStudent.id)}&mode=arena&subject=${encodeURIComponent(subj)}&search=${encodeURIComponent(q)}&page=1&pageSize=500`;
+      const res = await fetch(u, { redirect: "follow" });
+      const data = await res.json();
+      const pool = (data && data.ok && Array.isArray(data.items)) ? data.items : [];
+      if (!pool.length) { alert("No incorrect questions in the current filter to reattempt!"); return; }
+      arenaQueue = pool;
+      arenaIdx = 0;
+      arenaStateMap = {};
+      el("arenaModal").classList.add("show");
+      renderArenaItem();
+    } catch (_) {
+      alert("Could not load Error Lab right now. Please check your connection.");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = oldTxt || "Reattempt Incorrect (Untimed)"; }
+    }
   }
 
   function setArenaSyncChip(text, isOk) {
@@ -1189,14 +1198,17 @@
       }
     });
 
-    // Vault
+    // Vault (fast server-side filtering + 300ms debounced search)
     document.querySelectorAll("[data-vault-status]").forEach((t) => t.addEventListener("click", () => {
       vaultStatusFilter = t.dataset.vaultStatus;
-      vaultPage = 1;
       document.querySelectorAll("[data-vault-status]").forEach((x) => x.classList.toggle("active", x === t));
-      renderVault();
+      loadVault(1);
     }));
-    ["vaultSubjectFilter", "vaultSearchInput"].forEach((id) => el(id)?.addEventListener("input", () => { vaultPage = 1; renderVault(); }));
+    el("vaultSubjectFilter")?.addEventListener("change", () => loadVault(1));
+    el("vaultSearchInput")?.addEventListener("input", () => {
+      if (vaultSearchDebounce) clearTimeout(vaultSearchDebounce);
+      vaultSearchDebounce = setTimeout(() => loadVault(1), 300);
+    });
     el("launchErrorArenaBtn").addEventListener("click", openErrorArena);
     el("arenaCloseBtn").addEventListener("click", () => { el("arenaModal").classList.remove("show"); renderVault(); });
     el("arenaPrevBtn")?.addEventListener("click", () => {

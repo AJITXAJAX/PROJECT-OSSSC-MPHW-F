@@ -1,5 +1,5 @@
 /* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v3.2 (GitHub Pages) */
-const CACHE_NAME = "osssc-cbt-v16";
+const CACHE_NAME = "osssc-cbt-v17";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

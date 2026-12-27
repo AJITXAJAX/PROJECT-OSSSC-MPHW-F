@@ -44,7 +44,6 @@
     renderMasterTracker();
     renderRadar();
     renderTestsList();
-    renderQaHealth();
     renderRosterAndSettings();
   }
 
@@ -235,15 +234,7 @@
     }));
   }
 
-  /* ---------- TAB 4: QA ENRICHMENT ---------- */
-  function renderQaHealth() {
-    const h = overview.qaHealth || {};
-    el("qaUniqueCnt").textContent = String(h.uniqueQuestions || 0);
-    el("qaSolPct").textContent = `${h.solutionsReadyPct || 0}%`;
-    el("qaMapPct").textContent = `${h.mappedPct || 0}%`;
-  }
-
-  /* ---------- TAB 5: ROSTER & SETTINGS ---------- */
+  /* ---------- TAB 4: ROSTER & SETTINGS ---------- */
   function renderRosterAndSettings() {
     const s = overview.settings || {};
     el("setInstInput").value = s.INSTITUTE_NAME || "";
@@ -441,64 +432,6 @@
       validatedQuiz = null;
       el("pubPublishBtn").disabled = true;
       updateJsonPill("pubJsonInput", "pubJsonStatus", "Ready");
-    });
-
-    el("enrExportBtn").addEventListener("click", async () => {
-      const res = await apiPost({ action: "adminExportPendingEnrichment", target: el("enrTargetSelect").value, batchSize: Number(el("enrSizeInput").value) || 50 });
-      el("enrExportOut").value = JSON.stringify(res.items, null, 2);
-      const pill = el("enrExportStatus");
-      if (pill) { pill.className = "json-status-pill ok"; pill.textContent = `${res.count} items`; }
-      globalMsg("ok", `Exported ${res.count} unique pending question(s).`);
-    });
-    el("enrCopyBtn")?.addEventListener("click", async () => {
-      const val = el("enrExportOut").value;
-      if (!val) return;
-      try { await navigator.clipboard.writeText(val); globalMsg("ok", "Exported JSON copied!"); }
-      catch (_) { el("enrExportOut").select(); }
-    });
-    el("enrDownloadBtn")?.addEventListener("click", () => {
-      const val = el("enrExportOut").value;
-      if (!val) return;
-      const blob = new Blob([val], { type: "application/json;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `qa-enrichment-${el("enrTargetSelect").value}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
-
-    el("enrImportInput").addEventListener("input", () => updateJsonPill("enrImportInput", "enrImportStatus", "Ready"));
-    el("enrPasteBtn")?.addEventListener("click", async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        el("enrImportInput").value = text;
-        updateJsonPill("enrImportInput", "enrImportStatus", "Ready");
-      } catch (_) {
-        globalMsg("warn", "Clipboard access blocked — please press Ctrl+V inside the box.");
-      }
-    });
-    el("enrUploadBtn")?.addEventListener("click", () => el("enrImportFile")?.click());
-    el("enrImportFile")?.addEventListener("change", (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        el("enrImportInput").value = String(r.result || "");
-        updateJsonPill("enrImportInput", "enrImportStatus", "Ready");
-      };
-      r.readAsText(f);
-    });
-    el("enrClearBtn")?.addEventListener("click", () => {
-      el("enrImportInput").value = "";
-      updateJsonPill("enrImportInput", "enrImportStatus", "Ready");
-    });
-    el("enrImportBtn").addEventListener("click", async () => {
-      try {
-        const items = extractJson(el("enrImportInput").value);
-        const res = await apiPost({ action: "adminImportEnrichedQA", items });
-        globalMsg("ok", `Updated ${res.updatedRows} QA-BANK row(s) and rebuilt trackers!`);
-        loadOverview();
-      } catch (e) { globalMsg("err", e.message); }
     });
 
     el("stSaveBtn").addEventListener("click", async () => {

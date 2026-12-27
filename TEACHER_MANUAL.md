@@ -28,14 +28,20 @@
 3. **Tab 3 — Test Manager:**
    - Paste or upload `OSSSC_MPHWF_QUIZ_V1` JSON, set optional **Cutoff Marks**, click **Validate**, then **Publish to Portal**.
    - **Retire vs. Hard Delete:** Always prefer **Retire** to hide a test from students while preserving all historical `QA-BANK` and tracker data. Use **Delete** only for mistaken/draft tests.
-4. **Tab 4 — Q/A Enrichment:**
-   - Export a batch of **50 unique pending questions** missing Solutions or Sub-Content mapping.
-   - Enrich the JSON array in Gemini (`[{ questionKey, subject, unit, content, difficulty, solution }]`), paste or upload it back, and click **Apply Updates & Rebuild Trackers**.
-5. **Tab 5 — Roster & Portal Settings:**
+4. **Tab 4 — Roster & Portal Settings:**
    - Add students (leave Roll No blank to auto-generate an unpredictable `MPHW-XXXXX` code) or remove inactive accounts.
    - Manage `Institute Name`, `Target Exam Date`, `Pinned Announcement`, `Error Recovery Score`, and **Require Roster Auth (Strict)**.
-6. **Tab 6 — User Manual:**
+5. **Tab 5 — User Manual:**
    - Quick-access built-in reference guide right inside the dashboard.
+
+### Native Google Sheets Q/A Enrichment Studio (Fastest!)
+To keep the web portal fast, enrich questions directly inside Google Sheets:
+1. Open `OSSSC-MPHWF-STUDENT-RESULTS` → **`OSSSC Portal → Q/A Enrichment Studio`**.
+2. Choose **Needs Solution OR Sub-Content Mapping (Recommended)** and batch size (`50` default, up to `100`).
+3. Click **Export Batch** → **Copy w/ Prompt** → paste into Gemini.
+4. Paste Gemini's JSON response back into **Import Enriched JSON** and click **Apply Updates**.
+   - Keep **Rebuild Trackers after import** *unchecked* during multi-round enrichment (~2s per round).
+   - Click **Rebuild Trackers** once when you finish all rounds.
 
 ---
 

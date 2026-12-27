@@ -12,8 +12,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.6" />
-  <link rel="stylesheet" href="styles.css?v=3.6" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.7" />
+  <link rel="stylesheet" href="styles.css?v=3.7" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background -->
@@ -88,9 +88,8 @@
         <button type="button" class="filter-pill active" data-atab="master">1. Master Tracker</button>
         <button type="button" class="filter-pill" data-atab="syllabus">2. Syllabus Gap Radar</button>
         <button type="button" class="filter-pill" data-atab="tests">3. Test Manager</button>
-        <button type="button" class="filter-pill" data-atab="qa">4. Q/A Enrichment</button>
-        <button type="button" class="filter-pill" data-atab="roster">5. Roster &amp; Settings</button>
-        <button type="button" class="filter-pill" data-atab="manual">6. User Manual</button>
+        <button type="button" class="filter-pill" data-atab="roster">4. Roster &amp; Settings</button>
+        <button type="button" class="filter-pill" data-atab="manual">5. User Manual</button>
       </div>
 
       <div id="adminGlobalMsg" class="status-msg" style="margin-bottom:14px;"></div>
@@ -184,62 +183,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: Q/A BANK & ENRICHMENT -->
-      <section id="atab-qa" class="v3-tab-pane">
-        <div class="kpi-grid" style="margin-bottom:16px;">
-          <div class="kpi-card sky"><div class="kpi-label">Unique Qs</div><div class="kpi-value" id="qaUniqueCnt">0</div></div>
-          <div class="kpi-card mint"><div class="kpi-label">Solutions Ready</div><div class="kpi-value" id="qaSolPct">0%</div></div>
-          <div class="kpi-card lavender"><div class="kpi-label">Sub-Content Mapped</div><div class="kpi-value" id="qaMapPct">0%</div></div>
-        </div>
-        <div class="admin-grid">
-          <section class="card-surface">
-            <h2>Export Batch for Gemini Enrichment</h2>
-            <div class="form-grid" style="margin-bottom:12px;">
-              <div class="field"><label for="enrTargetSelect">Target</label><select id="enrTargetSelect"><option value="solutions">Missing Solutions</option><option value="mapping">Missing Sub-Content Mapping</option></select></div>
-              <div class="field"><label for="enrSizeInput">Batch Size</label><input type="number" id="enrSizeInput" value="50" min="5" max="200" /></div>
-            </div>
-            <button type="button" class="btn btn-primary" id="enrExportBtn">Export Pending JSON Batch</button>
-            <div class="json-editor-box" style="margin-top:12px;">
-              <div class="json-editor-bar">
-                <div class="json-editor-meta">
-                  <span>JSON Output</span>
-                  <span class="json-status-pill" id="enrExportStatus">0 items</span>
-                </div>
-                <div class="json-editor-actions">
-                  <button type="button" class="json-tb-btn" id="enrCopyBtn">Copy JSON</button>
-                  <button type="button" class="json-tb-btn" id="enrDownloadBtn">Download .json</button>
-                </div>
-              </div>
-              <textarea id="enrExportOut" class="mono-textarea" readonly placeholder="Exported JSON will appear here..."></textarea>
-            </div>
-          </section>
-
-          <section class="card-surface">
-            <h2>Import Enriched JSON</h2>
-            <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant); margin-bottom:10px;">Paste <code>[{ questionKey, subject, unit, content, difficulty, solution }]</code> to update ALL matching student rows in <code>QA-BANK</code>.</p>
-            <input type="file" id="enrImportFile" accept=".json,application/json,text/plain" style="display:none;" />
-            <div class="json-editor-box">
-              <div class="json-editor-bar">
-                <div class="json-editor-meta">
-                  <span>JSON Input</span>
-                  <span class="json-status-pill" id="enrImportStatus">Ready</span>
-                </div>
-                <div class="json-editor-actions">
-                  <button type="button" class="json-tb-btn" id="enrPasteBtn">Paste</button>
-                  <button type="button" class="json-tb-btn" id="enrUploadBtn">Upload .json</button>
-                  <button type="button" class="json-tb-btn" id="enrClearBtn">Clear</button>
-                </div>
-              </div>
-              <textarea id="enrImportInput" class="mono-textarea" placeholder="Paste enriched JSON array..."></textarea>
-            </div>
-            <div class="json-action-row">
-              <button type="button" class="btn btn-primary" id="enrImportBtn">Apply Updates &amp; Rebuild Trackers</button>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <!-- TAB 5: ROSTER & SETTINGS -->
+      <!-- TAB 4: ROSTER & SETTINGS -->
       <section id="atab-roster" class="v3-tab-pane">
         <div class="admin-grid">
           <section class="card-surface">
@@ -291,8 +235,8 @@
                 <li><strong>1. Master Tracker:</strong> Batch KPIs + click any student row to open the slide-over <strong>Student Inspector</strong>. Click <strong>Rebuild Trackers</strong> after manual sheet edits, or <strong>Export CSV</strong>.</li>
                 <li><strong>2. Syllabus Gap Radar:</strong> Filter by batch or individual student to spot weak sub-contents (<code>HIGH</code>, <code>MEDIUM</code>, <code>STRONG</code>, <code>UNPRACTICED</code>). Use <strong>Copy Prompt</strong> to generate a targeted 25-Q test in Gemini.</li>
                 <li><strong>3. Test Manager:</strong> Paste/upload <code>OSSSC_MPHWF_QUIZ_V1</code> JSON, set optional <strong>Cutoff Marks</strong>, validate, and publish. Always prefer <strong>Retire</strong> over <strong>Delete</strong> to preserve historical Q/A data.</li>
-                <li><strong>4. Q/A Enrichment:</strong> Export 50 unique pending questions &rarr; enrich Solutions / Sub-Content in Gemini &rarr; paste/upload JSON back &rarr; click <strong>Apply Updates &amp; Rebuild Trackers</strong>.</li>
-                <li><strong>5. Roster &amp; Settings:</strong> Add students (blank Roll No auto-generates an unpredictable <code>MPHW-XXXXX</code> code). Toggle strict roster auth, pinned announcement, target exam date, and error recovery score.</li>
+                <li><strong>4. Roster &amp; Settings:</strong> Add students (blank Roll No auto-generates an unpredictable <code>MPHW-XXXXX</code> code). Toggle strict roster auth, pinned announcement, target exam date, and error recovery score.</li>
+                <li><strong>Q/A Enrichment (Now Native in Google Sheets!):</strong> Open your Google Sheet &rarr; <strong>OSSSC Portal &rarr; Q/A Enrichment Studio</strong> to export 50-question batches with Gemini prompts and import them in ~2s without slowing down the web portal.</li>
               </ol>
             </div>
           </details>
@@ -348,6 +292,6 @@
 
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
-  <script src="admin.js?v=3.6"></script>
+  <script src="admin.js?v=3.7"></script>
 </body>
 </html>
