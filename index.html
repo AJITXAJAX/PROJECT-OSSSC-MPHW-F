@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=13" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="m3-tokens.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <!-- Motion.dev-Inspired Ambient Technical Backdrop (hidden during live CBT exam) -->
@@ -305,11 +305,11 @@
                 <p class="body-medium">Accuracy % and Net Score % across all attempted subjects.</p>
               </div>
               <div class="view-toggle" data-view-target="subj" role="tablist" aria-label="Subject view mode">
-                <button type="button" class="vt-btn active" data-vt="graph">Line Graph</button>
+                <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
                 <button type="button" class="vt-btn" data-vt="table">Table</button>
               </div>
             </div>
-            <div id="perfSubjGraph" class="line-chart-host"></div>
+            <div id="perfSubjGraph" class="bar-chart-host"></div>
             <div id="perfSubjTableWrap" class="table-wrap" style="display:none;">
               <table class="m3-table">
                 <thead><tr><th>Subject</th><th>Attempted</th><th>Correct</th><th>Incorrect</th><th>Net Marks</th><th>Net %</th><th>Accuracy %</th><th>Avg Pace</th></tr></thead>
@@ -327,12 +327,12 @@
               <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                 <select id="perfUnitSubjFilter" class="search-input" style="min-height:40px; width:auto; min-width:170px;" aria-label="Filter units by subject"><option value="">All Subjects</option></select>
                 <div class="view-toggle" data-view-target="unit" role="tablist" aria-label="Unit view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph">Line Graph</button>
+                  <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
                   <button type="button" class="vt-btn" data-vt="table">Table</button>
                 </div>
               </div>
             </div>
-            <div id="perfUnitGraph" class="line-chart-host"></div>
+            <div id="perfUnitGraph" class="bar-chart-host"></div>
             <div id="perfUnitTableWrap" class="table-wrap" style="display:none;">
               <table class="m3-table">
                 <thead><tr><th>Subject</th><th>Unit</th><th>Attempted</th><th>Correct</th><th>Incorrect</th><th>Net Marks</th><th>Net %</th><th>Accuracy %</th><th>Avg Pace</th></tr></thead>
@@ -351,12 +351,12 @@
                 <select id="perfContSubjFilter" class="search-input" style="min-height:40px; width:auto; min-width:150px;" aria-label="Filter content by subject"><option value="">All Subjects</option></select>
                 <select id="perfContUnitFilter" class="search-input" style="min-height:40px; width:auto; min-width:150px;" aria-label="Filter content by unit"><option value="">All Units</option></select>
                 <div class="view-toggle" data-view-target="cont" role="tablist" aria-label="Content view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph">Line Graph</button>
+                  <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
                   <button type="button" class="vt-btn" data-vt="table">Table</button>
                 </div>
               </div>
             </div>
-            <div id="perfContGraph" class="line-chart-host"></div>
+            <div id="perfContGraph" class="bar-chart-host"></div>
             <div id="perfContTableWrap" class="table-wrap" style="display:none;">
               <table class="m3-table">
                 <thead><tr><th>Subject</th><th>Unit</th><th>Content</th><th>Attempted</th><th>Correct</th><th>Incorrect</th><th>Net Marks</th><th>Accuracy %</th><th>Priority</th></tr></thead>
@@ -372,11 +372,11 @@
                 <p class="body-medium">Net Score % and Accuracy % trend over time.</p>
               </div>
               <div class="view-toggle" data-view-target="hist" role="tablist" aria-label="History view mode">
-                <button type="button" class="vt-btn active" data-vt="graph">Line Graph</button>
+                <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
                 <button type="button" class="vt-btn" data-vt="table">Table</button>
               </div>
             </div>
-            <div id="perfHistGraph" class="line-chart-host"></div>
+            <div id="perfHistGraph" class="bar-chart-host"></div>
             <div id="perfHistTableWrap" class="table-wrap" style="display:none;">
               <table class="m3-table">
                 <thead>
@@ -655,7 +655,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

@@ -1393,30 +1393,31 @@ html[data-theme="dark"] .mb-glow-2 {
   color: var(--md-sys-color-on-primary-container);
 }
 
-/* ==================== INTERACTIVE M3 SVG LINE CHART ==================== */
+/* ==================== INTERACTIVE M3 GROUPED BAR CHART ==================== */
+.bar-chart-host,
 .line-chart-host {
   position: relative;
   width: 100%;
 }
-.line-chart-frame {
+.bar-chart-frame {
   border-radius: 16px;
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-low);
-  padding: 8px 4px 4px;
+  padding: 10px 6px 6px;
   overflow: hidden;
 }
-.line-chart-scroll {
+.bar-chart-scroll {
   width: 100%;
   overflow-x: auto;
   padding-bottom: 4px;
 }
-.line-chart-legend {
+.bar-chart-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
 }
-.lc-chip {
+.bc-chip {
   appearance: none;
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container);
@@ -1436,29 +1437,39 @@ html[data-theme="dark"] .mb-glow-2 {
               background-color 180ms var(--md-sys-motion-easing),
               border-color 180ms var(--md-sys-motion-easing);
 }
-.lc-chip.active {
+.bc-chip.active {
   opacity: 1;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
 }
-.lc-leg-dot {
+.bc-leg-dot {
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: 3px;
   vertical-align: -1px;
 }
-.lc-dot {
-  transition: r 180ms var(--md-sys-motion-easing);
+.bc-group {
+  cursor: pointer;
 }
-.lc-halo {
-  transition: opacity 180ms var(--md-sys-motion-easing);
-}
-.lc-crosshair {
+.bc-hit-bg {
   transition: opacity 160ms var(--md-sys-motion-easing);
 }
-.lc-hit-col {
-  cursor: crosshair;
+.chart-skel-bars {
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 10px;
+  padding: 8px 6px 0;
+}
+.chart-skel-pair {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
 }
 .chart-tooltip {
   position: absolute;

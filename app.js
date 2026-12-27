@@ -41,7 +41,7 @@
   let launcherPool = "mixed";
   let launcherDiff = "mixed";
 
-  // Performance Data & View Mode State (Default = Line Graph)
+  // Performance Data & View Mode State (Default = Bar Graph)
   let perfCache = null;
   let perfViewModes = { subj: "graph", unit: "graph", cont: "graph", hist: "graph" };
 
@@ -286,9 +286,12 @@
   }
 
   function skeletonChartHtml() {
+    const heights = [62, 48, 84, 70, 56, 78, 42, 66];
     return `<div class="chart-skel" aria-hidden="true">
       <div class="m3-skel skel-line sm" style="width:160px;"></div>
-      <div class="m3-skel chart-skel-wave"></div>
+      <div class="chart-skel-bars">
+        ${heights.map((h) => `<div class="chart-skel-pair"><span class="m3-skel" style="height:${h}%; width:14px;"></span><span class="m3-skel" style="height:${Math.max(20, h - 14)}%; width:14px;"></span></div>`).join("")}
+      </div>
       <div class="label-small" style="text-align:center; color:var(--md-sys-color-on-surface-variant);">Loading chart...</div>
     </div>`;
   }
@@ -1239,55 +1242,8 @@
     });
   }
 
-  /* ---------- Fritsch-Carlson Monotone Cubic Spline Helper (Zero Overshoot) ---------- */
   function clampVal(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
-  }
-
-  function toSmoothPath(coords, minY, maxY) {
-    const n = coords.length;
-    if (n === 0) return "";
-    if (n === 1) return `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
-    if (n === 2) {
-      const dx = (coords[1][0] - coords[0][0]) / 3;
-      return `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)} C${(coords[0][0] + dx).toFixed(1)},${coords[0][1].toFixed(1)} ${(coords[1][0] - dx).toFixed(1)},${coords[1][1].toFixed(1)} ${coords[1][0].toFixed(1)},${coords[1][1].toFixed(1)}`;
-    }
-    const d = new Array(n - 1);
-    for (let i = 0; i < n - 1; i++) {
-      const dx = coords[i + 1][0] - coords[i][0];
-      d[i] = dx !== 0 ? (coords[i + 1][1] - coords[i][1]) / dx : 0;
-    }
-    const m = new Array(n);
-    m[0] = d[0];
-    m[n - 1] = d[n - 2];
-    for (let i = 1; i < n - 1; i++) {
-      m[i] = (d[i - 1] * d[i] <= 0) ? 0 : (d[i - 1] + d[i]) / 2;
-    }
-    for (let i = 0; i < n - 1; i++) {
-      if (d[i] === 0) {
-        m[i] = 0;
-        m[i + 1] = 0;
-      } else {
-        const alpha = m[i] / d[i];
-        const beta = m[i + 1] / d[i];
-        const h = Math.hypot(alpha, beta);
-        if (h > 3) {
-          const tau = 3 / h;
-          m[i] = tau * alpha * d[i];
-          m[i + 1] = tau * beta * d[i];
-        }
-      }
-    }
-    let path = `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
-    for (let i = 0; i < n - 1; i++) {
-      const x0 = coords[i][0], y0 = coords[i][1];
-      const x1 = coords[i + 1][0], y1 = coords[i + 1][1];
-      const dx3 = (x1 - x0) / 3;
-      const cp1y = clampVal(y0 + m[i] * dx3, minY, maxY);
-      const cp2y = clampVal(y1 - m[i + 1] * dx3, minY, maxY);
-      path += ` C${(x0 + dx3).toFixed(1)},${cp1y.toFixed(1)} ${(x1 - dx3).toFixed(1)},${cp2y.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
-    }
-    return path;
   }
 
   function formatXAxisLines(raw) {
@@ -1325,40 +1281,34 @@
     return [s.slice(0, 13), s.slice(13, 25)];
   }
 
-  /* ---------- Reusable Expressive M3 + Motion.dev SVG Line Graph ---------- */
-  function renderLineChart(host, points, opts) {
+  /* ---------- Reusable Simple Grouped Vertical SVG Bar Graph ---------- */
+  function renderBarChart(host, points, opts) {
     if (!host) return;
     if (!points || !points.length) {
       host.innerHTML = `<div class="empty-state">${esc((opts && opts.emptyText) || "No data available yet.")}</div>`;
       return;
     }
-    const uid = "lc_" + Math.random().toString(36).slice(2, 8);
     const H = 290;
-    const padL = 44, padR = 22, padT = 24, padB = 56;
+    const padL = 44, padR = 18, padT = 28, padB = 56;
     const hostW = Math.max(320, host.clientWidth || 860);
-    const W = points.length <= 10
-      ? hostW
-      : Math.max(hostW, padL + padR + (points.length - 1) * 84);
+    const showScroll = points.length > 10;
+    const groupW = showScroll ? 74 : Math.max(64, (hostW - padL - padR) / points.length);
+    const W = showScroll ? Math.max(hostW, padL + padR + points.length * groupW) : hostW;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
-    const minY = padT;
-    const maxY = padT + plotH;
-    const xAt = (i) => points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
+    const baseY = padT + plotH;
+    const showTopLabels = points.length <= 10;
+
+    const barGap = 4;
+    const maxBarW = Math.min(24, Math.max(12, Math.floor((groupW - 24) / 2)));
+    const barW = showScroll ? 18 : maxBarW;
     const yAt = (v) => padT + plotH - (clampVal(Number(v) || 0, 0, 100) / 100) * plotH;
+    const barH = (v) => {
+      const clamped = clampVal(Number(v) || 0, 0, 100);
+      if (clamped <= 0) return 0;
+      return Math.max(3, (clamped / 100) * plotH);
+    };
 
-    const accCoords = points.map((p, i) => [xAt(i), yAt(p.acc)]);
-    const netCoords = points.map((p, i) => [xAt(i), yAt(p.net)]);
-    const accLine = toSmoothPath(accCoords, minY, maxY);
-    const netLine = toSmoothPath(netCoords, minY, maxY);
-    const baseLineY = maxY.toFixed(1);
-    const accArea = points.length >= 2
-      ? `${accLine} L${accCoords[accCoords.length - 1][0].toFixed(1)},${baseLineY} L${accCoords[0][0].toFixed(1)},${baseLineY} Z`
-      : "";
-    const netArea = points.length >= 2
-      ? `${netLine} L${netCoords[netCoords.length - 1][0].toFixed(1)},${baseLineY} L${netCoords[0][0].toFixed(1)},${baseLineY} Z`
-      : "";
-
-    const baseR = points.length > 16 ? 3.5 : 4.5;
     const gridYs = [0, 25, 50, 75, 100].map((val) => {
       const y = yAt(val).toFixed(1);
       const isBench = val === 75;
@@ -1372,129 +1322,77 @@
         <text x="${padL - 8}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="500" fill="var(--md-sys-color-on-surface-variant)" class="tabular">${val}%</text>${benchPill}`;
     }).join("");
 
-    const xLabels = points.map((p, i) => {
+    const actualStep = plotW / points.length;
+    const groupsSvg = points.map((p, i) => {
+      const cx = padL + actualStep * i + actualStep / 2;
+      const accX = cx - barGap / 2 - barW;
+      const netX = cx + barGap / 2;
+      const aH = barH(p.acc);
+      const nH = barH(p.net);
+      const aY = baseY - aH;
+      const nY = baseY - nH;
       const lines = formatXAxisLines(p.shortLabel || p.label || "");
-      const x = xAt(i).toFixed(1);
-      const y0 = H - 30;
       const tspans = lines.map((ln, li) =>
-        `<tspan x="${x}" dy="${li === 0 ? "0" : "13"}">${esc(ln)}</tspan>`
+        `<tspan x="${cx.toFixed(1)}" dy="${li === 0 ? "0" : "13"}">${esc(ln)}</tspan>`
       ).join("");
-      return `<text x="${x}" y="${y0}" text-anchor="middle" font-size="10.5" font-weight="500" fill="var(--md-sys-color-on-surface-variant)">${tspans}</text>`;
+      const aLbl = showTopLabels && aH > 0
+        ? `<text x="${(accX + barW / 2).toFixed(1)}" y="${(aY - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--md-sys-color-primary)" class="tabular bc-val" data-sg="acc">${Math.round(clampVal(p.acc, 0, 100))}%</text>`
+        : "";
+      const nLbl = showTopLabels && nH > 0
+        ? `<text x="${(netX + barW / 2).toFixed(1)}" y="${(nY - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--md-sys-color-success)" class="tabular bc-val" data-sg="net">${Math.round(clampVal(p.net, 0, 100))}%</text>`
+        : "";
+
+      return `<g class="bc-group" data-bc-idx="${i}">
+        <rect class="bc-hit-bg" x="${(padL + actualStep * i + 2).toFixed(1)}" y="${padT}" width="${Math.max(20, actualStep - 4).toFixed(1)}" height="${plotH}" rx="8" fill="var(--md-sys-color-primary)" opacity="0" />
+        <rect class="bc-bar" data-sg="acc" x="${accX.toFixed(1)}" y="${aY.toFixed(1)}" width="${barW}" height="${aH.toFixed(1)}" rx="5" fill="var(--md-sys-color-primary)" style="transform-box:fill-box; transform-origin:bottom;" />
+        <rect class="bc-bar" data-sg="net" x="${netX.toFixed(1)}" y="${nY.toFixed(1)}" width="${barW}" height="${nH.toFixed(1)}" rx="5" fill="var(--md-sys-color-success)" style="transform-box:fill-box; transform-origin:bottom;" />
+        ${aLbl}${nLbl}
+        <text x="${cx.toFixed(1)}" y="${H - 30}" text-anchor="middle" font-size="10.5" font-weight="500" fill="var(--md-sys-color-on-surface-variant)">${tspans}</text>
+      </g>`;
     }).join("");
-
-    const netNodes = points.map((p, i) =>
-      `<g class="lc-pt-group" data-series="net" data-pt-idx="${i}">
-        <circle class="lc-halo" cx="${netCoords[i][0].toFixed(1)}" cy="${netCoords[i][1].toFixed(1)}" r="12" fill="var(--md-sys-color-success)" opacity="0" />
-        <circle class="lc-dot" cx="${netCoords[i][0].toFixed(1)}" cy="${netCoords[i][1].toFixed(1)}" r="${baseR}" fill="var(--md-sys-color-success)" stroke="var(--md-sys-color-surface-container-low)" stroke-width="2" />
-      </g>`
-    ).join("");
-
-    const accNodes = points.map((p, i) =>
-      `<g class="lc-pt-group" data-series="acc" data-pt-idx="${i}">
-        <circle class="lc-halo" cx="${accCoords[i][0].toFixed(1)}" cy="${accCoords[i][1].toFixed(1)}" r="12" fill="var(--md-sys-color-primary)" opacity="0" />
-        <circle class="lc-dot" cx="${accCoords[i][0].toFixed(1)}" cy="${accCoords[i][1].toFixed(1)}" r="${baseR}" fill="var(--md-sys-color-primary)" stroke="var(--md-sys-color-surface-container-low)" stroke-width="2" />
-      </g>`
-    ).join("");
-
-    const colHits = points.map((p, i) => {
-      const cx = xAt(i);
-      const left = i === 0 ? padL : (xAt(i - 1) + cx) / 2;
-      const right = i === points.length - 1 ? W - padR : (cx + xAt(i + 1)) / 2;
-      const cw = Math.max(24, right - left);
-      return `<rect class="lc-hit-col" data-lc-idx="${i}" x="${left.toFixed(1)}" y="${padT}" width="${cw.toFixed(1)}" height="${plotH + 36}" fill="transparent" />`;
-    }).join("");
-
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const accGradOp = isDark ? "0.28" : "0.20";
 
     host.innerHTML = `
-      <div class="line-chart-legend" role="group" aria-label="Toggle chart series">
-        <button type="button" class="lc-chip active" data-toggle-series="acc" aria-pressed="true">
-          <span class="lc-leg-dot" style="background:var(--md-sys-color-primary);"></span>Accuracy %
+      <div class="bar-chart-legend" role="group" aria-label="Toggle chart series">
+        <button type="button" class="bc-chip active" data-toggle-series="acc" aria-pressed="true">
+          <span class="bc-leg-dot" style="background:var(--md-sys-color-primary);"></span>Accuracy %
         </button>
-        <button type="button" class="lc-chip active" data-toggle-series="net" aria-pressed="true">
-          <span class="lc-leg-dot" style="background:var(--md-sys-color-success);"></span>Net Score %
+        <button type="button" class="bc-chip active" data-toggle-series="net" aria-pressed="true">
+          <span class="bc-leg-dot" style="background:var(--md-sys-color-success);"></span>Net Score %
         </button>
       </div>
-      <div class="line-chart-frame">
-        <div class="line-chart-scroll">
-          <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block; max-width:none; width:${W}px;" role="img" aria-label="Performance trend line chart">
-            <defs>
-              <linearGradient id="${uid}_acc" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--md-sys-color-primary)" stop-opacity="${accGradOp}" />
-                <stop offset="100%" stop-color="var(--md-sys-color-primary)" stop-opacity="0" />
-              </linearGradient>
-              <linearGradient id="${uid}_net" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--md-sys-color-success)" stop-opacity="0.12" />
-                <stop offset="100%" stop-color="var(--md-sys-color-success)" stop-opacity="0" />
-              </linearGradient>
-            </defs>
+      <div class="bar-chart-frame">
+        <div class="bar-chart-scroll">
+          <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block; max-width:none; width:${W}px;" role="img" aria-label="Performance bar chart">
             ${gridYs}
-            <line class="lc-crosshair" x1="0" y1="${padT}" x2="0" y2="${maxY.toFixed(1)}" stroke="var(--md-sys-color-outline)" stroke-width="1" stroke-dasharray="4 3" opacity="0" />
-            <g class="lc-series-group" data-sg="net">
-              ${netArea ? `<path d="${netArea}" fill="url(#${uid}_net)" class="lc-area" />` : ""}
-              <path d="${netLine}" fill="none" stroke="var(--md-sys-color-success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="100" data-lc-line />
-              ${netNodes}
-            </g>
-            <g class="lc-series-group" data-sg="acc">
-              ${accArea ? `<path d="${accArea}" fill="url(#${uid}_acc)" class="lc-area" />` : ""}
-              <path d="${accLine}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100" data-lc-line />
-              ${accNodes}
-            </g>
-            ${xLabels}
-            ${colHits}
+            ${groupsSvg}
           </svg>
         </div>
       </div>
       <div class="chart-tooltip" role="tooltip"></div>`;
 
-    // Guaranteed-visible draw-in animation
-    const lines = host.querySelectorAll("[data-lc-line]");
-    const areas = host.querySelectorAll(".lc-area");
-    const forceVisible = () => {
-      lines.forEach((p) => {
-        p.style.strokeDasharray = "none";
-        p.style.strokeDashoffset = "0";
-      });
-      areas.forEach((a) => { a.style.opacity = "1"; });
+    // Smooth bottom-up grow animation with guaranteed cleanup
+    const bars = host.querySelectorAll(".bc-bar");
+    const clearTransforms = () => {
+      bars.forEach((b) => { b.style.transform = ""; b.style.opacity = b.dataset.hidden === "1" ? "0" : "1"; });
     };
-
-    if (prefersReducedMotion()) {
-      forceVisible();
-    } else {
-      lines.forEach((p) => {
-        p.style.strokeDasharray = "102";
-        p.style.strokeDashoffset = "102";
-      });
-      areas.forEach((a) => { a.style.opacity = "0"; });
-      const safetyTimer = setTimeout(forceVisible, 900);
+    if (!prefersReducedMotion() && bars.length) {
+      const safety = setTimeout(clearTransforms, 700);
       getMotion().then((m) => {
-        if (m && m.animate) {
-          const anims = [];
-          lines.forEach((p) => {
-            anims.push(m.animate(p, { strokeDashoffset: [102, 0] }, { duration: 0.75, easing: [0.2, 0, 0, 1] }).finished.catch(() => {}));
-          });
-          areas.forEach((a) => {
-            anims.push(m.animate(a, { opacity: [0, 1] }, { duration: 0.55, delay: 0.15 }).finished.catch(() => {}));
-          });
-          Promise.all(anims).finally(() => {
-            clearTimeout(safetyTimer);
-            forceVisible();
-          });
+        if (m && m.animate && m.stagger) {
+          m.animate(bars, { transform: ["scaleY(0)", "scaleY(1)"] }, { duration: 0.38, delay: m.stagger(0.015), easing: [0.2, 0, 0, 1] })
+            .finished.finally(() => { clearTimeout(safety); clearTransforms(); }).catch(() => { clearTransforms(); });
         } else {
-          lines.forEach((p) => {
-            p.style.transition = "stroke-dashoffset 680ms cubic-bezier(0.2, 0, 0, 1)";
-            requestAnimationFrame(() => { p.style.strokeDashoffset = "0"; });
+          bars.forEach((b) => {
+            b.style.transform = "scaleY(0)";
+            b.style.transition = "transform 360ms cubic-bezier(0.2, 0, 0, 1)";
+            requestAnimationFrame(() => { b.style.transform = "scaleY(1)"; });
           });
-          areas.forEach((a) => {
-            a.style.transition = "opacity 480ms cubic-bezier(0.2, 0, 0, 1) 120ms";
-            requestAnimationFrame(() => { a.style.opacity = "1"; });
-          });
+          setTimeout(() => { clearTimeout(safety); clearTransforms(); }, 420);
         }
       });
     }
 
-    // Interactive Legend Filter Chips
+    // Clickable legend chips
     const activeSeries = { acc: true, net: true };
     host.querySelectorAll("[data-toggle-series]").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -1502,74 +1400,53 @@
         activeSeries[key] = !activeSeries[key];
         chip.classList.toggle("active", activeSeries[key]);
         chip.setAttribute("aria-pressed", String(activeSeries[key]));
-        const sg = host.querySelector(`[data-sg="${key}"]`);
-        if (sg) {
-          sg.style.transition = "opacity 200ms cubic-bezier(0.2, 0, 0, 1)";
-          sg.style.opacity = activeSeries[key] ? "1" : "0";
-          sg.style.pointerEvents = activeSeries[key] ? "auto" : "none";
-        }
+        host.querySelectorAll(`[data-sg="${key}"]`).forEach((node) => {
+          node.dataset.hidden = activeSeries[key] ? "0" : "1";
+          node.style.transition = "opacity 180ms cubic-bezier(0.2, 0, 0, 1)";
+          node.style.opacity = activeSeries[key] ? "1" : "0";
+        });
       });
     });
 
-    // Crosshair + Focus Halo + Full-Column Hit Targets + Rich Tooltip
+    // Hover / Tap Tooltip
     const tip = host.querySelector(".chart-tooltip");
-    const crosshair = host.querySelector(".lc-crosshair");
-    const scrollBox = host.querySelector(".line-chart-scroll");
-    const setActiveCol = (idx) => {
+    const scrollBox = host.querySelector(".bar-chart-scroll");
+    const showGroupTip = (idx) => {
       const p = points[idx];
-      if (!p) return;
-      const cx = xAt(idx);
-      if (crosshair) {
-        crosshair.setAttribute("x1", cx.toFixed(1));
-        crosshair.setAttribute("x2", cx.toFixed(1));
-        crosshair.style.opacity = "0.75";
-      }
-      host.querySelectorAll(".lc-pt-group").forEach((g) => {
-        const isHit = Number(g.dataset.ptIdx) === idx;
-        const dot = g.querySelector(".lc-dot");
-        const halo = g.querySelector(".lc-halo");
-        if (dot) dot.setAttribute("r", isHit ? "6.5" : String(baseR));
-        if (halo) halo.setAttribute("opacity", isHit ? "0.22" : "0");
+      if (!p || !tip) return;
+      host.querySelectorAll(".bc-hit-bg").forEach((bg, bi) => {
+        bg.setAttribute("opacity", bi === idx ? "0.08" : "0");
       });
-      if (tip) {
-        const rwParts = p.rw ? String(p.rw).split("/") : null;
-        const rwHtml = rwParts && rwParts.length === 2
-          ? `<div class="ct-row"><span>Right / Wrong</span><span class="tabular"><strong class="lb-rw-right">${esc(rwParts[0].trim())} &#10003;</strong> / <strong class="lb-rw-wrong">${esc(rwParts[1].trim())} &#10005;</strong></span></div>`
-          : "";
-        tip.innerHTML = `
-          <div class="ct-title">${esc(p.label)}</div>
-          ${p.meta ? `<div class="ct-meta">${esc(p.meta)}</div>` : ""}
-          ${activeSeries.acc ? `<div class="ct-row"><span><span class="lc-leg-dot" style="background:var(--md-sys-color-primary);"></span>Accuracy</span><strong class="tabular">${fmtNum(p.acc)}%</strong></div>` : ""}
-          ${activeSeries.net ? `<div class="ct-row"><span><span class="lc-leg-dot" style="background:var(--md-sys-color-success);"></span>Net Score</span><strong class="tabular">${fmtNum(p.net)}%</strong></div>` : ""}
-          ${rwHtml}
-          ${p.marks ? `<div class="ct-row"><span>Net Marks</span><strong class="tabular">${esc(p.marks)}</strong></div>` : ""}`;
-        tip.classList.add("show");
-        const hW = host.clientWidth || 360;
-        const scrollLeft = scrollBox ? scrollBox.scrollLeft : 0;
-        const relX = cx - scrollLeft;
-        const tipW = 216;
-        const left = clampVal(relX - tipW / 2, 8, Math.max(8, hW - tipW - 8));
-        tip.style.left = `${left}px`;
-        tip.style.top = `42px`;
-      }
+      const rwParts = p.rw ? String(p.rw).split("/") : null;
+      const rwHtml = rwParts && rwParts.length === 2
+        ? `<div class="ct-row"><span>Right / Wrong</span><span class="tabular"><strong class="lb-rw-right">${esc(rwParts[0].trim())} &#10003;</strong> / <strong class="lb-rw-wrong">${esc(rwParts[1].trim())} &#10005;</strong></span></div>`
+        : "";
+      tip.innerHTML = `
+        <div class="ct-title">${esc(p.label)}</div>
+        ${p.meta ? `<div class="ct-meta">${esc(p.meta)}</div>` : ""}
+        ${activeSeries.acc ? `<div class="ct-row"><span><span class="bc-leg-dot" style="background:var(--md-sys-color-primary);"></span>Accuracy</span><strong class="tabular">${fmtNum(p.acc)}%</strong></div>` : ""}
+        ${activeSeries.net ? `<div class="ct-row"><span><span class="bc-leg-dot" style="background:var(--md-sys-color-success);"></span>Net Score</span><strong class="tabular">${fmtNum(p.net)}%</strong></div>` : ""}
+        ${rwHtml}
+        ${p.marks ? `<div class="ct-row"><span>Net Marks</span><strong class="tabular">${esc(p.marks)}</strong></div>` : ""}`;
+      tip.classList.add("show");
+      const cx = padL + actualStep * idx + actualStep / 2;
+      const hW = host.clientWidth || 360;
+      const scrollLeft = scrollBox ? scrollBox.scrollLeft : 0;
+      const tipW = 216;
+      tip.style.left = `${clampVal(cx - scrollLeft - tipW / 2, 8, Math.max(8, hW - tipW - 8))}px`;
+      tip.style.top = `42px`;
     };
-    const clearActive = () => {
-      if (crosshair) crosshair.style.opacity = "0";
-      if (tip) tip.classList.remove("show");
-      host.querySelectorAll(".lc-pt-group").forEach((g) => {
-        const dot = g.querySelector(".lc-dot");
-        const halo = g.querySelector(".lc-halo");
-        if (dot) dot.setAttribute("r", String(baseR));
-        if (halo) halo.setAttribute("opacity", "0");
-      });
+    const hideTip = () => {
+      tip?.classList.remove("show");
+      host.querySelectorAll(".bc-hit-bg").forEach((bg) => bg.setAttribute("opacity", "0"));
     };
-    host.querySelectorAll(".lc-hit-col").forEach((rect) => {
-      const idx = Number(rect.dataset.lcIdx);
-      rect.addEventListener("mouseenter", () => setActiveCol(idx));
-      rect.addEventListener("click", (e) => { e.stopPropagation(); setActiveCol(idx); });
+    host.querySelectorAll(".bc-group").forEach((g) => {
+      const idx = Number(g.dataset.bcIdx);
+      g.addEventListener("mouseenter", () => showGroupTip(idx));
+      g.addEventListener("click", (e) => { e.stopPropagation(); showGroupTip(idx); });
     });
-    host.addEventListener("mouseleave", clearActive);
-    host.addEventListener("click", clearActive);
+    host.addEventListener("mouseleave", hideTip);
+    host.addEventListener("click", hideTip);
   }
 
   function applyPerfViewMode(target) {
@@ -1608,7 +1485,7 @@
       rw: `${v.correct || 0} / ${v.incorrect || 0}`,
       marks: `${fmtNum(v.netMarks)} / ${fmtNum(v.maxMarks)}`
     }));
-    renderLineChart(el("perfSubjGraph"), pts, { emptyText: "No subject attempts yet." });
+    renderBarChart(el("perfSubjGraph"), pts, { emptyText: "No subject attempts yet." });
 
     const tb = el("perfSubjTbody");
     if (tb) {
@@ -1645,7 +1522,7 @@
       rw: `${u.correct || 0} / ${u.incorrect || 0}`,
       marks: `${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}`
     }));
-    renderLineChart(el("perfUnitGraph"), pts, { emptyText: "No unit-level attempts match this filter." });
+    renderBarChart(el("perfUnitGraph"), pts, { emptyText: "No unit-level attempts match this filter." });
 
     const tb = el("perfUnitTbody");
     if (tb) {
@@ -1684,7 +1561,7 @@
       rw: `${c.correct || 0} / ${c.incorrect || 0}`,
       marks: `${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)}`
     }));
-    renderLineChart(el("perfContGraph"), pts, { emptyText: "No topic-level attempts yet for this filter." });
+    renderBarChart(el("perfContGraph"), pts, { emptyText: "No topic-level attempts yet for this filter." });
 
     const tb = el("perfContTbody");
     if (tb) {
@@ -1707,7 +1584,7 @@
   /* ---------- Performance Analytics ---------- */
   async function loadPerformance() {
     if (!currentStudent) {
-      renderLineChart(el("perfSubjGraph"), [], { emptyText: "Sign in to view your personal performance analytics." });
+      renderBarChart(el("perfSubjGraph"), [], { emptyText: "Sign in to view your personal performance analytics." });
       return;
     }
     const perfPane = el("tab-performance");
@@ -1789,7 +1666,7 @@
           marks: `${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}`
         };
       });
-      renderLineChart(el("perfHistGraph"), histPts, { emptyText: "No test history yet." });
+      renderBarChart(el("perfHistGraph"), histPts, { emptyText: "No test history yet." });
       applyPerfViewMode("hist");
       el("perfHistoryTbody").innerHTML = hist.map((h) => {
         const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
