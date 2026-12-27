@@ -200,27 +200,136 @@
     if (tab === "ranks") loadLeaderboard();
   }
 
+  /* ---------- Reusable M3 Loading Toolkit ---------- */
+  let inFlightRequests = 0;
+  let globalLoaderTimer = null;
+
+  function spinnerSvg(size) {
+    const s = size || 16;
+    return `<svg class="m3-spinner" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity="0.28"/><circle cx="12" cy="12" r="9"/></svg>`;
+  }
+
+  function setGlobalLinearLoader(active) {
+    ["homeLinearLoader", "resLinearLoader"].forEach((id) => {
+      const node = el(id);
+      if (node) node.classList.toggle("active", Boolean(active));
+    });
+  }
+
+  function beginRequestLoader() {
+    inFlightRequests++;
+    if (inFlightRequests === 1 && !globalLoaderTimer) {
+      globalLoaderTimer = setTimeout(() => {
+        globalLoaderTimer = null;
+        if (inFlightRequests > 0) setGlobalLinearLoader(true);
+      }, 120);
+    }
+  }
+
+  function endRequestLoader() {
+    inFlightRequests = Math.max(0, inFlightRequests - 1);
+    if (inFlightRequests === 0) {
+      if (globalLoaderTimer) { clearTimeout(globalLoaderTimer); globalLoaderTimer = null; }
+      setGlobalLinearLoader(false);
+    }
+  }
+
+  function setButtonLoading(btn, isLoading, loadingText, idleText) {
+    if (!btn) return;
+    if (isLoading) {
+      if (!btn.dataset.idleHtml) btn.dataset.idleHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `${spinnerSvg(16)}<span>${esc(loadingText || "Loading...")}</span>`;
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = idleText ? esc(idleText) : (btn.dataset.idleHtml || btn.innerHTML);
+    }
+  }
+
+  let testPrepTimer = null;
+  function openTestPrepOverlay(badgeText) {
+    const ov = el("testLoadingOverlay");
+    if (!ov) return;
+    if (el("testPrepBadge")) el("testPrepBadge").textContent = badgeText || "Preparing Test";
+    const msgs = [
+      "Selecting questions...",
+      "Checking unattempted priority...",
+      "Calibrating 60s/Q timer...",
+      "Setting up CBT exam interface..."
+    ];
+    let idx = 0;
+    if (el("testPrepCaption")) el("testPrepCaption").textContent = msgs[0];
+    if (testPrepTimer) clearInterval(testPrepTimer);
+    testPrepTimer = setInterval(() => {
+      idx = (idx + 1) % msgs.length;
+      if (el("testPrepCaption")) el("testPrepCaption").textContent = msgs[idx];
+    }, 1800);
+    ov.classList.add("show");
+  }
+
+  function closeTestPrepOverlay() {
+    if (testPrepTimer) { clearInterval(testPrepTimer); testPrepTimer = null; }
+    el("testLoadingOverlay")?.classList.remove("show");
+  }
+
+  function skeletonErrorCardsHtml(count) {
+    return Array.from({ length: count || 3 }, () => `
+      <div class="error-card" aria-hidden="true">
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <span class="m3-skel skel-pill"></span>
+          <span class="m3-skel skel-pill" style="width:70px;"></span>
+        </div>
+        <div class="m3-skel skel-line" style="margin-bottom:8px;"></div>
+        <div class="m3-skel skel-line" style="width:72%; margin-bottom:12px;"></div>
+        <div class="m3-skel skel-btn"></div>
+      </div>`).join("");
+  }
+
+  function skeletonChartHtml() {
+    return `<div class="chart-skel" aria-hidden="true">
+      <div class="m3-skel skel-line sm" style="width:160px;"></div>
+      <div class="m3-skel chart-skel-wave"></div>
+      <div class="label-small" style="text-align:center; color:var(--md-sys-color-on-surface-variant);">Loading chart...</div>
+    </div>`;
+  }
+
+  function skeletonTableRowsHtml(cols, rows) {
+    return Array.from({ length: rows || 4 }, () =>
+      `<tr aria-hidden="true">${Array.from({ length: cols }, () => `<td><div class="m3-skel skel-line sm"></div></td>`).join("")}</tr>`
+    ).join("");
+  }
+
   /* ---------- API & Offline Sync Queue ---------- */
   async function apiGet(params) {
     if (!WEB_APP_URL) throw new Error("WEB_APP_URL is not configured.");
-    const qs = new URLSearchParams(params).toString();
-    const res = await fetch(`${WEB_APP_URL}?${qs}`, { redirect: "follow" });
-    const data = await res.json();
-    if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Request failed");
-    return data;
+    beginRequestLoader();
+    try {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${WEB_APP_URL}?${qs}`, { redirect: "follow" });
+      const data = await res.json();
+      if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Request failed");
+      return data;
+    } finally {
+      endRequestLoader();
+    }
   }
 
   async function apiPost(payload) {
     if (!WEB_APP_URL) throw new Error("WEB_APP_URL is not configured.");
-    const res = await fetch(WEB_APP_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      redirect: "follow",
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Sync failed");
-    return data;
+    beginRequestLoader();
+    try {
+      const res = await fetch(WEB_APP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Sync failed");
+      return data;
+    } finally {
+      endRequestLoader();
+    }
   }
 
   function getQueue() { const q = readJson(STORAGE.pendingQueue, []); return Array.isArray(q) ? q : []; }
@@ -247,11 +356,18 @@
   async function flushPendingQueue() {
     if (!WEB_APP_URL || !navigator.onLine) return;
     const q = getQueue();
-    for (const item of [...q]) {
-      try {
-        await apiPost(item);
-        dequeue(item.attemptId || item.queueId);
-      } catch (_) {}
+    if (!q.length) return;
+    const btn = el("retrySyncBtn");
+    setButtonLoading(btn, true, "Syncing...", "Retry");
+    try {
+      for (const item of [...q]) {
+        try {
+          await apiPost(item);
+          dequeue(item.attemptId || item.queueId);
+        } catch (_) {}
+      }
+    } finally {
+      setButtonLoading(btn, false, "", "Retry");
     }
   }
 
@@ -273,6 +389,23 @@
 
   /* ---------- Bootstrap & Catalog ---------- */
   async function loadBootstrap() {
+    // Show immediate loading states on bank pill, selects, and section cards
+    if (el("bankStatusPill")) {
+      el("bankStatusPill").innerHTML = `<span class="pulse-dot"></span><span>Syncing bank...</span>`;
+    }
+    ["selContentSubj", "selUnitSubj", "selSubjectOnly"].forEach((id) => {
+      const node = el(id);
+      if (node && !node.options.length) {
+        node.innerHTML = `<option value="">Loading subjects...</option>`;
+        node.disabled = true;
+      }
+    });
+    if (el("sectionCardsGrid") && !el("sectionCardsGrid").children.length) {
+      el("sectionCardsGrid").innerHTML = Array.from({ length: 4 }, () =>
+        `<div class="section-select-card" aria-hidden="true"><div class="m3-skel skel-line" style="width:65%; margin-bottom:8px;"></div><div class="m3-skel skel-line sm" style="width:85%;"></div></div>`
+      ).join("");
+    }
+
     // Load cached syllabus tree immediately for instant render
     const cachedSyl = readJson(STORAGE.syllabusCache, null);
     if (Array.isArray(cachedSyl)) syllabusTree = cachedSyl;
@@ -334,6 +467,8 @@
 
   async function loadHomeStudentStats() {
     if (!currentStudent) { renderHomeStatsEmpty(); return; }
+    const strip = el("homeStudentStats");
+    strip?.querySelectorAll(".kpi-tile").forEach((t) => t.classList.add("is-loading"));
     try {
       const data = await apiPost({ action: "getStudentPerformance", rollNo: currentStudent.rollNo });
       perfCache = data;
@@ -349,6 +484,8 @@
       if (el("hsNetPctSub")) el("hsNetPctSub").textContent = `Net Score ${fmtNum(s.netScorePct || 0)}%`;
     } catch (_) {
       renderHomeStatsEmpty();
+    } finally {
+      strip?.querySelectorAll(".kpi-tile").forEach((t) => t.classList.remove("is-loading"));
     }
   }
 
@@ -368,6 +505,7 @@
       if (!node) return;
       const prev = node.value;
       node.innerHTML = html;
+      node.disabled = subs.length === 0;
       if (prev && subs.some((s) => s.subject === prev)) node.value = prev;
     });
     renderUnitsFor("selContentSubj", "selContentUnit", () => renderContentsFor("selContentSubj", "selContentUnit", "selContentTopic"));
@@ -507,8 +645,13 @@
     }
 
     const btn = el("launchTestBtn");
-    btn.disabled = true;
-    btn.textContent = "Loading...";
+    setButtonLoading(btn, true, "Preparing Test...", "Start Timed CBT");
+    const badgeTxt = launcherMode === "full_mock"
+      ? `Mock • 100 Qs • ${runtimeCfg.DEFAULT_TIME_PER_Q_SEC}s/Q`
+      : launcherMode === "section_wise"
+        ? `${launcherSection} • ${SECTION_FIXED_COUNTS[launcherSection] || 25} Qs`
+        : `${launcherCount} Qs • ${runtimeCfg.DEFAULT_TIME_PER_Q_SEC}s/Q`;
+    openTestPrepOverlay(badgeTxt);
     try {
       const data = await apiPost(params);
       if (!data.quiz || !Array.isArray(data.quiz.questions) || !data.quiz.questions.length) {
@@ -519,8 +662,8 @@
       err.textContent = e.message || "Could not generate test.";
       err.classList.add("show");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Start Timed CBT";
+      closeTestPrepOverlay();
+      setButtonLoading(btn, false, "", "Start Timed CBT");
     }
   }
 
@@ -750,18 +893,19 @@
       questions: qPayload
     };
 
-    el("resSyncStatus").textContent = "Syncing...";
-    el("resSyncStatus").className = "tonal-pill";
+    const syncEl = el("resSyncStatus");
+    if (syncEl) {
+      syncEl.className = "tonal-pill";
+      syncEl.innerHTML = `${spinnerSvg(14)}<span>Saving to sheet...</span>`;
+    }
     try {
       await apiPost(submitPayload);
-      el("resSyncStatus").textContent = "Synced";
-      el("resSyncStatus").className = "tonal-pill success";
+      if (syncEl) { syncEl.className = "tonal-pill success"; syncEl.textContent = "Synced ✓"; }
       refreshCatalogMeta();
       loadHomeStudentStats();
     } catch (_) {
       enqueue(submitPayload);
-      el("resSyncStatus").textContent = "Saved offline";
-      el("resSyncStatus").className = "tonal-pill warning";
+      if (syncEl) { syncEl.className = "tonal-pill warning"; syncEl.textContent = "Saved offline"; }
     }
   }
 
@@ -858,7 +1002,9 @@
       wrap.innerHTML = `<div class="empty-state">Sign in to review and fix your unsolved error questions.</div>`;
       return;
     }
-    wrap.innerHTML = `<div class="empty-state">Loading Error Lab...</div>`;
+    wrap.innerHTML = skeletonErrorCardsHtml(3);
+    const pill = el("errCountPill");
+    if (pill) pill.innerHTML = `<span class="pulse-dot"></span><span>Error Questions (...)</span>`;
     let loadedOk = false;
     try {
       const rawDiff = String(el("errDiffFilter")?.value || "mixed").trim().toLowerCase();
@@ -940,6 +1086,15 @@
         if (liveIdx >= 0) openUntimedWorkspace(errItems, liveIdx);
       });
     });
+    if (!prefersReducedMotion()) {
+      getMotion().then((m) => {
+        const cards = wrap.querySelectorAll(".error-card");
+        if (m && m.animate && m.stagger && cards.length) {
+          m.animate(cards, { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0px)"] }, { duration: 0.28, delay: m.stagger(0.03) })
+            .finished.then(() => cards.forEach((c) => { c.style.transform = ""; })).catch(() => {});
+        }
+      });
+    }
   }
 
   function removeSolvedErrorLive(sheetName, qId) {
@@ -1036,7 +1191,13 @@
           if (corrIdx >= 0) wrap.querySelector(`[data-uopt="${corrIdx}"]`)?.classList.add("is-correct");
         }
 
+        const syncPill = el("untimedSyncPill");
         if (currentStudent && item.sheetName && item.qId) {
+          if (syncPill) {
+            syncPill.style.display = "inline-flex";
+            syncPill.className = "tonal-pill";
+            syncPill.innerHTML = `${spinnerSvg(12)}<span>Saving...</span>`;
+          }
           const retryPayload = {
             action: "recordErrorReattempt",
             queueId: "err-" + item.sheetName + "-" + item.qId + "-" + Date.now(),
@@ -1049,13 +1210,23 @@
           };
           apiPost(retryPayload)
             .then(() => {
+              if (syncPill) {
+                syncPill.className = "tonal-pill success";
+                syncPill.textContent = "Saved ✓";
+              }
               if (isCorrect) {
                 showSnackbar(`Fixed in ${reattemptTimeSec}s! Error count updated.`);
                 item.status = "ERROR_CORRECTED";
               }
               item.lastRetrySec = reattemptTimeSec;
             })
-            .catch(() => enqueue(retryPayload));
+            .catch(() => {
+              enqueue(retryPayload);
+              if (syncPill) {
+                syncPill.className = "tonal-pill warning";
+                syncPill.textContent = "Queued offline";
+              }
+            });
         }
 
         const origNote = (item.origTimeSec !== null && item.origTimeSec !== undefined && Number(item.origTimeSec) > 0)
@@ -1539,6 +1710,22 @@
       renderLineChart(el("perfSubjGraph"), [], { emptyText: "Sign in to view your personal performance analytics." });
       return;
     }
+    const perfPane = el("tab-performance");
+    if (!perfCache) {
+      perfPane?.querySelectorAll(".kpi-tile").forEach((t) => t.classList.add("is-loading"));
+      ["perfSubjGraph", "perfUnitGraph", "perfContGraph", "perfHistGraph"].forEach((id) => {
+        if (el(id)) el(id).innerHTML = skeletonChartHtml();
+      });
+      if (el("perfSubjTbody")) el("perfSubjTbody").innerHTML = skeletonTableRowsHtml(8, 4);
+      if (el("perfUnitTbody")) el("perfUnitTbody").innerHTML = skeletonTableRowsHtml(9, 4);
+      if (el("perfContTbody")) el("perfContTbody").innerHTML = skeletonTableRowsHtml(9, 4);
+      if (el("perfHistoryTbody")) el("perfHistoryTbody").innerHTML = skeletonTableRowsHtml(8, 4);
+      if (el("perfSlowestList")) {
+        el("perfSlowestList").innerHTML = Array.from({ length: 3 }, () =>
+          `<div class="slow-row" aria-hidden="true"><div style="flex:1;"><div class="m3-skel skel-pill" style="margin-bottom:6px;"></div><div class="m3-skel skel-line" style="width:60%;"></div></div><span class="m3-skel skel-pill" style="width:76px; height:36px;"></span></div>`
+        ).join("");
+      }
+    }
     try {
       const data = await apiPost({ action: "getStudentPerformance", rollNo: currentStudent.rollNo });
       perfCache = data;
@@ -1654,6 +1841,8 @@
       }
     } catch (e) {
       showSnackbar(e.message || "Could not load performance.");
+    } finally {
+      perfPane?.querySelectorAll(".kpi-tile").forEach((t) => t.classList.remove("is-loading"));
     }
   }
 
@@ -1680,8 +1869,12 @@
       const err = el("signInError");
       if (!id) { err.textContent = "Enter your Roll No, Name, or Linked Email."; err.classList.add("show"); return; }
       err.classList.remove("show");
-      el("signInSubmitBtn").disabled = true;
-      el("signInSubmitBtn").textContent = "Verifying...";
+      const btn = el("signInSubmitBtn");
+      const lin = el("signInLinearLoader");
+      const hint = el("signInStatusHint");
+      setButtonLoading(btn, true, "Verifying...", "Sign In");
+      lin?.classList.add("active");
+      if (hint) { hint.textContent = "Checking your Roll No & loading profile..."; hint.style.display = "block"; }
       try {
         const res = await apiPost({ action: "verifyStudent", identifier: id, email: id.includes("@") ? id : "" });
         currentStudent = res.student;
@@ -1697,8 +1890,9 @@
         err.textContent = e.message || "Sign in failed.";
         err.classList.add("show");
       } finally {
-        el("signInSubmitBtn").disabled = false;
-        el("signInSubmitBtn").textContent = "Sign In";
+        lin?.classList.remove("active");
+        if (hint) hint.style.display = "none";
+        setButtonLoading(btn, false, "", "Sign In");
       }
     });
 
@@ -1841,10 +2035,25 @@
 
   /* ---------- Expressive M3 & Motion.dev Class Leaderboard (Ranks Tab) ---------- */
   async function loadLeaderboard() {
+    const standing = el("lbStandingCard");
+    const pod = el("lbPodiumGrid");
     const tbody = el("lbTableBody");
     const mList = el("lbMobileList");
-    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Loading rankings...</td></tr>`;
-    if (mList) mList.innerHTML = `<div class="empty-state">Loading rankings...</div>`;
+    if (standing && !lbRows.length) {
+      standing.className = "lb-standing-card show";
+      standing.innerHTML = `<div class="lb-standing-top"><div class="lb-standing-left"><span class="m3-skel skel-circle"></span><div style="width:160px;"><div class="m3-skel skel-line" style="margin-bottom:6px;"></div><div class="m3-skel skel-line sm" style="width:70%;"></div></div></div><span class="m3-skel skel-bar" style="width:90px;"></span></div>`;
+    }
+    if (pod && !lbRows.length) {
+      pod.innerHTML = [2, 1, 3].map((rk) =>
+        `<div class="lb-pod-card rank-${rk}" aria-hidden="true"><span class="m3-skel skel-pill" style="width:48px;"></span><span class="m3-skel skel-circle"></span><div class="m3-skel skel-line" style="width:70%;"></div><div class="m3-skel skel-bar"></div></div>`
+      ).join("");
+    }
+    if (tbody) tbody.innerHTML = skeletonTableRowsHtml(8, 4);
+    if (mList) {
+      mList.innerHTML = Array.from({ length: 4 }, () =>
+        `<div class="lb-m-card" aria-hidden="true"><div class="lb-m-top"><div class="lb-student-cell"><span class="m3-skel skel-circle"></span><div style="width:140px;"><div class="m3-skel skel-line" style="margin-bottom:6px;"></div><div class="m3-skel skel-line sm" style="width:65%;"></div></div></div><span class="m3-skel skel-pill" style="width:62px;"></span></div><div class="lb-m-grid"><div class="m3-skel skel-line"></div><div class="m3-skel skel-line"></div></div></div>`
+      ).join("");
+    }
     try {
       const data = await apiPost({
         action: "getLeaderboard",

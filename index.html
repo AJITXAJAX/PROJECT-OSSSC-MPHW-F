@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=12" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="m3-tokens.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <!-- Motion.dev-Inspired Ambient Technical Backdrop (hidden during live CBT exam) -->
@@ -41,6 +41,7 @@
         <button type="button" class="profile-chip" id="studentProfileChip" aria-label="Student sign in">Sign In</button>
         <button type="button" class="btn-icon" id="themeToggleBtn" aria-label="Toggle light or dark theme"></button>
       </div>
+      <div class="m3-linear-loader" id="homeLinearLoader" aria-hidden="true"><span></span></div>
     </header>
 
     <div class="app-shell">
@@ -502,6 +503,7 @@
       <div class="topbar-right">
         <span class="tonal-pill" id="resSyncStatus">Syncing...</span>
       </div>
+      <div class="m3-linear-loader" id="resLinearLoader" aria-hidden="true"><span></span></div>
     </header>
     <main class="main-content" style="padding-bottom:40px;">
       <section class="surface-card">
@@ -578,12 +580,14 @@
   <!-- ==================== M3 DIALOG: SIGN IN ==================== -->
   <div id="signInDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
     <div class="dialog-card">
+      <div class="m3-linear-loader in-dialog" id="signInLinearLoader" aria-hidden="true"><span></span></div>
       <h2 id="signInTitle" class="title-large">Student Sign In</h2>
-      <p class="body-medium">Enter your Roll No (`MPHW-XXXXX`), Student Name, or Linked Email to sync your performance and Error Lab.</p>
+      <p class="body-medium">Enter your Roll No (<code>MPHW-XXXXX</code>), Student Name, or Linked Email to sync your performance and Error Lab.</p>
       <div class="field">
         <label for="signInIdentifier">Roll No / Name / Linked Email</label>
         <input type="text" id="signInIdentifier" placeholder="e.g. MPHW-8K4P9 or your email" autocomplete="username" />
       </div>
+      <div id="signInStatusHint" class="label-small" style="color:var(--md-sys-color-on-surface-variant); display:none;" aria-live="polite"></div>
       <div id="signInError" class="form-error" role="alert"></div>
       <div class="btn-row" style="justify-content:flex-end;">
         <button type="button" class="btn btn-danger-tonal" id="signOutBtn" style="margin-right:auto; display:none;">Sign Out</button>
@@ -617,6 +621,7 @@
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="tonal-pill tabular" id="untimedElapsedPill">No Limit &bull; Elapsed 00:00</span>
           <span class="tonal-pill primary tabular" id="untimedProgress">1 / 1</span>
+          <span class="tonal-pill" id="untimedSyncPill" style="display:none;"></span>
         </div>
         <button type="button" class="btn btn-text" id="untimedCloseBtn">Close</button>
       </div>
@@ -631,11 +636,26 @@
     </div>
   </div>
 
+  <!-- ==================== M3 EXPRESSIVE TEST PREPARATION OVERLAY ==================== -->
+  <div id="testLoadingOverlay" class="dialog-overlay" role="status" aria-live="polite" aria-label="Preparing your test">
+    <div class="dialog-card prep-card">
+      <div class="m3-morph-wrap" aria-hidden="true">
+        <svg class="m3-morph-loader" viewBox="0 0 64 64" fill="none">
+          <path d="M32 6 C40 6 42 18 50 18 C58 18 58 26 58 32 C58 38 58 46 50 46 C42 46 40 58 32 58 C24 58 22 46 14 46 C6 46 6 38 6 32 C6 26 6 18 14 18 C22 18 24 6 32 6 Z" fill="var(--md-sys-color-primary-container)" stroke="var(--md-sys-color-primary)" stroke-width="2.5" />
+          <circle cx="32" cy="32" r="8" fill="var(--md-sys-color-primary)" />
+        </svg>
+      </div>
+      <span class="tonal-pill primary tabular" id="testPrepBadge">Preparing Test</span>
+      <h2 class="title-large">Setting up your CBT</h2>
+      <p class="body-medium" id="testPrepCaption">Selecting questions...</p>
+    </div>
+  </div>
+
   <!-- M3 Snackbar -->
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
