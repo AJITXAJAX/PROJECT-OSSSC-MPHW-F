@@ -1,4 +1,4 @@
-# OSSSC MPHW(F) CBT Portal v3.6 — Teacher User Manual & Database Guide
+# OSSSC MPHW(F) CBT Portal v3.8 — Teacher User Manual & Database Guide
 
 ## Section A — Portal Overview & Daily Workflow
 - **Architecture:** The Student Portal (`index.html`) and Teacher Command Center (`admin.html`) are static GitHub Pages apps communicating directly with your Google Sheet (`OSSSC-MPHWF-STUDENT-RESULTS`) through your Google Apps Script Web App URL in `config.js`.
@@ -47,17 +47,16 @@ To keep the web portal fast, enrich questions directly inside Google Sheets:
 
 ## Section C — Result Database (`OSSSC-MPHWF-STUDENT-RESULTS`) Reference Map
 
-### Active v3.0 Core Tabs
+### Active v3.8 Core Tabs (7 Clean Tabs)
 | Tab Name | Purpose | Key Columns |
 | --- | --- | --- |
 | `QA-BANK` | Master question-by-question attempt log (A–V) | `Subject`, `Chapter/Unit`, `Content`, `Source / Test Name`, `Date`, `Difficulty`, `Time`, `Q.No`, `Question`, `Options`, `Correct Answer`, `Solution`, `Student ID`, `Student Name`, `Student Answer`, `Reattempt`, `Row Key`, `Status`, `Source Type`, `Test ID`, `Solution Status`, `Mapping Status` |
 | `MASTER-TRACKER` | Pre-aggregated per-student KPIs & Total Score | `Student ID`, `Name`, `Batch`, `Total Attempted`, `Correct`, `Incorrect`, `Skipped`, `Error Corrected`, `Accuracy %`, `Net Quiz Marks`, `Quiz Score`, `Error Recovery Score`, `Speed Math Score`, `Speed English Score`, `Total Score`, `Last Active At` |
 | `SYLLABUS-TRACKER` | Sub-content mastery & gap radar | `Subject`, `Chapter/Unit`, `Content`, `Unique Qs Banked`, `Batch Attempted`, `Correct`, `Incorrect`, `Error Corrected`, `Accuracy %`, `Priority`, `Student Breakdown JSON` |
-| `TEST-BANK` | Published CBT quizzes (chunked JSON) | `Test ID`, `Test Title`, `Mode`, `Total Qs`, `Duration`, `Negative Marking`, `Status`, `Published At`, `Sections Summary`, `JSON_Part1..4`, `Allow Reattempt`, `Cutoff Marks` |
+| `TEST-BANK` | Published CBT quizzes (chunked JSON) **+ Portal Settings** (`SETTING::` rows) | `Test ID`, `Test Title`, `Mode`, `Total Qs`, `Duration`, `Negative Marking`, `Status`, `Published At`, `Sections Summary`, `JSON_Part1..4`, `Allow Reattempt`, `Cutoff Marks` |
 | `TEST-SUBMISSIONS` | Summary row per submitted test | `Timestamp`, `Student ID`, `Student Name`, `Test ID`, `Test Title`, `Mode`, `Total Qs`, `Attempted`, `Correct`, `Wrong`, `Skipped`, `Gross`, `Neg`, `Net Score`, `Score Earned`, `Accuracy %`, `Time (s)`, `Cutoff`, `Source`, `Attempt ID` |
 | `STUDENTS` | Authorized student roster | `Roll No`, `Student Name`, `Batch`, `Status`, `Linked Emails`, `Added On` |
 | `SKILL-GYM-LOGS` | Speed Math & English drill history | `Timestamp`, `Student ID`, `Name`, `Module`, `Category`, `Attempted`, `Correct`, `Wrong`, `Accuracy %`, `Duration (s)`, `Points Earned` |
-| `PORTAL-SETTINGS` | Global portal config key-value pairs | `Key`, `Value` (`REQUIRE_ROSTER_AUTH`, `ANNOUNCEMENT`, `EXAM_DATE`, `INSTITUTE_NAME`, `ERROR_RECOVERY_XP`, `SPEED_XP_PER_10_CORRECT`) |
 
 ### Legacy v2.0 Archive Tabs (Keep as Backup — Do Not Edit)
 - `STUDENT-RESULTS`, `ERROR-BANK`, `LEGACY-UNIT-COUNTS`, `QUESTION-ANALYTICS`, `WEAK-UNITS-SUMMARY`, `SYLLABUS-PROGRESS`.
@@ -72,5 +71,5 @@ To keep the web portal fast, enrich questions directly inside Google Sheets:
 
 ## Section D — Troubleshooting & Maintenance
 - **Apps Script changes aren't live:** Open Extensions → Apps Script → **Deploy → Manage deployments → Edit → Version: `New version` → Deploy** (keeps the same `/exec` URL).
-- **Portal shows stale UI:** Hard-refresh (`Ctrl + Shift + R`) — the Service Worker (`osssc-cbt-v16`) uses Network-First so updates load immediately when online.
+- **Portal shows stale UI:** Hard-refresh (`Ctrl + Shift + R`) — the Service Worker (`osssc-cbt-v18`) uses Network-First so updates load immediately when online.
 - **Duplicate legacy rows in `TEST-SUBMISSIONS`:** Run **`OSSSC Portal Setup → Deduplicate TEST-SUBMISSIONS`** to keep the accurate `LEGACY_FORM` row and automatically rebuild trackers.

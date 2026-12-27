@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.7" />
-  <link rel="stylesheet" href="styles.css?v=3.7" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.9" />
+  <link rel="stylesheet" href="styles.css?v=3.9" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
@@ -152,6 +152,42 @@
             </button>
           </div>
 
+          <!-- Practice Unattempted Questions (CBT Mode) -->
+          <section id="unattemptedCard" class="card-surface unatt-card" style="margin-bottom:14px;">
+            <div class="unatt-header">
+              <div>
+                <h2 style="margin-bottom:2px;">Practice Unattempted Questions (CBT Mode)</h2>
+                <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant);">Attempt remaining bank &amp; legacy questions in timed CBT mode (60s/Q, +1 / &minus;0.25).</p>
+              </div>
+              <span class="mode-badge mode-section_wise" id="unattTotalBadge">Sign in to view pool</span>
+            </div>
+            <div class="unatt-controls">
+              <div class="field">
+                <label for="unattSubjectSelect">Subject</label>
+                <select id="unattSubjectSelect"><option value="">All Subjects</option></select>
+              </div>
+              <div class="field">
+                <label for="unattUnitSelect">Unit / Chapter</label>
+                <select id="unattUnitSelect"><option value="">All Units</option></select>
+              </div>
+            </div>
+            <div class="unatt-bottom-row">
+              <div class="unatt-pill-row" role="group" aria-label="Question count">
+                <button type="button" class="filter-pill" data-unatt-limit="10">10 Qs &bull; 10m</button>
+                <button type="button" class="filter-pill active" data-unatt-limit="25">25 Qs &bull; 25m</button>
+                <button type="button" class="filter-pill" data-unatt-limit="50">50 Qs &bull; 50m</button>
+                <button type="button" class="filter-pill" data-unatt-limit="100">100 Qs &bull; 100m</button>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--md-sys-color-on-surface-variant); cursor:pointer;">
+                  <input type="checkbox" id="unattShuffleChk" style="width:auto;" /> Shuffle
+                </label>
+                <button type="button" class="btn btn-primary btn-sm" id="launchUnattBtn">Launch Timed CBT Practice</button>
+              </div>
+            </div>
+            <div id="unattMsg" class="status-msg" style="margin-top:8px;"></div>
+          </section>
+
           <div class="filter-bar" role="tablist" aria-label="Filter tests">
             <button type="button" class="filter-pill active" data-filter="all">All</button>
             <button type="button" class="filter-pill" data-filter="pending">Pending</button>
@@ -174,6 +210,11 @@
                 <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Every question you have attempted in one unified bank. Fix mistakes untimed with 2-chance guided practice.</p>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="launchErrorArenaBtn">Reattempt Incorrect (Untimed)</button>
+            </div>
+
+            <div class="vault-unatt-callout" id="vaultUnattCallout">
+              <span id="vaultUnattCalloutText">Unattempted questions are taken in timed CBT mode; incorrect questions are fixed untimed in Error Lab.</span>
+              <button type="button" class="btn btn-tonal btn-sm" id="vaultGoUnattBtn">Practice Unattempted &rarr;</button>
             </div>
 
             <div class="review-tabs" role="tablist">
@@ -501,8 +542,8 @@
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
   <script src="syllabus-data.js"></script>
-  <script src="speed-gym.js?v=3.7"></script>
-  <script src="app.js?v=3.7"></script>
+  <script src="speed-gym.js?v=3.9"></script>
+  <script src="app.js?v=3.9"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

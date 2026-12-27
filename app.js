@@ -244,6 +244,111 @@
     renderTestsGrid();
   }
 
+  /* ---------- Unattempted Questions CBT Practice (v3.9) ---------- */
+  let unattSummary = { totalUnattempted: 0, bySubject: [] };
+  let unattLimit = 25;
+
+  async function loadUnattemptedSummary() {
+    const badge = el("unattTotalBadge");
+    const subjSel = el("unattSubjectSelect");
+    const callout = el("vaultUnattCalloutText");
+    if (!currentStudent.id || !WEB_APP_URL) {
+      unattSummary = { totalUnattempted: 0, bySubject: [] };
+      if (badge) badge.textContent = "Sign in to view pool";
+      if (subjSel) subjSel.innerHTML = `<option value="">All Subjects</option>`;
+      renderUnattUnits();
+      return;
+    }
+    if (badge) badge.textContent = "Loading unattempted...";
+    try {
+      const res = await fetch(`${WEB_APP_URL}?action=getUnattemptedSummary&rollNo=${encodeURIComponent(currentStudent.id)}`, { redirect: "follow" });
+      const data = await res.json();
+      if (!data || !data.ok) throw new Error((data && data.error) || "Load failed");
+      unattSummary = {
+        totalUnattempted: Number(data.totalUnattempted) || 0,
+        bySubject: Array.isArray(data.bySubject) ? data.bySubject : []
+      };
+      if (badge) badge.textContent = `${unattSummary.totalUnattempted.toLocaleString()} Unattempted Questions Available`;
+      if (callout) callout.textContent = `${unattSummary.totalUnattempted.toLocaleString()} unattempted question(s) ready in timed CBT mode. Incorrect questions are fixed untimed in Error Lab.`;
+      if (subjSel) {
+        const cur = subjSel.value;
+        subjSel.innerHTML = `<option value="">All Subjects (${unattSummary.totalUnattempted})</option>` +
+          unattSummary.bySubject.map((s) => `<option value="${esc(s.subject)}">${esc(s.subject)} (${s.count})</option>`).join("");
+        subjSel.value = cur;
+      }
+      renderUnattUnits();
+    } catch (_) {
+      if (badge) badge.textContent = "Could not load pool";
+    }
+  }
+
+  function renderUnattUnits() {
+    const subjSel = el("unattSubjectSelect");
+    const unitSel = el("unattUnitSelect");
+    if (!unitSel) return;
+    const pickedSubj = subjSel ? subjSel.value : "";
+    const curUnit = unitSel.value;
+    if (!pickedSubj) {
+      unitSel.innerHTML = `<option value="">All Units</option>`;
+      return;
+    }
+    const found = unattSummary.bySubject.find((s) => s.subject === pickedSubj);
+    const units = found && Array.isArray(found.units) ? found.units : [];
+    unitSel.innerHTML = `<option value="">All Units (${found ? found.count : 0})</option>` +
+      units.map((u) => `<option value="${esc(u.unit)}">${esc(u.unit)} (${u.count})</option>`).join("");
+    unitSel.value = curUnit;
+  }
+
+  async function launchUnattemptedCBT() {
+    const msg = el("unattMsg");
+    const showMsg = (txt, kind) => {
+      if (!msg) return;
+      msg.className = "status-msg show " + (kind || "info");
+      msg.textContent = txt;
+    };
+    if (!currentStudent.id) {
+      showMsg("Please sign in with your Roll No first to generate your unattempted CBT.", "warn");
+      el("studentProfileChip")?.click();
+      return;
+    }
+    if (!WEB_APP_URL) {
+      showMsg("Backend URL is not configured.", "err");
+      return;
+    }
+    const btn = el("launchUnattBtn");
+    const oldTxt = btn ? btn.innerHTML : "Launch Timed CBT Practice";
+    const subject = el("unattSubjectSelect")?.value || "";
+    const unit = el("unattUnitSelect")?.value || "";
+    const shuffle = el("unattShuffleChk")?.checked ? "1" : "0";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="btn-spinner"></span><span>Generating CBT...</span>`;
+    }
+    showMsg("Fetching unattempted questions...", "info");
+    try {
+      const u = `${WEB_APP_URL}?action=generateUnattemptedCBT&rollNo=${encodeURIComponent(currentStudent.id)}&subject=${encodeURIComponent(subject)}&unit=${encodeURIComponent(unit)}&limit=${unattLimit}&shuffle=${shuffle}`;
+      const res = await fetch(u, { redirect: "follow" });
+      const data = await res.json();
+      if (!data || !data.ok || !data.quiz) {
+        showMsg((data && data.error) || "No unattempted questions available for this filter.", "warn");
+        return;
+      }
+      if (msg) msg.className = "status-msg";
+      currentTestKey = `unatt:${data.quiz.testId}`;
+      currentTestId = data.quiz.testId;
+      currentCutoffMarks = null;
+      currentQuiz = normalizeQuiz(data.quiz);
+      renderPreExam();
+    } catch (_) {
+      showMsg("Could not generate CBT right now. Check your connection.", "err");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = oldTxt;
+      }
+    }
+  }
+
   function renderTestsGrid() {
     const grid = el("testsGrid");
     const empty = el("testsEmpty");
@@ -1179,6 +1284,7 @@
         updateProfileUI();
         el("profileModal").classList.remove("show");
         loadAnalytics();
+        loadUnattemptedSummary();
         if (activeTab === "vault") loadVault();
       } finally {
         if (modalCard) modalCard.classList.remove("is-loading");
@@ -1247,6 +1353,18 @@
       }
     });
 
+    // Unattempted CBT Practice (v3.9)
+    el("unattSubjectSelect")?.addEventListener("change", renderUnattUnits);
+    document.querySelectorAll("[data-unatt-limit]").forEach((p) => p.addEventListener("click", () => {
+      unattLimit = parseInt(p.dataset.unattLimit, 10) || 25;
+      document.querySelectorAll("[data-unatt-limit]").forEach((x) => x.classList.toggle("active", x === p));
+    }));
+    el("launchUnattBtn")?.addEventListener("click", launchUnattemptedCBT);
+    el("vaultGoUnattBtn")?.addEventListener("click", () => {
+      switchTab("tests");
+      setTimeout(() => el("unattemptedCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    });
+
     // Leaderboard
     el("lbSearchInput").addEventListener("input", renderLeaderboard);
 
@@ -1280,7 +1398,7 @@
     el("cancelSubmitBtn").addEventListener("click", () => el("submitModal").classList.remove("show"));
     el("confirmSubmitBtn").addEventListener("click", finalizeSubmission);
 
-    el("resHomeBtn").addEventListener("click", () => { showScreen("homeScreen"); renderTestsGrid(); loadAnalytics(); });
+    el("resHomeBtn").addEventListener("click", () => { showScreen("homeScreen"); renderTestsGrid(); loadAnalytics(); loadUnattemptedSummary(); });
     el("resRetrySyncBtn").addEventListener("click", syncResultPayload);
     el("reattemptBtn").addEventListener("click", () => { removeKey(STORAGE.sessionPrefix + currentTestKey); renderPreExam(); });
     el("jumpToSolutionsBtn").addEventListener("click", () => el("solutionsAnchor").scrollIntoView({ behavior: "smooth" }));
@@ -1348,6 +1466,9 @@
     if (el("quickPendingErrors")) el("quickPendingErrors").textContent = "0";
     if (el("xpLevelBadgeText")) el("xpLevelBadgeText").textContent = "Total Score: 0 pts";
     else if (el("xpLevelBadge")) el("xpLevelBadge").textContent = "Total Score: 0 pts";
+    unattSummary = { totalUnattempted: 0, bySubject: [] };
+    if (el("unattTotalBadge")) el("unattTotalBadge").textContent = "Sign in to view pool";
+    renderUnattUnits();
     renderTestsGrid();
   }
 
@@ -1385,6 +1506,7 @@
         writeJson(STORAGE.profile, currentStudent);
         updateProfileUI();
         loadAnalytics();
+        loadUnattemptedSummary();
       }
     }
 

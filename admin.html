@@ -12,8 +12,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.7" />
-  <link rel="stylesheet" href="styles.css?v=3.7" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.9" />
+  <link rel="stylesheet" href="styles.css?v=3.9" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background -->
@@ -251,11 +251,10 @@
                     <tr><td><strong>QA-BANK</strong></td><td>Master question-by-question attempt log (A–V, includes Row Key for deduplication)</td></tr>
                     <tr><td><strong>MASTER-TRACKER</strong></td><td>Pre-aggregated per-student KPIs &amp; unified Total Score</td></tr>
                     <tr><td><strong>SYLLABUS-TRACKER</strong></td><td>Sub-content accuracy, weakness priority &amp; Gap Radar data</td></tr>
-                    <tr><td><strong>TEST-BANK</strong></td><td>Published CBT quizzes (JSON split across 40k-char cells)</td></tr>
+                    <tr><td><strong>TEST-BANK</strong></td><td>Published CBT quizzes (JSON split across 40k-char cells) + Portal Settings (<code>SETTING::</code> rows)</td></tr>
                     <tr><td><strong>TEST-SUBMISSIONS</strong></td><td>One summary row per submitted test attempt</td></tr>
                     <tr><td><strong>STUDENTS</strong></td><td>Authorized roster with Roll No, Name, Batch, Status &amp; Linked Emails</td></tr>
                     <tr><td><strong>SKILL-GYM-LOGS</strong></td><td>Speed Math &amp; Speed English drill history</td></tr>
-                    <tr><td><strong>PORTAL-SETTINGS</strong></td><td>Global key-value configuration</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -269,7 +268,7 @@
             <div class="manual-acc-body">
               <ul>
                 <li><strong>Backend changes not live?</strong> In Apps Script, click <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; Version: New version &rarr; Deploy</strong> (same URL).</li>
-                <li><strong>Stale browser UI?</strong> Press <code>Ctrl + Shift + R</code>. Service Worker <code>osssc-cbt-v16</code> uses Network-First so updates appear immediately online.</li>
+                <li><strong>Stale browser UI?</strong> Press <code>Ctrl + Shift + R</code>. Service Worker <code>osssc-cbt-v18</code> uses Network-First so updates appear immediately online.</li>
                 <li><strong>Duplicate legacy submissions?</strong> Run <strong>OSSSC Portal Setup &rarr; Deduplicate TEST-SUBMISSIONS</strong>.</li>
                 <li><strong>Reset test-corrected errors?</strong> Run <strong>OSSSC Portal Setup &rarr; Reset Error Corrections (Testing)</strong> (asks confirmation first).</li>
               </ul>
@@ -292,6 +291,6 @@
 
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
-  <script src="admin.js?v=3.7"></script>
+  <script src="admin.js?v=3.9"></script>
 </body>
 </html>

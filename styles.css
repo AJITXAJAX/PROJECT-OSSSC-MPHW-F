@@ -3952,3 +3952,70 @@ html[data-theme="dark"] .lb-pod-card.pod-1 {
   margin: 6px 0 10px;
 }
 .manual-acc-body li { margin-bottom: 4px; }
+
+/* ==================== v3.9 Unattempted CBT Practice Card ==================== */
+.unatt-card {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pastel-sky-bg) 55%, var(--md-sys-color-surface)),
+    color-mix(in srgb, var(--pastel-lavender-bg) 40%, var(--md-sys-color-surface))
+  );
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.unatt-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.unatt-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.unatt-controls select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+.unatt-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.unatt-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vault-unatt-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--pastel-sky-bg);
+  border: 1px solid var(--pastel-sky-border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+@media (max-width: 640px) {
+  .unatt-controls {
+    grid-template-columns: 1fr;
+  }
+}
