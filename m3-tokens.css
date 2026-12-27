@@ -56,6 +56,22 @@
   --md-sys-color-neutral-container: #e8ecf3;
   --md-sys-color-on-neutral-container: #2b3340;
 
+  /* Expressive Medal Tonal Tokens (Light, WCAG AA >= 4.5:1) */
+  --medal-gold-bg: #fff3cf;
+  --medal-gold-border: #e5b84b;
+  --medal-gold-text: #4d3400;
+  --medal-gold-badge: #f5d276;
+
+  --medal-silver-bg: #eef2f8;
+  --medal-silver-border: #b8c4d9;
+  --medal-silver-text: #222c3d;
+  --medal-silver-badge: #d9e1ee;
+
+  --medal-bronze-bg: #faece2;
+  --medal-bronze-border: #d9a07a;
+  --medal-bronze-text: #4e2712;
+  --medal-bronze-badge: #f0ccb2;
+
   --md-sys-color-scrim: rgba(15, 23, 42, 0.44);
 
   /* Typography */
@@ -81,63 +97,79 @@
 }
 
 html[data-theme="dark"] {
-  /* Tonal Surface Hierarchy (Dark) */
-  --md-sys-color-surface: #11151d;
-  --md-sys-color-surface-dim: #0d1017;
-  --md-sys-color-surface-bright: #2a3140;
-  --md-sys-color-surface-container-lowest: #161b25;
-  --md-sys-color-surface-container-low: #181e29;
-  --md-sys-color-surface-container: #1e2431;
-  --md-sys-color-surface-container-high: #262e3e;
-  --md-sys-color-surface-container-highest: #30394d;
+  /* Revamped Night Mode: Midnight Slate / M3 Expressive Dark (WCAG AA >= 4.5:1) */
+  --md-sys-color-surface: #090d16;
+  --md-sys-color-surface-dim: #060910;
+  --md-sys-color-surface-bright: #25334f;
+  --md-sys-color-surface-container-lowest: #0d1320;
+  --md-sys-color-surface-container-low: #0f1624;
+  --md-sys-color-surface-container: #151e30;
+  --md-sys-color-surface-container-high: #1c273d;
+  --md-sys-color-surface-container-highest: #25334f;
 
-  /* Primary / Secondary / Tertiary (WCAG AA >= 4.5:1 on dark) */
-  --md-sys-color-primary: #a9c5ff;
-  --md-sys-color-on-primary: #0f275c;
-  --md-sys-color-primary-container: #223868;
-  --md-sys-color-on-primary-container: #dce8ff;
+  /* Crisp Accents & Containers */
+  --md-sys-color-primary: #7cb2ff;
+  --md-sys-color-on-primary: #061d47;
+  --md-sys-color-primary-container: #17305e;
+  --md-sys-color-on-primary-container: #dcebff;
 
-  --md-sys-color-secondary: #bcc6dc;
-  --md-sys-color-on-secondary: #263147;
-  --md-sys-color-secondary-container: #313c54;
-  --md-sys-color-on-secondary-container: #e3e9f8;
+  --md-sys-color-secondary: #a5b4fc;
+  --md-sys-color-on-secondary: #1e1b4b;
+  --md-sys-color-secondary-container: #1f2a48;
+  --md-sys-color-on-secondary-container: #e0e7ff;
 
-  --md-sys-color-tertiary: #d5baff;
-  --md-sys-color-on-tertiary: #361d61;
-  --md-sys-color-tertiary-container: #492f75;
-  --md-sys-color-on-tertiary-container: #efe6ff;
+  --md-sys-color-tertiary: #c4b5fd;
+  --md-sys-color-on-tertiary: #2e1065;
+  --md-sys-color-tertiary-container: #2e1f52;
+  --md-sys-color-on-tertiary-container: #ede9fe;
 
-  /* Text & Outlines */
-  --md-sys-color-on-surface: #e8ecf5;
-  --md-sys-color-on-surface-variant: #b7c0d3;
-  --md-sys-color-outline: #7c879c;
-  --md-sys-color-outline-variant: #2f384a;
+  /* Text & Readable Borders */
+  --md-sys-color-on-surface: #f1f5f9;
+  --md-sys-color-on-surface-variant: #94a3b8;
+  --md-sys-color-outline: #64748b;
+  --md-sys-color-outline-variant: rgba(148, 163, 184, 0.16);
 
   /* Inverse (Snackbar) */
-  --md-sys-color-inverse-surface: #e8ecf5;
-  --md-sys-color-inverse-on-surface: #1b202b;
-  --md-sys-color-inverse-primary: #2f5bd3;
+  --md-sys-color-inverse-surface: #f1f5f9;
+  --md-sys-color-inverse-on-surface: #0f1624;
+  --md-sys-color-inverse-primary: #2563eb;
 
-  /* Semantic Containers */
-  --md-sys-color-success: #7de0a3;
-  --md-sys-color-on-success: #0b3b1e;
-  --md-sys-color-success-container: #1b422b;
-  --md-sys-color-on-success-container: #d3f4df;
+  /* Luminous Non-Neon Semantic Containers */
+  --md-sys-color-success: #86efac;
+  --md-sys-color-on-success: #052e16;
+  --md-sys-color-success-container: #103725;
+  --md-sys-color-on-success-container: #bbf7d0;
 
-  --md-sys-color-warning: #ffc37d;
-  --md-sys-color-on-warning: #482700;
-  --md-sys-color-warning-container: #523511;
-  --md-sys-color-on-warning-container: #ffe8cc;
+  --md-sys-color-warning: #fcd34d;
+  --md-sys-color-on-warning: #451a03;
+  --md-sys-color-warning-container: #3f2808;
+  --md-sys-color-on-warning-container: #fde68a;
 
-  --md-sys-color-error: #f69d99;
-  --md-sys-color-on-error: #531311;
-  --md-sys-color-error-container: #58211f;
-  --md-sys-color-on-error-container: #fce0df;
+  --md-sys-color-error: #fca5a5;
+  --md-sys-color-on-error: #450a0a;
+  --md-sys-color-error-container: #3f151a;
+  --md-sys-color-on-error-container: #fecaca;
 
-  --md-sys-color-neutral-container: #2b3242;
-  --md-sys-color-on-neutral-container: #e3e8f2;
+  --md-sys-color-neutral-container: #1c273d;
+  --md-sys-color-on-neutral-container: #cbd5e1;
 
-  --md-sys-color-scrim: rgba(0, 0, 0, 0.64);
+  /* Expressive Medal Tonal Tokens (Midnight Slate Dark) */
+  --medal-gold-bg: #2e230d;
+  --medal-gold-border: #d4a138;
+  --medal-gold-text: #fde68a;
+  --medal-gold-badge: #4a3712;
+
+  --medal-silver-bg: #182235;
+  --medal-silver-border: #64748b;
+  --medal-silver-text: #e2e8f0;
+  --medal-silver-badge: #27354f;
+
+  --medal-bronze-bg: #2c1d16;
+  --medal-bronze-border: #c08056;
+  --medal-bronze-text: #fed7aa;
+  --medal-bronze-badge: #452d21;
+
+  --md-sys-color-scrim: rgba(2, 6, 23, 0.72);
 }
 
 /* Global Accessible Focus Ring */

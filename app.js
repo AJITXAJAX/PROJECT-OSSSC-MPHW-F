@@ -37,9 +37,56 @@
   // Launcher State
   let launcherMode = "content_wise";
   let launcherSection = "ANM Syllabus Theory";
-  let launcherCount = 25;
-  let launcherPool = "unattempted_first";
-  let launcherDiff = "all";
+  let launcherCount = 20;
+  let launcherPool = "mixed";
+  let launcherDiff = "mixed";
+
+  // Performance Data & View Mode State (Default = Line Graph)
+  let perfCache = null;
+  let perfViewModes = { subj: "graph", unit: "graph", cont: "graph", hist: "graph" };
+
+  function cleanMixedLabel(val, fallback) {
+    const s = String(val || "").trim();
+    if (!s || /^n\/?a$/i.test(s)) return fallback || "Mixed";
+    return s;
+  }
+
+  // Motion.dev lazy loader (offline-safe fallback + prefers-reduced-motion)
+  const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let motionModPromise = null;
+  function getMotion() {
+    if (prefersReducedMotion()) return Promise.resolve(null);
+    if (!motionModPromise) {
+      motionModPromise = import("https://cdn.jsdelivr.net/npm/motion@12/+esm").catch(() => null);
+    }
+    return motionModPromise;
+  }
+
+  function getInitials(name) {
+    const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function animateCountUp(node, targetVal, suffix, durSec) {
+    if (!node) return;
+    const end = Number(targetVal) || 0;
+    const suf = suffix || "";
+    if (prefersReducedMotion()) {
+      node.textContent = fmtNum(end) + suf;
+      return;
+    }
+    const durMs = (durSec || 0.6) * 1000;
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - start) / durMs);
+      const eased = 1 - Math.pow(1 - p, 3);
+      node.textContent = fmtNum(end * eased) + suf;
+      if (p < 1) requestAnimationFrame(tick);
+      else node.textContent = fmtNum(end) + suf;
+    };
+    requestAnimationFrame(tick);
+  }
 
   // Error Lab State (Forward-counting stopwatch, NO time limit, NO auto-submit)
   let errStatusFilter = "INCORRECT";
@@ -135,6 +182,7 @@
   }
 
   function showScreen(id) {
+    document.body.classList.toggle("exam-active", id === "examScreen");
     ["homeScreen", "examScreen", "resultScreen"].forEach((sid) => {
       const node = el(sid);
       if (node) node.classList.toggle("active", sid === id);
@@ -250,9 +298,10 @@
       showSnackbar("Offline mode: using cached syllabus.");
     }
 
-    el("kpiTimePerQ").textContent = `${runtimeCfg.DEFAULT_TIME_PER_Q_SEC}s`;
-    el("launcherPaceLabel").textContent = `${runtimeCfg.DEFAULT_TIME_PER_Q_SEC} seconds per question`;
+    if (el("kpiTimePerQ")) el("kpiTimePerQ").textContent = `${runtimeCfg.DEFAULT_TIME_PER_Q_SEC}s`;
+    if (el("launcherPaceLabel")) el("launcherPaceLabel").textContent = `${runtimeCfg.DEFAULT_TIME_PER_Q_SEC} seconds per question`;
     await refreshCatalogMeta();
+    loadHomeStudentStats();
   }
 
   async function refreshCatalogMeta() {
@@ -266,14 +315,40 @@
       if (Array.isArray(data.sections)) catalog.sections = data.sections;
     } catch (_) {}
 
-    el("kpiBankTotal").textContent = String(catalog.totals.total || 0);
-    el("kpiBankUnattempted").textContent = String(catalog.totals.unattempted || 0);
-    el("kpiBankErrors").textContent = String(catalog.totals.incorrect || 0);
-    el("bankStatusPill").textContent = `${catalog.totals.total || 0} Qs • ${catalog.totals.unattempted || 0} New`;
+    if (el("bankStatusPill")) el("bankStatusPill").textContent = `${catalog.totals.total || 0} Qs • ${catalog.totals.unattempted || 0} New`;
     renderLauncherSelectors();
     renderSectionCards();
     renderCountChips();
     updatePreviewPill();
+  }
+
+  function renderHomeStatsEmpty() {
+    ["hsAttempted", "hsCorrect", "hsIncorrect", "hsUnattempted", "hsTotalScore", "hsAccuracy"].forEach((id) => {
+      if (el(id)) el(id).textContent = "—";
+    });
+    if (el("hsAttemptedSub")) el("hsAttemptedSub").textContent = "Sign in to view";
+    if (el("hsMaxMarksSub")) el("hsMaxMarksSub").textContent = "out of — max";
+    if (el("hsNetPctSub")) el("hsNetPctSub").textContent = "Net Score —";
+  }
+
+  async function loadHomeStudentStats() {
+    if (!currentStudent) { renderHomeStatsEmpty(); return; }
+    try {
+      const data = await apiPost({ action: "getStudentPerformance", rollNo: currentStudent.rollNo });
+      perfCache = data;
+      const s = data.summary || {};
+      animateCountUp(el("hsAttempted"), s.attempted || 0, "", 0.55);
+      animateCountUp(el("hsCorrect"), s.correct || 0, "", 0.55);
+      animateCountUp(el("hsIncorrect"), s.incorrect || 0, "", 0.55);
+      animateCountUp(el("hsUnattempted"), s.unattempted || 0, "", 0.55);
+      animateCountUp(el("hsTotalScore"), s.netMarks || 0, "", 0.6);
+      animateCountUp(el("hsAccuracy"), s.accuracy || 0, "%", 0.6);
+      if (el("hsAttemptedSub")) el("hsAttemptedSub").textContent = `${s.testsTaken || 0} tests taken`;
+      if (el("hsMaxMarksSub")) el("hsMaxMarksSub").textContent = `out of ${fmtNum(s.maxMarks || 0)} max`;
+      if (el("hsNetPctSub")) el("hsNetPctSub").textContent = `Net Score ${fmtNum(s.netScorePct || 0)}%`;
+    } catch (_) {
+      renderHomeStatsEmpty();
+    }
   }
 
   function allSubjects() {
@@ -342,19 +417,30 @@
   }
 
   function renderCountChips() {
-    const row = el("questionCountRow");
+    const wrapControls = el("launcherPracticeControls");
     const isLocked = launcherMode === "full_mock" || launcherMode === "section_wise";
-    if (row) row.style.display = isLocked ? "none" : "flex";
+    if (wrapControls) {
+      wrapControls.classList.toggle("is-hidden", isLocked);
+      if (!isLocked) {
+        getMotion().then((m) => {
+          if (m && m.animate) {
+            m.animate(wrapControls, { opacity: [0, 1], transform: ["translateY(-6px)", "translateY(0px)"] }, { duration: 0.22 }).finished.then(() => {
+              wrapControls.style.transform = "";
+            }).catch(() => {});
+          }
+        });
+      }
+    }
     const wrap = el("countChips");
     if (!wrap || isLocked) return;
-    const opts = [[10, "10 Qs"], [15, "15 Qs"], [25, "25 Qs"], [50, "50 Qs"], ["all", "All Available"]];
+    const opts = [[10, "10 Qs"], [20, "20 Qs"], [30, "30 Qs"]];
+    if (![10, 20, 30].includes(Number(launcherCount))) launcherCount = 20;
     wrap.innerHTML = opts.map(([val, lbl]) =>
-      `<button type="button" class="filter-chip ${String(launcherCount) === String(val) ? "active" : ""}" data-cnt="${val}">${lbl}</button>`
+      `<button type="button" class="filter-chip ${Number(launcherCount) === val ? "active" : ""}" data-cnt="${val}">${lbl}</button>`
     ).join("");
     wrap.querySelectorAll("[data-cnt]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        launcherCount = btn.dataset.cnt === "all" ? "all" : Number(btn.dataset.cnt);
-        if (el("customCountInput")) el("customCountInput").value = "";
+        launcherCount = Number(btn.dataset.cnt);
         renderCountChips();
         updatePreviewPill();
       });
@@ -365,20 +451,16 @@
     const pill = el("previewDurationPill");
     if (!pill) return;
     if (launcherMode === "full_mock") {
-      pill.textContent = `100 Qs • ${fmtMMSS(100 * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)} (Locked)`;
+      pill.textContent = `Mock • 100 Qs • ${fmtMMSS(100 * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)}`;
       return;
     }
     if (launcherMode === "section_wise") {
       const n = SECTION_FIXED_COUNTS[launcherSection] || 25;
-      pill.textContent = `${n} Qs • ${fmtMMSS(n * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)} (Locked)`;
+      pill.textContent = `${n} Qs • ${fmtMMSS(n * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)}`;
       return;
     }
-    if (launcherCount === "all") {
-      pill.textContent = `All Qs • ${runtimeCfg.DEFAULT_TIME_PER_Q_SEC}s/Q`;
-    } else {
-      const n = Number(launcherCount) || 25;
-      pill.textContent = `${n} Qs • ${fmtMMSS(n * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)}`;
-    }
+    const n = [10, 20, 30].includes(Number(launcherCount)) ? Number(launcherCount) : 20;
+    pill.textContent = `${n} Qs • ${fmtMMSS(n * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)}`;
   }
 
   function switchLauncherMode(mode) {
@@ -387,7 +469,7 @@
     document.querySelectorAll(".mode-panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + mode));
     if (mode === "full_mock") launcherCount = 100;
     else if (mode === "section_wise") launcherCount = SECTION_FIXED_COUNTS[launcherSection] || 60;
-    else launcherCount = 25;
+    else launcherCount = 20;
     renderCountChips();
     updatePreviewPill();
   }
@@ -759,11 +841,18 @@
     }).join("") || `<div class="empty-state">No questions match this filter.</div>`;
   }
 
-  /* ---------- Error Lab (STRICTLY UNTIMED — ZERO TIMER, ZERO AUTO-SUBMIT) ---------- */
+  /* ---------- Streamlined Error Lab (Only Unsolved Errors, No Spoilers, Live Drop) ---------- */
+  function updateErrorCountPill() {
+    const pill = el("errCountPill");
+    if (pill) pill.textContent = `Error Questions (${errItems.length})`;
+  }
+
   async function loadErrorLab() {
     const wrap = el("errorLabList");
     if (!currentStudent) {
-      wrap.innerHTML = `<div class="empty-state">Sign in to review and fix your incorrect answers untimed.</div>`;
+      errItems = [];
+      updateErrorCountPill();
+      wrap.innerHTML = `<div class="empty-state">Sign in to review and fix your unsolved error questions.</div>`;
       return;
     }
     wrap.innerHTML = `<div class="empty-state">Loading Error Lab...</div>`;
@@ -772,7 +861,7 @@
       const data = await apiPost({
         action: "getErrorLab",
         rollNo: currentStudent.rollNo,
-        status: errStatusFilter,
+        status: "INCORRECT",
         subject: el("errSubjectFilter").value,
         difficulty: el("errDiffFilter").value,
         search: el("errSearchInput").value.trim(),
@@ -780,11 +869,7 @@
         pageSize: 100
       });
       errItems = Array.isArray(data.items) ? data.items : [];
-      const c = data.counts || {};
-      el("cntErrPending").textContent = String(c.incorrect || 0);
-      el("cntErrFixed").textContent = String(c.fixed || 0);
-      el("cntErrCorrect").textContent = String(c.correct || 0);
-      el("cntErrAll").textContent = String(c.all || 0);
+      updateErrorCountPill();
 
       const subjSel = el("errSubjectFilter");
       if (subjSel && Array.isArray(data.subjects)) {
@@ -795,41 +880,44 @@
       loadedOk = true;
       renderErrorLabList();
     } catch (e) {
+      errItems = [];
+      updateErrorCountPill();
       wrap.innerHTML = `<div class="empty-state">${esc(e.message || "Could not load Error Lab.")}</div>`;
     } finally {
       if (!loadedOk && wrap.textContent.includes("Loading Error Lab")) {
-        wrap.innerHTML = `<div class="empty-state">No error items available right now.</div>`;
+        wrap.innerHTML = `<div class="empty-state">No unsolved error questions right now.</div>`;
       }
     }
   }
 
   function renderErrorLabList() {
     const wrap = el("errorLabList");
+    updateErrorCountPill();
     if (!errItems.length) {
-      wrap.innerHTML = `<div class="empty-state">No questions in this filter. Great work!</div>`;
+      wrap.innerHTML = `<div class="empty-state">No unsolved errors in this filter. Great work!</div>`;
       return;
     }
     wrap.innerHTML = errItems.map((it, idx) => {
-      const isFixed = it.status === "ERROR_CORRECTED";
-      const cls = it.status === "CORRECT" ? "success" : (isFixed ? "primary" : "error");
       let origTimeHtml = "";
       if (it.origTimeSec !== null && it.origTimeSec !== undefined && Number(it.origTimeSec) > 0) {
         const pace = paceBadgeMeta(it.origTimeSec, "INCORRECT");
         origTimeHtml = `<span class="tonal-pill ${pace.cls} tabular">Original: ${it.origTimeSec}s (${pace.label})</span>`;
       }
       const retryHtml = it.lastRetrySec ? `<span class="tonal-pill tabular">Last retry: ${it.lastRetrySec}s</span>` : "";
-      return `<article class="error-card">
+      const subj = cleanMixedLabel(it.subject, "Mixed");
+      const unit = cleanMixedLabel(it.unit, "Mixed");
+      return `<article class="error-card" data-err-key="${esc(it.sheetName + "::" + it.qId)}">
         <div class="q-meta-row">
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <span class="tonal-pill ${cls}">${it.status.replace("_", " ")}</span>
+            <span class="tonal-pill error">Unsolved Error</span>
             <span class="tonal-pill untimed">No Limit</span>
             ${origTimeHtml}
             ${retryHtml}
           </div>
-          <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(it.subject)} &bull; ${esc(it.unit)}</span>
+          <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(subj)} &bull; ${esc(unit)}</span>
         </div>
         <div class="title-medium" style="margin-bottom:8px;">${esc(it.question)}</div>
-        <div class="body-medium">Previous: <strong>${esc(it.studentSelectedText || "Skipped")}</strong> &nbsp;|&nbsp; Correct: <strong>${esc(it.correctLetter)}</strong></div>
+        <div class="body-medium">Your previous wrong answer: <strong>${esc(it.studentSelectedText || "Skipped")}</strong></div>
         <div class="btn-row" style="margin-top:10px;">
           <button type="button" class="btn btn-tonal" data-fix-idx="${idx}">Reattempt (No Time Limit)</button>
         </div>
@@ -838,6 +926,26 @@
     wrap.querySelectorAll("[data-fix-idx]").forEach((btn) => {
       btn.addEventListener("click", () => openUntimedWorkspace(errItems, Number(btn.dataset.fixIdx)));
     });
+  }
+
+  function removeSolvedErrorLive(sheetName, qId) {
+    const key = sheetName + "::" + qId;
+    errItems = errItems.filter((it) => (it.sheetName + "::" + it.qId) !== key);
+    updateErrorCountPill();
+    const card = el("errorLabList")?.querySelector(`[data-err-key="${CSS.escape ? CSS.escape(key) : key}"]`);
+    if (card) {
+      getMotion().then((m) => {
+        if (m && m.animate) {
+          m.animate(card, { opacity: [1, 0], height: [card.offsetHeight + "px", "0px"], marginBottom: ["12px", "0px"], paddingTop: ["16px", "0px"], paddingBottom: ["16px", "0px"] }, { duration: 0.25 })
+            .finished.then(() => { card.remove(); if (!errItems.length) renderErrorLabList(); }).catch(() => card.remove());
+        } else {
+          card.remove();
+          if (!errItems.length) renderErrorLabList();
+        }
+      });
+    } else if (!errItems.length) {
+      renderErrorLabList();
+    }
   }
 
   function stopErrorStopwatch() {
@@ -902,6 +1010,8 @@
 
         if (isCorrect) {
           btn.classList.add("is-correct");
+          // Immediately remove from pending Error Questions list & decrement live counter
+          removeSolvedErrorLive(item.sheetName, item.qId);
         } else {
           btn.classList.add("is-wrong");
           const corrIdx = LETTERS.indexOf(corrLetter);
@@ -922,7 +1032,7 @@
           apiPost(retryPayload)
             .then(() => {
               if (isCorrect) {
-                showSnackbar(`Fixed in ${reattemptTimeSec}s (original exam score unchanged).`);
+                showSnackbar(`Fixed in ${reattemptTimeSec}s! Error count updated.`);
                 item.status = "ERROR_CORRECTED";
               }
               item.lastRetrySec = reattemptTimeSec;
@@ -940,14 +1050,251 @@
     });
   }
 
+  /* ---------- Reusable Interactive M3 SVG Line Graph ---------- */
+  function renderLineChart(host, points, opts) {
+    if (!host) return;
+    if (!points || !points.length) {
+      host.innerHTML = `<div class="empty-state">${esc((opts && opts.emptyText) || "No data available yet.")}</div>`;
+      return;
+    }
+    const uid = "lc_" + Math.random().toString(36).slice(2, 8);
+    const H = 250;
+    const padL = 42, padR = 24, padT = 20, padB = 54;
+    const stepX = Math.max(66, Math.min(115, 760 / Math.max(1, points.length - 1)));
+    const W = Math.max(340, padL + padR + Math.max(1, points.length - 1) * stepX);
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const xAt = (i) => points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
+    const yAt = (v) => padT + plotH - (Math.max(0, Math.min(100, Number(v) || 0)) / 100) * plotH;
+
+    const accCoords = points.map((p, i) => [xAt(i), yAt(p.acc)]);
+    const netCoords = points.map((p, i) => [xAt(i), yAt(p.net)]);
+    const toPath = (coords) => coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+    const accLine = toPath(accCoords);
+    const netLine = toPath(netCoords);
+    const accArea = `${accLine} L${accCoords[accCoords.length - 1][0].toFixed(1)},${(padT + plotH).toFixed(1)} L${accCoords[0][0].toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+    const gridYs = [0, 25, 50, 75, 100].map((val) => {
+      const y = yAt(val).toFixed(1);
+      const isBench = val === 75;
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isBench ? "var(--md-sys-color-success)" : "var(--md-sys-color-outline-variant)"}" stroke-width="${isBench ? "1.2" : "1"}" stroke-dasharray="${isBench ? "5 4" : "3 3"}" opacity="${isBench ? "0.65" : "0.8"}" />
+        <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10.5" fill="var(--md-sys-color-on-surface-variant)">${val}%</text>`;
+    }).join("");
+
+    const xLabels = points.map((p, i) => {
+      const lbl = String(p.shortLabel || p.label || "");
+      const trunc = lbl.length > 14 ? lbl.slice(0, 12) + "…" : lbl;
+      return `<text x="${xAt(i).toFixed(1)}" y="${H - 28}" text-anchor="middle" font-size="10.5" fill="var(--md-sys-color-on-surface-variant)">${esc(trunc)}</text>`;
+    }).join("");
+
+    const nodes = points.map((p, i) => {
+      const ax = accCoords[i][0].toFixed(1), ay = accCoords[i][1].toFixed(1);
+      const nx = netCoords[i][0].toFixed(1), ny = netCoords[i][1].toFixed(1);
+      return `<circle class="lc-node" data-lc-idx="${i}" cx="${nx}" cy="${ny}" r="4.5" fill="var(--md-sys-color-success)" stroke="var(--md-sys-color-surface-container-lowest)" stroke-width="2" />
+        <circle class="lc-node" data-lc-idx="${i}" cx="${ax}" cy="${ay}" r="5.5" fill="var(--md-sys-color-primary)" stroke="var(--md-sys-color-surface-container-lowest)" stroke-width="2" />`;
+    }).join("");
+
+    host.innerHTML = `
+      <div class="line-chart-legend">
+        <span><span class="lc-leg-dot" style="background:var(--md-sys-color-primary);"></span>Accuracy %</span>
+        <span><span class="lc-leg-dot" style="background:var(--md-sys-color-success);"></span>Net Score %</span>
+        <span style="opacity:0.75;">&bull; Dashed green = 75% benchmark</span>
+      </div>
+      <div class="line-chart-scroll">
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block; max-width:none; min-width:100%;" role="img" aria-label="Performance trend line chart">
+          <defs>
+            <linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--md-sys-color-primary)" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="var(--md-sys-color-primary)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          ${gridYs}
+          <path d="${accArea}" fill="url(#${uid})" />
+          <path d="${netLine}" fill="none" stroke="var(--md-sys-color-success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lc-line />
+          <path d="${accLine}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-lc-line />
+          ${xLabels}
+          ${nodes}
+        </svg>
+      </div>
+      <div class="chart-tooltip" role="tooltip"></div>`;
+
+    // Animate SVG path draw-in
+    if (!prefersReducedMotion()) {
+      host.querySelectorAll("[data-lc-line]").forEach((path) => {
+        try {
+          const len = path.getTotalLength();
+          path.style.strokeDasharray = `${len}`;
+          path.style.strokeDashoffset = `${len}`;
+          getMotion().then((m) => {
+            if (m && m.animate) {
+              m.animate(path, { strokeDashoffset: [len, 0] }, { duration: 0.7 });
+            } else {
+              path.style.transition = "stroke-dashoffset 600ms cubic-bezier(0.2, 0, 0, 1)";
+              requestAnimationFrame(() => { path.style.strokeDashoffset = "0"; });
+            }
+          });
+        } catch (_) {}
+      });
+    }
+
+    // Interactive hover/tap tooltip
+    const tip = host.querySelector(".chart-tooltip");
+    const showTip = (node) => {
+      const idx = Number(node.dataset.lcIdx);
+      const p = points[idx];
+      if (!p || !tip) return;
+      tip.innerHTML = `<strong>${esc(p.label)}</strong><br/>${p.meta ? esc(p.meta) + "<br/>" : ""}Accuracy: <strong>${fmtNum(p.acc)}%</strong><br/>Net Score: <strong>${fmtNum(p.net)}%</strong>${p.rw ? `<br/>R/W: ${esc(p.rw)}` : ""}${p.marks ? `<br/>Marks: ${esc(p.marks)}` : ""}`;
+      tip.classList.add("show");
+      const hRect = host.getBoundingClientRect();
+      const nRect = node.getBoundingClientRect();
+      const left = Math.max(8, Math.min(hRect.width - 210, nRect.left - hRect.left - 80));
+      const top = Math.max(8, nRect.top - hRect.top - 96);
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    };
+    const hideTip = () => tip?.classList.remove("show");
+    host.querySelectorAll(".lc-node").forEach((n) => {
+      n.addEventListener("mouseenter", () => showTip(n));
+      n.addEventListener("mouseleave", hideTip);
+      n.addEventListener("click", (e) => { e.stopPropagation(); showTip(n); });
+    });
+    host.addEventListener("click", hideTip);
+  }
+
+  function applyPerfViewMode(target) {
+    const mode = perfViewModes[target] || "graph";
+    const map = {
+      subj: ["perfSubjGraph", "perfSubjTableWrap"],
+      unit: ["perfUnitGraph", "perfUnitTableWrap"],
+      cont: ["perfContGraph", "perfContTableWrap"],
+      hist: ["perfHistGraph", "perfHistTableWrap"]
+    };
+    const pair = map[target];
+    if (!pair) return;
+    if (el(pair[0])) el(pair[0]).style.display = mode === "graph" ? "block" : "none";
+    if (el(pair[1])) el(pair[1]).style.display = mode === "table" ? "block" : "none";
+  }
+
+  function renderPerfSubjects() {
+    if (!perfCache) return;
+    const s = perfCache.summary || {};
+    const subjArr = Object.entries(s.subjectBreakdown || {})
+      .map(([name, v]) => Object.assign({ name: cleanMixedLabel(name, "Mixed") }, v))
+      .sort((a, b) => (a.name === "Mixed" ? 1 : b.name === "Mixed" ? -1 : a.accuracy - b.accuracy));
+
+    const pts = subjArr.map((v) => ({
+      label: v.name,
+      shortLabel: v.name.replace(" Nursing", "").replace(" (HSC Standard)", ""),
+      acc: v.accuracy || 0,
+      net: v.netScorePct || 0,
+      rw: `${v.correct || 0} / ${v.incorrect || 0}`,
+      marks: `${fmtNum(v.netMarks)} / ${fmtNum(v.maxMarks)}`
+    }));
+    renderLineChart(el("perfSubjGraph"), pts, { emptyText: "No subject attempts yet." });
+
+    const tb = el("perfSubjTbody");
+    if (tb) {
+      tb.innerHTML = subjArr.map((v) => `
+        <tr>
+          <td><strong>${esc(v.name)}</strong></td>
+          <td class="tabular">${v.attempted || 0}</td>
+          <td class="tabular">${v.correct || 0}</td>
+          <td class="tabular">${v.incorrect || 0}</td>
+          <td class="tabular">${fmtNum(v.netMarks)} / ${fmtNum(v.maxMarks)}</td>
+          <td class="tabular">${fmtNum(v.netScorePct)}%</td>
+          <td class="tabular"><strong>${fmtNum(v.accuracy)}%</strong></td>
+          <td class="tabular">${v.timedQs > 0 ? fmtNum(v.avgSec) + "s/Q" : "Untimed"}</td>
+        </tr>`).join("") || `<tr><td colspan="8" class="empty-state">No subject attempts yet.</td></tr>`;
+    }
+    applyPerfViewMode("subj");
+  }
+
+  function renderPerfUnits() {
+    if (!perfCache) return;
+    const allUnits = Array.isArray(perfCache.summary?.unitBreakdown) ? perfCache.summary.unitBreakdown : [];
+    const subjFilter = el("perfUnitSubjFilter")?.value || "";
+    const filtered = allUnits.filter((u) => {
+      const unitLbl = cleanMixedLabel(u.unit, "Mixed");
+      if (unitLbl === "Mixed" && !subjFilter) return false;
+      return !subjFilter || cleanMixedLabel(u.subject, "Mixed") === subjFilter;
+    });
+
+    const pts = filtered.map((u) => ({
+      label: `${cleanMixedLabel(u.unit, "Mixed")} (${cleanMixedLabel(u.subject, "Mixed")})`,
+      shortLabel: cleanMixedLabel(u.unit, "Mixed"),
+      acc: u.accuracy || 0,
+      net: u.netScorePct || 0,
+      rw: `${u.correct || 0} / ${u.incorrect || 0}`,
+      marks: `${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}`
+    }));
+    renderLineChart(el("perfUnitGraph"), pts, { emptyText: "No unit-level attempts match this filter." });
+
+    const tb = el("perfUnitTbody");
+    if (tb) {
+      tb.innerHTML = filtered.map((u) => `
+        <tr>
+          <td>${esc(cleanMixedLabel(u.subject, "Mixed"))}</td>
+          <td><strong>${esc(cleanMixedLabel(u.unit, "Mixed"))}</strong></td>
+          <td class="tabular">${u.attempted || 0}</td>
+          <td class="tabular">${u.correct || 0}</td>
+          <td class="tabular">${u.incorrect || 0}</td>
+          <td class="tabular">${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}</td>
+          <td class="tabular">${fmtNum(u.netScorePct)}%</td>
+          <td class="tabular"><strong>${fmtNum(u.accuracy)}%</strong></td>
+          <td class="tabular">${u.timedQs > 0 ? fmtNum(u.avgSec) + "s/Q" : "Untimed"}</td>
+        </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No unit attempts match this filter.</td></tr>`;
+    }
+    applyPerfViewMode("unit");
+  }
+
+  function renderPerfContents() {
+    if (!perfCache) return;
+    const allCont = Array.isArray(perfCache.contentBreakdown) ? perfCache.contentBreakdown : [];
+    const subjFilter = el("perfContSubjFilter")?.value || "";
+    const unitFilter = el("perfContUnitFilter")?.value || "";
+    const filtered = allCont.filter((c) => {
+      if (subjFilter && cleanMixedLabel(c.subject, "Mixed") !== subjFilter) return false;
+      if (unitFilter && cleanMixedLabel(c.unit, "Mixed") !== unitFilter) return false;
+      return true;
+    });
+
+    const pts = filtered.map((c) => ({
+      label: `${cleanMixedLabel(c.content, "Mixed")} (${cleanMixedLabel(c.unit, "Mixed")})`,
+      shortLabel: cleanMixedLabel(c.content, "Mixed"),
+      acc: c.accuracy || 0,
+      net: c.netScorePct || 0,
+      rw: `${c.correct || 0} / ${c.incorrect || 0}`,
+      marks: `${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)}`
+    }));
+    renderLineChart(el("perfContGraph"), pts, { emptyText: "No topic-level attempts yet for this filter." });
+
+    const tb = el("perfContTbody");
+    if (tb) {
+      tb.innerHTML = filtered.map((c) => `
+        <tr>
+          <td>${esc(cleanMixedLabel(c.subject, "Mixed"))}</td>
+          <td>${esc(cleanMixedLabel(c.unit, "Mixed"))}</td>
+          <td><strong>${esc(cleanMixedLabel(c.content, "Mixed"))}</strong></td>
+          <td class="tabular">${c.attempted || 0}</td>
+          <td class="tabular">${c.correct || 0}</td>
+          <td class="tabular">${c.incorrect || 0}</td>
+          <td class="tabular">${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)}</td>
+          <td class="tabular"><strong>${fmtNum(c.accuracy)}%</strong></td>
+          <td><span class="tonal-pill ${c.priority?.includes("Strong") ? "success" : c.priority?.includes("Critical") ? "error" : c.priority?.includes("Needs") ? "warning" : ""}">${esc(c.priority || "Unpracticed")}</span></td>
+        </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No topic attempts match this filter.</td></tr>`;
+    }
+    applyPerfViewMode("cont");
+  }
+
   /* ---------- Performance Analytics ---------- */
   async function loadPerformance() {
     if (!currentStudent) {
-      el("perfSubjectBars").innerHTML = `<div class="empty-state">Sign in to view your personal performance analytics.</div>`;
+      renderLineChart(el("perfSubjGraph"), [], { emptyText: "Sign in to view your personal performance analytics." });
       return;
     }
     try {
       const data = await apiPost({ action: "getStudentPerformance", rollNo: currentStudent.rollNo });
+      perfCache = data;
       const s = data.summary || {};
       el("perfNetMarks").textContent = fmtNum(s.netMarks);
       el("perfMaxMarksSub").textContent = `out of ${fmtNum(s.maxMarks)} max`;
@@ -973,50 +1320,43 @@
       if (el("perfOvertimeCountSub")) el("perfOvertimeCountSub").textContent = `${s.overtimeQs || 0} Qs > 60s`;
       if (el("perfRushedWrong")) el("perfRushedWrong").textContent = hasTimed ? String(s.rushedWrongQs || 0) : "—";
 
-      // Subject-wise ranking: Weakest -> Strongest
-      const subjArr = Object.entries(s.subjectBreakdown || {}).map(([name, v]) => Object.assign({ name }, v))
-        .sort((a, b) => a.accuracy - b.accuracy || b.incorrect - a.incorrect);
-      el("perfSubjectBars").innerHTML = subjArr.length ? subjArr.map((v) => {
-        const cls = v.accuracy >= 75 ? "success" : (v.accuracy >= 60 ? "warning" : "error");
-        const qLabel = v.quadrant && v.quadrant !== "No Timed Data Yet" ? `<span class="tonal-pill ${quadrantBadgeCls(v.quadrant)}">${esc(v.quadrant)}</span>` : "";
-        const avgLabel = v.timedQs > 0 ? ` &bull; Avg ${fmtNum(v.avgSec)}s/Q` : "";
-        return `<div class="progress-row">
-          <div class="progress-meta" style="flex-wrap:wrap;">
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><strong>${esc(v.name)}</strong>${qLabel}</div>
-            <span class="tabular">${fmtNum(v.accuracy)}% Acc &bull; Net ${fmtNum(v.netMarks)}/${fmtNum(v.maxMarks)}${avgLabel}</span>
-          </div>
-          <div class="progress-track"><div class="progress-fill ${cls}" style="width:${Math.max(0, Math.min(100, v.accuracy))}%;"></div></div>
-        </div>`;
-      }).join("") : `<div class="empty-state">No subject attempts yet.</div>`;
+      // Populate Subject/Unit dropdowns
+      const subjNames = Array.from(new Set(Object.keys(s.subjectBreakdown || {}).map((x) => cleanMixedLabel(x, "Mixed")).filter((x) => x !== "Mixed"))).sort();
+      ["perfUnitSubjFilter", "perfContSubjFilter"].forEach((id) => {
+        const node = el(id);
+        if (!node) return;
+        const cur = node.value;
+        node.innerHTML = `<option value="">All Subjects</option>` + subjNames.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        if (cur && subjNames.includes(cur)) node.value = cur;
+      });
+      const contUnits = Array.from(new Set((data.contentBreakdown || []).map((c) => cleanMixedLabel(c.unit, "Mixed")).filter((x) => x !== "Mixed"))).sort();
+      if (el("perfContUnitFilter")) {
+        const curU = el("perfContUnitFilter").value;
+        el("perfContUnitFilter").innerHTML = `<option value="">All Units</option>` + contUnits.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        if (curU && contUnits.includes(curU)) el("perfContUnitFilter").value = curU;
+      }
 
-      // Unit-wise weakness ranking
-      const units = Array.isArray(s.unitBreakdown) ? s.unitBreakdown : [];
-      el("perfUnitBars").innerHTML = units.length ? units.slice(0, 20).map((u) => {
-        const cls = u.accuracy >= 75 ? "success" : (u.accuracy >= 60 ? "warning" : "error");
-        const qLabel = u.quadrant && u.quadrant !== "No Timed Data Yet" ? `<span class="tonal-pill ${quadrantBadgeCls(u.quadrant)}">${esc(u.quadrant)}</span>` : "";
-        const avgLabel = u.timedQs > 0 ? ` &bull; Avg ${fmtNum(u.avgSec)}s/Q` : "";
-        return `<div class="progress-row">
-          <div class="progress-meta" style="flex-wrap:wrap;">
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span><strong>${esc(u.unit)}</strong> <span class="label-small" style="opacity:0.75;">(${esc(u.subject)})</span></span>${qLabel}</div>
-            <span class="tabular">${fmtNum(u.accuracy)}% (${u.correct}R/${u.incorrect}W)${avgLabel}</span>
-          </div>
-          <div class="progress-track"><div class="progress-fill ${cls}" style="width:${Math.max(0, Math.min(100, u.accuracy))}%;"></div></div>
-        </div>`;
-      }).join("") : `<div class="empty-state">No unit attempts yet.</div>`;
+      renderPerfSubjects();
+      renderPerfUnits();
+      renderPerfContents();
 
-      // Syllabus mastery table
-      const syl = Array.isArray(data.syllabus) ? data.syllabus : [];
-      el("perfSyllabusTbody").innerHTML = syl.slice(0, 60).map((r) => `
-        <tr>
-          <td><strong>${esc(r.subject)}</strong></td>
-          <td>${esc(r.unit)}</td>
-          <td>${esc(r.content)}</td>
-          <td class="tabular">${r.totalQs || 0}</td>
-          <td class="tabular">${r.accuracy ? fmtNum(r.accuracy) + "%" : "—"}</td>
-          <td><span class="tonal-pill ${r.priority.includes("Strong") ? "success" : r.priority.includes("Critical") ? "error" : r.priority.includes("Needs") ? "warning" : ""}">${esc(r.priority)}</span></td>
-        </tr>`).join("") || `<tr><td colspan="6" class="empty-state">No syllabus rows loaded.</td></tr>`;
-
-      // Chronological history
+      // Chronological History: oldest -> newest for Line Graph, newest -> oldest for Table
+      const hist = Array.isArray(data.history) ? data.history : [];
+      const histOldest = hist.slice().reverse();
+      const histPts = histOldest.map((h) => {
+        const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
+        return {
+          label: `${cleanMixedLabel(h.title || h.mode, "Test")}`,
+          shortLabel: dt,
+          meta: `${dt} • ${h.source}${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
+          acc: h.accuracy || 0,
+          net: h.netScorePct || 0,
+          rw: `${h.correct} / ${h.incorrect}`,
+          marks: `${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}`
+        };
+      });
+      renderLineChart(el("perfHistGraph"), histPts, { emptyText: "No test history yet." });
+      applyPerfViewMode("hist");
       const hist = Array.isArray(data.history) ? data.history : [];
       el("perfHistoryTbody").innerHTML = hist.map((h) => {
         const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
@@ -1084,6 +1424,7 @@
       currentStudent = null;
       removeKey(STORAGE.student);
       updateProfileUI();
+      renderHomeStatsEmpty();
       el("signInDialog").classList.remove("show");
       refreshCatalogMeta();
       showSnackbar("Signed out.");
@@ -1103,6 +1444,7 @@
         el("signInDialog").classList.remove("show");
         showSnackbar(`Welcome, ${currentStudent.name}!`);
         refreshCatalogMeta();
+        loadHomeStudentStats();
         if (activeTab === "errors") loadErrorLab();
         if (activeTab === "performance") loadPerformance();
       } catch (e) {
@@ -1186,18 +1528,28 @@
     el("resNewTestBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("tests"); });
     el("resLaunchErrorLabBtn").addEventListener("click", () => openUntimedWorkspace(lastMissedQuestions, 0));
 
-    // Error Lab Controls
-    document.querySelectorAll("[data-err-status]").forEach((b) => b.addEventListener("click", () => {
-      errStatusFilter = b.dataset.errStatus;
-      document.querySelectorAll("[data-err-status]").forEach((x) => x.classList.toggle("active", x === b));
-      loadErrorLab();
-    }));
+    // Error Lab Controls (streamlined: unsolved errors only)
     el("errSubjectFilter").addEventListener("change", loadErrorLab);
     el("errDiffFilter").addEventListener("change", loadErrorLab);
     el("errSearchInput").addEventListener("input", () => {
       if (errSearchTimer) clearTimeout(errSearchTimer);
       errSearchTimer = setTimeout(loadErrorLab, 280);
     });
+
+    // Performance View Toggles (Line Graph | Table) & Filters
+    document.querySelectorAll(".view-toggle").forEach((grp) => {
+      const target = grp.dataset.viewTarget;
+      grp.querySelectorAll(".vt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          perfViewModes[target] = btn.dataset.vt;
+          grp.querySelectorAll(".vt-btn").forEach((x) => x.classList.toggle("active", x === btn));
+          applyPerfViewMode(target);
+        });
+      });
+    });
+    el("perfUnitSubjFilter")?.addEventListener("change", renderPerfUnits);
+    el("perfContSubjFilter")?.addEventListener("change", renderPerfContents);
+    el("perfContUnitFilter")?.addEventListener("change", renderPerfContents);
     el("openUntimedSessionBtn").addEventListener("click", () => openUntimedWorkspace(errItems, 0));
     el("untimedCloseBtn").addEventListener("click", () => {
       stopErrorStopwatch();
@@ -1214,89 +1566,232 @@
       else { el("untimedDialog").classList.remove("show"); if (activeTab === "errors") loadErrorLab(); }
     });
 
-    el("customCountInput")?.addEventListener("input", () => {
-      const v = parseInt(el("customCountInput").value, 10);
-      if (!isNaN(v) && v >= 5 && v <= 100) {
-        launcherCount = v;
-        renderCountChips();
-        updatePreviewPill();
-      }
-    });
-
     document.querySelectorAll("[data-lb-sort]").forEach((btn) => btn.addEventListener("click", () => {
       lbSortKey = btn.dataset.lbSort;
-      document.querySelectorAll("[data-lb-sort]").forEach((x) => x.classList.toggle("active", x === btn));
+      document.querySelectorAll("[data-lb-sort]").forEach((x) => {
+        const active = x === btn;
+        x.classList.toggle("active", active);
+        x.setAttribute("aria-selected", String(active));
+      });
+      moveLbSegmentIndicator();
       renderLeaderboard();
     }));
 
     window.addEventListener("online", flushPendingQueue);
   }
 
-  /* ---------- Class Leaderboard (Ranks Tab) ---------- */
+  function moveLbSegmentIndicator() {
+    const ind = el("lbSegIndicator");
+    if (!ind) return;
+    const xPct = lbSortKey === "netScorePct" ? "100%" : "0%";
+    getMotion().then((m) => {
+      if (m && m.animate && m.spring) {
+        m.animate(ind, { transform: `translateX(${xPct})` }, { type: "spring", stiffness: 420, damping: 32 });
+      } else {
+        ind.style.transform = `translateX(${xPct})`;
+      }
+    });
+  }
+
+  /* ---------- Expressive M3 & Motion.dev Class Leaderboard (Ranks Tab) ---------- */
   async function loadLeaderboard() {
     const tbody = el("lbTableBody");
+    const mList = el("lbMobileList");
     if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Loading rankings...</td></tr>`;
+    if (mList) mList.innerHTML = `<div class="empty-state">Loading rankings...</div>`;
     try {
       const data = await apiPost({
         action: "getLeaderboard",
         rollNo: currentStudent ? currentStudent.rollNo : ""
       });
       lbRows = Array.isArray(data.rows) ? data.rows : [];
+      moveLbSegmentIndicator();
       renderLeaderboard();
     } catch (e) {
       if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${esc(e.message || "Could not load leaderboard.")}</td></tr>`;
+      if (mList) mList.innerHTML = `<div class="empty-state">${esc(e.message || "Could not load leaderboard.")}</div>`;
     }
   }
 
+  function barToneCls(pct) {
+    return pct >= 75 ? "success" : (pct >= 60 ? "warning" : "error");
+  }
+
   function renderLeaderboard() {
+    const isPct = lbSortKey === "netScorePct";
     const sorted = lbRows.slice().sort((a, b) => {
-      if (lbSortKey === "netScorePct") {
-        return (b.netScorePct - a.netScorePct) || (b.netMarks - a.netMarks) || (b.accuracy - a.accuracy);
-      }
+      if (isPct) return (b.netScorePct - a.netScorePct) || (b.netMarks - a.netMarks) || (b.accuracy - a.accuracy);
       return (b.netMarks - a.netMarks) || (b.netScorePct - a.netScorePct) || (b.accuracy - a.accuracy);
     }).map((r, i) => Object.assign({}, r, { displayRank: i + 1 }));
 
-    const standing = el("lbStandingBanner");
+    // 1. Personal Standing Hero Card
+    const standing = el("lbStandingCard");
     if (standing) {
-      const me = sorted.find((r) => r.isCurrentUser);
-      if (me) {
-        const leader = sorted[0];
-        const gap = lbSortKey === "netScorePct"
-          ? `${fmtNum(Math.max(0, leader.netScorePct - me.netScorePct))}% behind Rank #1`
-          : `${fmtNum(Math.max(0, leader.netMarks - me.netMarks))} marks behind Rank #1`;
-        standing.innerHTML = `<span>You are <strong>Rank #${me.displayRank}</strong> &bull; ${me.displayRank === 1 ? "Leading the class!" : gap}</span><span class="tabular">${fmtNum(me.netMarks)} marks (${fmtNum(me.netScorePct)}%)</span>`;
-        standing.classList.add("show");
+      const meIdx = sorted.findIndex((r) => r.isCurrentUser);
+      if (meIdx >= 0) {
+        const me = sorted[meIdx];
+        const isLeader = meIdx === 0;
+        const above = isLeader ? me : sorted[meIdx - 1];
+        const myVal = isPct ? me.netScorePct : me.netMarks;
+        const aboveVal = isPct ? above.netScorePct : above.netMarks;
+        const progressPct = isLeader ? 100 : (aboveVal > 0 ? Math.max(0, Math.min(100, (myVal / aboveVal) * 100)) : 0);
+        const gapText = isLeader
+          ? "Leading the Class!"
+          : (isPct
+              ? `${fmtNum(Math.max(0, above.netScorePct - me.netScorePct))}% behind Rank #${above.displayRank}`
+              : `${fmtNum(Math.max(0, above.netMarks - me.netMarks))} marks behind Rank #${above.displayRank}`);
+
+        standing.className = "lb-standing-card show" + (isLeader ? " is-leader" : "");
+        standing.innerHTML = `
+          <div class="lb-standing-top">
+            <div class="lb-standing-left">
+              <div class="lb-avatar md ${isLeader ? "gold" : ""}">${esc(getInitials(me.studentName))}</div>
+              <div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <span class="tonal-pill ${isLeader ? "warning" : "primary"}">Rank #${me.displayRank}</span>
+                  <strong>${esc(me.studentName)}</strong>
+                </div>
+                <div class="label-medium" style="opacity:0.85; margin-top:2px;">${esc(gapText)}</div>
+              </div>
+            </div>
+            <div class="lb-standing-score">
+              <div class="headline-small tabular" id="lbStandingVal">0</div>
+              <div class="label-small" style="opacity:0.8;">${isPct ? `${fmtNum(me.netMarks)} Net Marks` : `${fmtNum(me.netScorePct)}% Net Score`}</div>
+            </div>
+          </div>
+          <div class="lb-standing-track" aria-label="Progress toward next rank">
+            <div class="lb-standing-fill" data-bar-pct="${progressPct.toFixed(1)}"></div>
+          </div>`;
+        animateCountUp(el("lbStandingVal"), myVal, isPct ? "%" : "", 0.6);
       } else {
-        standing.classList.remove("show");
+        standing.className = "lb-standing-card";
       }
     }
 
+    // 2. Stepped Olympic M3 Podium (#2 left, #1 center tallest, #3 right on >=600px)
+    const CROWN_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>`;
     const pod = el("lbPodiumGrid");
     if (pod) {
-      pod.innerHTML = sorted.slice(0, 3).map((r) => `
-        <div class="podium-card rank-${r.displayRank}">
-          <span class="tonal-pill">#${r.displayRank}</span>
-          <div class="title-medium">${esc(r.studentName)}</div>
-          <div class="label-small" style="opacity:0.8;">${esc(r.maskedId)}</div>
-          <div class="headline-small tabular">${lbSortKey === "netScorePct" ? fmtNum(r.netScorePct) + "%" : fmtNum(r.netMarks)}</div>
-          <div class="label-small tabular" style="opacity:0.85;">${r.testsTaken} tests &bull; ${fmtNum(r.accuracy)}% acc</div>
-        </div>`).join("");
+      const top3 = sorted.slice(0, 3);
+      pod.innerHTML = top3.map((r) => {
+        const avCls = r.displayRank === 1 ? "lg gold" : (r.displayRank === 2 ? "md silver" : "sm bronze");
+        const badgeInner = r.displayRank === 1 ? `${CROWN_SVG}<span>#1</span>` : `#${r.displayRank}`;
+        const val = isPct ? r.netScorePct : r.netMarks;
+        return `<div class="lb-pod-card rank-${r.displayRank}" data-pod-rank="${r.displayRank}">
+          <span class="lb-pod-badge">${badgeInner}</span>
+          <div class="lb-avatar ${avCls}">${esc(getInitials(r.studentName))}</div>
+          <div class="title-small">${esc(r.studentName)}${r.isCurrentUser ? ` <span class="tonal-pill primary">You</span>` : ""}</div>
+          <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div>
+          <div class="lb-pod-score" data-pod-val="${val}" data-pod-suf="${isPct ? "%" : ""}">0</div>
+          <div class="lb-pod-metrics">
+            <span class="lb-pod-chip">${r.testsTaken} tests</span>
+            <span class="lb-pod-chip">${fmtNum(r.accuracy)}% Acc</span>
+            ${r.displayRank === 1 ? `<span class="lb-pod-chip">${fmtNum(r.netScorePct)}% Net</span>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      pod.querySelectorAll("[data-pod-val]").forEach((node) => {
+        animateCountUp(node, node.dataset.podVal, node.dataset.podSuf, 0.6);
+      });
     }
 
+    // 3. Upgraded Rankings Table (Desktop >= 600px) & Stacked Cards (Mobile < 600px)
     const tbody = el("lbTableBody");
     if (tbody) {
-      tbody.innerHTML = sorted.map((r) => `
-        <tr class="${r.isCurrentUser ? "lb-you-row" : ""}">
-          <td class="tabular"><strong>#${r.displayRank}</strong></td>
-          <td>${esc(r.studentName)}${r.isCurrentUser ? ` <span class="tonal-pill primary">You</span>` : ""}<div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div></td>
+      tbody.innerHTML = sorted.map((r) => {
+        const rc = r.displayRank <= 3 ? `r${r.displayRank}` : "";
+        const paceHtml = r.avgSecPerQ > 0
+          ? `<span class="tonal-pill primary tabular">${fmtNum(r.avgSecPerQ)}s/Q</span>`
+          : `<span class="tonal-pill">Untimed</span>`;
+        return `<tr class="${r.isCurrentUser ? "lb-you-row" : ""}" data-lb-row>
+          <td><span class="lb-rank-circle ${rc}">${r.displayRank}</span></td>
+          <td>
+            <div class="lb-student-cell">
+              <span class="lb-avatar ${r.displayRank === 1 ? "gold" : r.displayRank === 2 ? "silver" : r.displayRank === 3 ? "bronze" : ""}">${esc(getInitials(r.studentName))}</span>
+              <div>
+                <strong>${esc(r.studentName)}</strong>${r.isCurrentUser ? ` <span class="tonal-pill primary">You</span>` : ""}
+                <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div>
+              </div>
+            </div>
+          </td>
           <td class="tabular">${r.testsTaken}</td>
-          <td class="tabular">${r.correct} / ${r.incorrect}</td>
-          <td class="tabular"><strong>${fmtNum(r.netMarks)}</strong> / ${fmtNum(r.maxMarks)}</td>
-          <td class="tabular">${fmtNum(r.netScorePct)}%</td>
-          <td class="tabular">${fmtNum(r.accuracy)}%</td>
-          <td class="tabular">${r.avgSecPerQ > 0 ? fmtNum(r.avgSecPerQ) + "s/Q" : "—"}</td>
-        </tr>`).join("") || `<tr><td colspan="8" class="empty-state">No active students ranked yet.</td></tr>`;
+          <td class="tabular"><span class="lb-rw-right">${r.correct} &#10003;</span> / <span class="lb-rw-wrong">${r.incorrect} &#10005;</span></td>
+          <td class="tabular"><strong>${fmtNum(r.netMarks)}</strong> <span class="label-small" style="opacity:0.7;">/ ${fmtNum(r.maxMarks)}</span></td>
+          <td>
+            <div class="lb-mini-bar-wrap">
+              <span class="tabular label-medium">${fmtNum(r.netScorePct)}%</span>
+              <div class="lb-mini-track"><div class="lb-mini-fill ${barToneCls(r.netScorePct)}" data-bar-pct="${Math.max(0, Math.min(100, r.netScorePct))}"></div></div>
+            </div>
+          </td>
+          <td>
+            <div class="lb-mini-bar-wrap">
+              <span class="tabular label-medium">${fmtNum(r.accuracy)}%</span>
+              <div class="lb-mini-track"><div class="lb-mini-fill ${barToneCls(r.accuracy)}" data-bar-pct="${Math.max(0, Math.min(100, r.accuracy))}"></div></div>
+            </div>
+          </td>
+          <td>${paceHtml}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" class="empty-state">No active students ranked yet.</td></tr>`;
     }
+
+    const mList = el("lbMobileList");
+    if (mList) {
+      mList.innerHTML = sorted.map((r) => {
+        const rc = r.displayRank <= 3 ? `r${r.displayRank}` : "";
+        const paceHtml = r.avgSecPerQ > 0
+          ? `<span class="tonal-pill primary tabular">${fmtNum(r.avgSecPerQ)}s/Q</span>`
+          : `<span class="tonal-pill">Untimed</span>`;
+        return `<article class="lb-m-card ${r.isCurrentUser ? "is-you" : ""}" data-lb-row>
+          <div class="lb-m-top">
+            <div class="lb-student-cell">
+              <span class="lb-rank-circle ${rc}">${r.displayRank}</span>
+              <span class="lb-avatar ${r.displayRank === 1 ? "gold" : r.displayRank === 2 ? "silver" : r.displayRank === 3 ? "bronze" : ""}">${esc(getInitials(r.studentName))}</span>
+              <div>
+                <div class="title-small">${esc(r.studentName)}${r.isCurrentUser ? ` <span class="tonal-pill primary">You</span>` : ""}</div>
+                <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)} &bull; ${r.testsTaken} tests</div>
+              </div>
+            </div>
+            ${paceHtml}
+          </div>
+          <div class="lb-m-grid">
+            <div><span class="label-small" style="opacity:0.75;">Net Marks</span><div class="title-small tabular">${fmtNum(r.netMarks)} / ${fmtNum(r.maxMarks)}</div></div>
+            <div><span class="label-small" style="opacity:0.75;">Right / Wrong</span><div class="title-small tabular"><span class="lb-rw-right">${r.correct} &#10003;</span> / <span class="lb-rw-wrong">${r.incorrect} &#10005;</span></div></div>
+            <div class="lb-mini-bar-wrap"><span class="label-small tabular">Net ${fmtNum(r.netScorePct)}%</span><div class="lb-mini-track"><div class="lb-mini-fill ${barToneCls(r.netScorePct)}" data-bar-pct="${Math.max(0, Math.min(100, r.netScorePct))}"></div></div></div>
+            <div class="lb-mini-bar-wrap"><span class="label-small tabular">Acc ${fmtNum(r.accuracy)}%</span><div class="lb-mini-track"><div class="lb-mini-fill ${barToneCls(r.accuracy)}" data-bar-pct="${Math.max(0, Math.min(100, r.accuracy))}"></div></div></div>
+          </div>
+        </article>`;
+      }).join("") || `<div class="empty-state">No active students ranked yet.</div>`;
+    }
+
+    // 4. Motion.dev Staggered Podium, Row & Progress Bar Animations
+    const barNodes = document.querySelectorAll("#tab-ranks [data-bar-pct]");
+    if (prefersReducedMotion()) {
+      barNodes.forEach((b) => { b.style.width = `${b.dataset.barPct}%`; });
+      return;
+    }
+
+    getMotion().then((m) => {
+      if (m && m.animate && m.stagger) {
+        const order = ["2", "3", "1"].map((rk) => pod?.querySelector(`[data-pod-rank="${rk}"]`)).filter(Boolean);
+        if (order.length) {
+          m.animate(order, { opacity: [0, 1], transform: ["translateY(18px)", "translateY(0px)"] }, { duration: 0.42, delay: m.stagger(0.08) })
+            .finished.then(() => { order.forEach((elNode) => { elNode.style.transform = ""; }); }).catch(() => {});
+        }
+        const rows = document.querySelectorAll("#tab-ranks [data-lb-row]");
+        if (rows.length) {
+          m.animate(rows, { opacity: [0, 1], transform: ["translateY(10px)", "translateY(0px)"] }, { duration: 0.3, delay: m.stagger(0.04) })
+            .finished.then(() => { rows.forEach((rNode) => { rNode.style.transform = ""; }); }).catch(() => {});
+        }
+        barNodes.forEach((b) => {
+          m.animate(b, { width: ["0%", `${b.dataset.barPct}%`] }, { duration: 0.55 });
+        });
+      } else {
+        barNodes.forEach((b) => {
+          b.style.transition = "width 450ms cubic-bezier(0.2, 0, 0, 1)";
+          requestAnimationFrame(() => { b.style.width = `${b.dataset.barPct}%`; });
+        });
+      }
+    });
   }
 
   async function init() {
