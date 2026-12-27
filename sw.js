@@ -1,17 +1,12 @@
-/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v4.0 (GitHub Pages) */
-const CACHE_NAME = "osssc-cbt-v20";
+/* App-Shell Service Worker — OSSSC MPHW(F) Practice Portal */
+const CACHE_NAME = "osssc-portal-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
   "./m3-tokens.css",
-  "./app.js",
-  "./speed-gym.js",
+  "./styles.css",
   "./config.js",
-  "./motion-utils.js",
-  "./syllabus-data.js",
-  "./data/vocab-manifest.json",
-  "./data/vocab/batch-01.json",
+  "./app.js",
   "./manifest.json"
 ];
 
@@ -32,10 +27,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-
   const url = new URL(req.url);
 
-  // Strictly network-only for Google Apps Script endpoints (never cached)
+  // Never cache Google Apps Script API responses
   if (
     url.hostname === "script.google.com" ||
     url.hostname === "script.googleusercontent.com" ||
@@ -46,8 +40,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-First with cache fallback for ALL same-origin HTML/CSS/JS/JSON assets
-  // so GitHub Pages updates appear immediately when online.
+  // Network-first with cache fallback for same-origin app shell assets
   event.respondWith(
     fetch(req)
       .then((res) => {

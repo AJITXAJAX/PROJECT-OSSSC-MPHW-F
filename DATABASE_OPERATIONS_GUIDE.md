@@ -1,63 +1,55 @@
-# OSSSC MPHW(F) CBT Portal v4.0 — Database Operations Guide
+# OSSSC MPHW(F) Practice Portal — Database Operations Guide
 
-In **v4.0**, the web-based Teacher Portal (`admin.html` / `admin.js`) has been **completely removed** for security and simplicity. All administration now happens directly inside your Google Sheet (`OSSSC-MPHWF-STUDENT-RESULTS`) via the **`OSSSC Database Admin`** menu.
+This portal is strictly focused on **3 core student capabilities**:
+1. **Student Performance Analytics** (`+1` Right / `−0.25` Wrong / `0` Unattempted)
+2. **Untimed Error Lab** (zero countdown clock, zero auto-submit; fixes do **not** alter timed exam scores)
+3. **Timed CBT Tests** (`60 seconds / question` default, reading dynamically from the 9 `QB_*` Google Sheet tabs)
 
 ---
 
-## 1. V4 Normalized Database Layout (4 Core Tabs + 9 `QB_*` Subject Tabs)
+## 1. Normalized Google Sheets Schema (4 Core Tabs + 9 `QB_*` Tabs)
 
-### A. Four Core Tabs
+### Core Tabs
 | Tab Name | Columns | Purpose |
 | --- | --- | --- |
-| `STUDENTS` | `A:F` Roster (`Roll No`, `Student Name`, `Batch`, `Status`, `Linked Emails`, `Added On`) + `H:I` Config (`Key`, `Value`) | Student authentication roster & compact portal config (`INSTITUTE_NAME`, `EXAM_DATE`, `ANNOUNCEMENT`, `REQUIRE_ROSTER_AUTH`, `DEFAULT_TIME_PER_Q_SEC`, `MARKS_CORRECT`, `MARKS_WRONG`, `ERROR_RECOVERY_SCORE`, `SPEED_SCORE_PER_10_CORRECT`) |
-| `MASTER-TRACKER` | `A:Q` | Pre-aggregated per-student KPIs, unified `Total Score`, `Bank Coverage %`, and `Subject Accuracy JSON` |
-| `STUDENT-SCOREBOARD` | `A:K` Rankings + `M:Y` CBT History Log | Unified Leaderboard (with `Masked ID`) and chronological submitted CBT attempts |
-| `SYLLABUS-TRACKER` | `A:O` | Complete syllabus mastery & gap radar (`Section`, `Subject`, `Unit`, `Content`, difficulty counts, accuracy, weakness priority) |
+| `STUDENTS` | `A:E` Roster (`Roll No`, `Student Name`, `Linked Emails`, `Status`, `Added On`) + `G:H` Config (`Key`, `Value`) | Canonical student roster (merges multiple emails per student) & portal config (`PORTAL_TITLE`, `DEFAULT_TIME_PER_Q_SEC = 60`, `MARKS_RIGHT = 1`, `MARKS_WRONG = -0.25`, `ERROR_REATTEMPT_TIMED = FALSE`, `REQUIRE_ROSTER_AUTH = TRUE`) |
+| `SYLLABUS-TRACKER` | `A:E` Canonical Hierarchy + `F:M` Stats | Single source of truth for the official syllabus plus auto-calculated bank counts, accuracy, net score %, and weakness priority |
+| `ATTEMPT-LOG` | `A:V` | Append-only timed CBT & migrated Google Form submission log |
+| `PERFORMANCE-SUMMARY` | `A:R` | Pre-aggregated per-student KPIs, Subject Breakdown JSON, and Unit Breakdown JSON for fast `<1s` loading |
 
-### B. Nine Dedicated Subject Question Bank Tabs (`QB_*`)
-| Tab Name | Official Section | Subject Name |
-| --- | --- | --- |
-| `QB_COMMUNITY_HEALTH` | `ANM Syllabus Theory` | `Community Health Nursing` |
-| `QB_HEALTH_PROMOTION` | `ANM Syllabus Theory` | `Health Promotion` |
-| `QB_PRIMARY_HEALTH_CARE` | `ANM Syllabus Theory` | `Primary Health Care Nursing` |
-| `QB_CHILD_HEALTH` | `ANM Syllabus Theory` | `Child Health Nursing` |
-| `QB_MIDWIFERY` | `ANM Syllabus Theory` | `Midwifery` |
-| `QB_HEALTH_CENTRE_MGMT` | `ANM Syllabus Theory` | `Health Centre Management` |
-| `QB_PRACTICAL_SKILLS` | `Practical Skills` | `Practical Skills` |
-| `QB_ARITHMETIC` | `Arithmetic (HSC Standard)` | `Arithmetic (HSC Standard)` |
-| `QB_ENGLISH` | `English (HSC Standard)` | `English (HSC Standard)` |
+### 9 Subject Question Bank Tabs (`QB_*`)
+`QB_COMMUNITY_HEALTH`, `QB_HEALTH_PROMOTION`, `QB_PRIMARY_HEALTH_CARE`, `QB_CHILD_HEALTH`, `QB_MIDWIFERY`, `QB_HEALTH_CENTRE_MGMT`, `QB_PRACTICAL_SKILLS`, `QB_ARITHMETIC`, `QB_ENGLISH`.
 
-- **Fixed Question Metadata (`A:N`):** `Q_ID`, `Section`, `Subject`, `Unit`, `Content`, `Difficulty`, `Question`, `Option A`, `Option B`, `Option C`, `Option D`, `Correct Option`, `Solution`, `Source / Tag`.
-- **Dynamic Student Response Columns (`O+`):** One column per `ACTIVE` student (`RESP::MPHW-XXXXX (Student Name)`).
-  - Blank = **Unattempted**
-  - Attempted = `<STATUS> | <SELECTED_OPT> | <TIME_SEC>s | <YYYY-MM-DD>` (e.g., `CORRECT | B | 34s | 2026-12-27`, `INCORRECT | A | 52s | 2026-12-27`, `FIXED | B | 52s | 2026-12-27`, `SKIPPED | - | 14s | 2026-12-27`).
-  - Auto-colored via conditional formatting (Mint = `CORRECT`, Sky = `FIXED`, Rose = `INCORRECT`, Gray = `SKIPPED`).
+- **Fixed Columns (`A:O`):** `Q_ID`, `Section`, `Subject`, `Unit`, `Content`, `Difficulty`, `Question`, `Option A`, `Option B`, `Option C`, `Option D`, `Correct Option`, `Solution`, `Source / Tag`, `Added Date`
+- **Dynamic Student State (`P+`):** `RESP::<RollNo> (<Student Name>)`
+  - Blank = Unattempted (prioritized first in timed CBT tests)
+  - `<STATUS> | <SELECTED_OPT> | <TIME_SEC or UNTIMED> | <YYYY-MM-DD>` (`CORRECT`, `INCORRECT`, `FIXED`, `SKIPPED`)
 
 ---
 
-## 2. Custom Menu: `OSSSC Database Admin`
+## 2. How Adding New Questions Unlocks Timed `60s/Q` Tests
 
-1. **Initialize / Verify V4 Database Schema** — Creates/validates all 4 core tabs and 9 `QB_*` subject tabs with frozen headers, data validation dropdowns, widths, and conditional formatting.
-2. **Migrate Legacy QA-BANK → Subject QB_* Sheets** — Safe, non-destructive migration that deduplicates questions into unique `Q_ID` rows, routes them to their matching `QB_*` tab, splits options & keys cleanly, and merges every student's historical responses inline. Optionally renames `QA-BANK` to `_ARCHIVE_QA-BANK` (never deletes).
-3. **Sync Student Columns & Auto-Generate Roll Nos** — Fills blank `Roll No` cells in `STUDENTS` with unpredictable `MPHW-XXXXX` codes (excluding `0, O, 1, I, L`) and ensures every `ACTIVE` student has a response column on all 9 `QB_*` tabs.
-4. **Import Questions JSON (Sidebar)** — Paste `OSSSC_MPHWF_QUIZ_V1` JSON or a flat question array to validate, skip duplicates, and auto-route new questions into their matching `QB_*` tab.
-5. **Q/A Enrichment Studio (Sidebar)** — Scans all 9 `QB_*` sheets for missing `Solution` or `Content` mapping, exports pending batches with a Gemini prompt, and writes enriched updates directly back by `sheetName` + `Q_ID`.
-6. **Rebuild Master Tracker, Scoreboard & Syllabus Tracker** — Recalculates all 3 summary tabs in fast batch operations.
-7. **Reset Student Error Fixes / Clear Test Responses** — Prompted maintenance dialog to reset `FIXED` cells back to `INCORRECT` (or clear a student's test responses).
+Whenever you add new rows to any `QB_*` tab (manually or via **OSSSC Portal Admin → 3. Import Questions JSON (Sidebar)**):
+1. Each valid question with a `Correct Option` (`A`/`B`/`C`/`D`) is immediately part of the live database pool.
+2. Students selecting **Unattempted First** or **Unattempted Only** in the **Tests** tab automatically receive those newly added questions first.
+3. Default duration is strictly calculated as `questions.length × DEFAULT_TIME_PER_Q_SEC` (`60s/Q`).
 
 ---
 
-## 3. Security Guarantees (v4.0)
-- **No Web Admin Surface:** All web-exposed teacher admin actions (`adminOverview`, `publishTest`, `deleteTest`, `manageStudents`, etc.) are permanently removed from `StudentResults_Code.gs` and return an error if invoked.
-- **Masked Leaderboard:** `getLeaderboard` NEVER returns raw classmate Roll Numbers — only `maskedId` (e.g., `MPHW-•••W2`) and `isCurrentUser: true/false`. Leaderboard search filters strictly by `studentName`.
+## 3. Google Sheet Admin Menu (`OSSSC Portal Admin`)
+
+1. **Initialize / Verify Database Schema & M3 Styling** — Creates/styles all tabs with M3 header fills (`#DCE8FF` / `#132A6B`), borders, frozen rows, hidden gridlines on summary tabs, and semantic conditional formatting.
+2. **Sync Student Columns & Auto-Generate Roll Nos** — Assigns `MPHW-XXXXX` Roll Nos and adds `RESP::*` columns across all 9 `QB_*` tabs for `ACTIVE` students.
+3. **Import Questions JSON (Sidebar)** — Validates, deduplicates, and auto-routes new questions into the 9 `QB_*` tabs.
+4. **One-Time Import from Historical Form Responses** — Non-destructively seeds `STUDENTS`, `ATTEMPT-LOG`, and historical `QB_*` cells from existing form tabs if present.
+5. **Rebuild Performance Summary & Syllabus Stats** — Recomputes `PERFORMANCE-SUMMARY` and `SYLLABUS-TRACKER` `F:M`.
 
 ---
 
-## 4. One-Time V4 Deployment Checklist
-1. Open `OSSSC-MPHWF-STUDENT-RESULTS` → **Extensions → Apps Script**.
-2. Replace `StudentResults_Code.gs`, `LegacyMigration.gs`, and `QAEnrichment.gs` with the v4.0 files from `osssc-cbt-portal/apps-script/`.
-3. Save and click **Deploy → Manage deployments → Edit → Version: New version → Deploy** (keeps your existing `/exec` URL in `config.js`).
-4. Reload the Google Sheet and run:
-   - **OSSSC Database Admin → 1. Initialize / Verify V4 Database Schema**
-   - **OSSSC Database Admin → 2. Migrate Legacy QA-BANK → Subject QB_* Sheets** (one-time)
-5. Commit and push the frontend changes (`index.html`, `app.js`, `styles.css`, `sw.js`, `DATABASE_OPERATIONS_GUIDE.md`, and deletion of `admin.html` / `admin.js`) to GitHub Pages.
+## 4. Deployment Checklist
+
+1. Open your Google Sheet → **Extensions → Apps Script**.
+2. Replace backend files with `apps-script/Code.gs` and `apps-script/QAEnrichment.gs`.
+3. Click **Deploy → Manage deployments → Edit → New version → Deploy**.
+4. Reload the Google Sheet and run **OSSSC Portal Admin → 1. Initialize / Verify Database Schema & M3 Styling**.
+5. Push the updated frontend files (`index.html`, `app.js`, `styles.css`, `m3-tokens.css`, `config.js`, `sw.js`, `DATABASE_OPERATIONS_GUIDE.md`) to GitHub Pages.

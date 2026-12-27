@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#4b74e6" />
+  <meta name="theme-color" content="#2f5bd3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>OSSSC MPHW(F) CBT Practice Portal</title>
+  <title>OSSSC MPHW(F) Practice Portal</title>
   <link rel="manifest" href="manifest.json" />
   <script>
     try {
@@ -14,631 +14,439 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=4.0" />
-  <link rel="stylesheet" href="styles.css?v=4.0" />
+  <link rel="stylesheet" href="m3-tokens.css?v=5.0" />
+  <link rel="stylesheet" href="styles.css?v=5.0" />
 </head>
 <body>
-  <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="ambient-orb orb-sky"></div>
-    <div class="ambient-orb orb-lavender"></div>
-    <div class="ambient-orb orb-mint"></div>
-    <div class="ambient-dot-grid"></div>
-    <!-- ECG Heartbeat Pulse -->
-    <svg class="ambient-motif motif-ecg" width="190" height="76" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 220 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 46 H58 L70 28 L84 62 L98 12 L114 68 L128 40 L142 46 H216" />
-    </svg>
-    <!-- Medical Cross -->
-    <svg class="ambient-motif motif-cross" width="84" height="84" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-      <path d="M24 8 H40 V24 H56 V40 H40 V56 H24 V40 H8 V24 H24 Z" />
-    </svg>
-    <!-- DNA Helix -->
-    <svg class="ambient-motif motif-dna" width="96" height="150" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-      <path d="M16 6 C16 28, 48 28, 48 52 C48 76, 16 76, 16 104" />
-      <path d="M48 6 C48 28, 16 28, 16 52 C16 76, 48 76, 48 104" />
-      <line x1="20" y1="18" x2="44" y2="18" />
-      <line x1="24" y1="36" x2="40" y2="36" />
-      <line x1="24" y1="68" x2="40" y2="68" />
-      <line x1="20" y1="88" x2="44" y2="88" />
-    </svg>
-    <!-- Stethoscope -->
-    <svg class="ambient-motif motif-steth" width="108" height="108" style="position:absolute; opacity:0.045; pointer-events:none;" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M14 10 V24 A12 12 0 0 0 38 24 V10" />
-      <path d="M26 36 V44 A10 10 0 0 0 46 44 V38" />
-      <circle cx="46" cy="34" r="5" />
-    </svg>
-  </div>
-
-  <!-- ==================== MAIN PORTAL SHELL (5 Destinations) ==================== -->
+  <!-- ==================== MAIN PORTAL SHELL (3 Core Destinations) ==================== -->
   <section id="homeScreen" class="screen active">
-    <header class="topbar">
+    <header class="top-app-bar">
       <div class="topbar-left">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2.5L4.5 5.8v5.5c0 5.1 3.2 9.4 7.5 10.7 4.3-1.3 7.5-5.6 7.5-10.7V5.8L12 2.5z" />
-            <path d="M7.5 12h2.2l1.4-2.8 2 5.2 1.3-2.4h2.1" />
+            <path d="M8 12l2.5 2.5L16 9" />
           </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-title" id="homePortalTitle">OSSSC MPHW(F) CBT</span>
-          <span class="brand-sub" id="homeInstituteName">ANM / MPHW(F) Exam Prep</span>
-        </div>
+        </span>
+        <span class="brand-title" id="portalTitle">OSSSC MPHW(F) Practice Portal</span>
       </div>
       <div class="topbar-right">
-        <button type="button" class="btn btn-surface btn-sm" id="studentProfileChip" title="Switch or verify student">Sign In</button>
-        <button type="button" class="theme-btn" id="homeThemeBtn" aria-label="Toggle theme"></button>
+        <button type="button" class="profile-chip" id="studentProfileChip" aria-label="Student sign in">Sign In</button>
+        <button type="button" class="btn-icon" id="themeToggleBtn" aria-label="Toggle light or dark theme"></button>
       </div>
     </header>
 
-    <div class="portal-shell">
-      <!-- M3 Navigation Rail (Desktop) / Bottom Bar (Mobile) -->
-      <nav class="v3-nav" aria-label="Primary navigation">
-        <button type="button" class="v3-nav-btn active" data-tab="tests">
-          <span class="v3-nav-pill" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+    <div class="app-shell">
+      <!-- Adaptive Navigation: Bottom Bar (<600px) / Navigation Rail (>=600px) -->
+      <nav class="m3-nav" aria-label="Primary navigation">
+        <button type="button" class="m3-nav-btn active" data-tab="tests">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M10 2h4"/></svg>
           </span>
-          <span class="v3-nav-label">Tests</span>
+          <span class="m3-nav-label">Tests</span>
         </button>
-        <button type="button" class="v3-nav-btn" data-tab="vault">
-          <span class="v3-nav-pill" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <button type="button" class="m3-nav-btn" data-tab="errors">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
           </span>
-          <span class="v3-nav-label">Q/A Vault</span>
+          <span class="m3-nav-label">Error Lab</span>
         </button>
-        <button type="button" class="v3-nav-btn" data-tab="analytics">
-          <span class="v3-nav-pill" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <button type="button" class="m3-nav-btn" data-tab="performance">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           </span>
-          <span class="v3-nav-label">Analytics</span>
-        </button>
-        <button type="button" class="v3-nav-btn" data-tab="gym">
-          <span class="v3-nav-pill" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </span>
-          <span class="v3-nav-label">Skill Gym</span>
-        </button>
-        <button type="button" class="v3-nav-btn" data-tab="leaderboard">
-          <span class="v3-nav-pill" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          </span>
-          <span class="v3-nav-label">Ranks</span>
+          <span class="m3-nav-label">Performance</span>
         </button>
       </nav>
 
-      <main class="page-container v3-main">
-        <!-- Pending Offline Sync Banner -->
-        <div id="homePendingSyncBanner" class="sync-banner" role="status">
-          <span id="homePendingSyncText">Pending results waiting to sync.</span>
-          <button type="button" class="btn btn-warning-tonal btn-sm" id="homeRetrySyncBtn">Retry Sync</button>
+      <main class="main-content">
+        <!-- Offline Pending Sync Banner -->
+        <div id="pendingSyncBanner" class="status-banner" role="status">
+          <span id="pendingSyncText">Offline results waiting to sync.</span>
+          <button type="button" class="btn btn-tonal" id="retrySyncBtn">Retry</button>
         </div>
 
-        <!-- TAB 1: TESTS (HOME HUB) -->
-        <div id="tab-tests" class="v3-tab-pane active">
-          <div class="home-hero v3-greeting">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-              <div>
-                <div style="font-size:12px; font-weight:700; color:var(--md-sys-color-primary);" id="liveDateTimeText">Today</div>
-                <h1 id="heroPortalHeading">Welcome back!</h1>
-              </div>
-              <div class="hero-chip-row">
-                <span class="info-chip" id="xpLevelBadge">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                  <span id="xpLevelBadgeText">Total Score: 0 pts</span>
-                </span>
-                <span class="info-chip" id="examCountdownChip" style="display:none;">Exam Countdown</span>
-              </div>
+        <!-- ==================== TAB 1: TIMED CBT TESTS (60s/Q) ==================== -->
+        <div id="tab-tests" class="tab-pane active">
+          <div class="kpi-grid">
+            <div class="kpi-tile primary">
+              <span class="kpi-label">Bank Questions</span>
+              <span class="kpi-value tabular" id="kpiBankTotal">0</span>
+              <span class="kpi-sub">Active database pool</span>
             </div>
-            <p id="dailyQuoteText" style="font-style:italic; font-size:13px;"></p>
-            <div id="pinnedNoticeBox" class="sync-banner show" style="display:none; margin:4px 0 0; background:var(--pastel-indigo-bg); border-color:var(--pastel-indigo-border); color:var(--md-sys-color-on-secondary-container);"></div>
+            <div class="kpi-tile">
+              <span class="kpi-label">Unattempted</span>
+              <span class="kpi-value tabular" id="kpiBankUnattempted">0</span>
+              <span class="kpi-sub">Prioritized first</span>
+            </div>
+            <div class="kpi-tile error">
+              <span class="kpi-label">Pending Errors</span>
+              <span class="kpi-value tabular" id="kpiBankErrors">0</span>
+              <span class="kpi-sub">Ready in Error Lab</span>
+            </div>
+            <div class="kpi-tile success">
+              <span class="kpi-label">Default Pace</span>
+              <span class="kpi-value tabular" id="kpiTimePerQ">60s</span>
+              <span class="kpi-sub">+1 Right / &minus;0.25 Wrong</span>
+            </div>
           </div>
 
-          <div class="v3-bento-4">
-            <button type="button" class="kpi-card sky v3-quick-card" data-jump-tab="tests">
-              <div class="kpi-label">Bank Questions</div>
-              <div class="kpi-value" id="quickActiveTests">0</div>
-            </button>
-            <button type="button" class="kpi-card rose v3-quick-card" data-jump-tab="vault">
-              <div class="kpi-label">Errors to Fix</div>
-              <div class="kpi-value" id="quickPendingErrors">0</div>
-            </button>
-            <button type="button" class="kpi-card mint v3-quick-card" data-jump-tab="gym">
-              <div class="kpi-label">Speed Math Today</div>
-              <div class="kpi-value" id="quickMathToday">0</div>
-            </button>
-            <button type="button" class="kpi-card lavender v3-quick-card" data-jump-tab="gym">
-              <div class="kpi-label">Words Mastered</div>
-              <div class="kpi-value" id="quickWordsMastered">0</div>
-            </button>
-          </div>
-
-          <!-- ==================== V4 MATERIAL 3 TEST STUDIO (4 DYNAMIC MODES) ==================== -->
-          <section id="testStudioCard" class="card-surface test-studio-card">
-            <div class="studio-header">
+          <section class="surface-card">
+            <div class="card-header">
               <div>
-                <h2 style="margin-bottom:2px;">Timed CBT Test Studio</h2>
-                <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant);">Every test is strictly timed at <strong>60s per question</strong> (+1 Correct / &minus;0.25 Wrong).</p>
+                <h1 class="headline-small">Timed CBT Test Launcher</h1>
+                <p class="body-medium">Strictly timed at <strong id="launcherPaceLabel">60 seconds per question</strong> with auto-submit at 00:00.</p>
               </div>
-              <span class="mode-badge mode-section_wise" id="studioPoolBadge">Loading bank...</span>
+              <span class="tonal-pill primary tabular" id="bankStatusPill">Loading bank...</span>
             </div>
 
-            <!-- 4 Mode Segmented Pills -->
-            <div class="studio-mode-bar" role="tablist" aria-label="CBT Test Mode">
-              <button type="button" class="studio-mode-btn active" data-studio-mode="content_wise">Content-Wise</button>
-              <button type="button" class="studio-mode-btn" data-studio-mode="subject_wise">Subject-Wise</button>
-              <button type="button" class="studio-mode-btn" data-studio-mode="section_wise">Section-Wise</button>
-              <button type="button" class="studio-mode-btn" data-studio-mode="full_mock">Mock Mode</button>
+            <!-- M3 Segmented Buttons: 5 Test Modes -->
+            <div class="segmented-group" role="tablist" aria-label="Test Mode">
+              <button type="button" class="seg-btn active" data-mode="content_wise">Content</button>
+              <button type="button" class="seg-btn" data-mode="unit_wise">Unit</button>
+              <button type="button" class="seg-btn" data-mode="subject_wise">Subject</button>
+              <button type="button" class="seg-btn" data-mode="section_wise">Section</button>
+              <button type="button" class="seg-btn" data-mode="full_mock">OSSSC Mock</button>
             </div>
 
-            <!-- Mode 1: Content-Wise -->
-            <div class="studio-mode-panel active" id="studioPanelContent">
-              <div class="studio-grid-3">
-                <div class="field"><label for="tsContentSubj">Subject</label><select id="tsContentSubj"><option value="">Loading...</option></select></div>
-                <div class="field"><label for="tsContentUnit">Unit</label><select id="tsContentUnit"><option value="">All Units</option></select></div>
-                <div class="field"><label for="tsContentTopic">Content (Sub-Content)</label><select id="tsContentTopic"><option value="">All Contents</option></select></div>
-              </div>
-            </div>
-
-            <!-- Mode 2: Subject-Wise -->
-            <div class="studio-mode-panel" id="studioPanelSubject">
-              <div class="studio-grid-2">
-                <div class="field"><label for="tsSubjectSelect">Subject (9 Official Subjects)</label><select id="tsSubjectSelect"><option value="">Loading...</option></select></div>
-                <div class="field"><label for="tsSubjectUnit">Unit (Optional)</label><select id="tsSubjectUnit"><option value="">All Units</option></select></div>
+            <!-- Mode Panels -->
+            <div id="panel-content_wise" class="mode-panel active">
+              <div class="grid-3">
+                <div class="field"><label for="selContentSubj">Subject</label><select id="selContentSubj"></select></div>
+                <div class="field"><label for="selContentUnit">Unit</label><select id="selContentUnit"></select></div>
+                <div class="field"><label for="selContentTopic">Content</label><select id="selContentTopic"></select></div>
               </div>
             </div>
 
-            <!-- Mode 3: Section-Wise (4 Official OSSSC Section Cards) -->
-            <div class="studio-mode-panel" id="studioPanelSection">
-              <div class="studio-section-grid" id="tsSectionCards"></div>
+            <div id="panel-unit_wise" class="mode-panel">
+              <div class="grid-2">
+                <div class="field"><label for="selUnitSubj">Subject</label><select id="selUnitSubj"></select></div>
+                <div class="field"><label for="selUnitOnly">Unit</label><select id="selUnitOnly"></select></div>
+              </div>
             </div>
 
-            <!-- Mode 4: Mock Mode (Official Proportional Blueprint) -->
-            <div class="studio-mode-panel" id="studioPanelMock">
-              <div class="mock-blueprint-box">
-                <div class="mock-bp-title">Official OSSSC MPHW(F) Blueprint Split</div>
-                <div class="mock-bp-pills" id="tsMockBlueprintPills">
-                  <span class="bp-pill sky">60% ANM Theory</span>
-                  <span class="bp-pill mint">25% Practical</span>
-                  <span class="bp-pill peach">10% Arithmetic</span>
-                  <span class="bp-pill lavender">5% English</span>
-                </div>
-                <div class="field" style="margin-top:10px; max-width:220px;">
-                  <label for="tsMockCustomCount">Custom Count (10–100 Qs)</label>
-                  <input type="number" id="tsMockCustomCount" min="10" max="100" value="100" />
+            <div id="panel-subject_wise" class="mode-panel">
+              <div class="field" style="max-width:420px;">
+                <label for="selSubjectOnly">Subject (9 Official Subjects)</label>
+                <select id="selSubjectOnly"></select>
+              </div>
+            </div>
+
+            <div id="panel-section_wise" class="mode-panel">
+              <div class="section-cards-grid" id="sectionCardsGrid"></div>
+            </div>
+
+            <div id="panel-full_mock" class="mode-panel">
+              <div class="tonal-card">
+                <div class="title-small" style="margin-bottom:8px;">OSSSC Official Mock Blueprint</div>
+                <div class="chip-row" id="blueprintSplitPills">
+                  <span class="tonal-pill primary">60% ANM Theory</span>
+                  <span class="tonal-pill success">25% Practical Skills</span>
+                  <span class="tonal-pill warning">10% Arithmetic HSC</span>
+                  <span class="tonal-pill">5% English HSC</span>
                 </div>
               </div>
             </div>
 
-            <!-- Question Count Pills (dynamic per mode) -->
-            <div class="studio-row">
-              <span class="studio-label">Questions</span>
-              <div class="studio-chips" id="tsCountChips"></div>
+            <div class="control-row">
+              <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">Question Count</span>
+              <div class="chip-row" id="countChips"></div>
             </div>
 
-            <!-- Pool Filter Chips -->
-            <div class="studio-row">
-              <span class="studio-label">Question Pool</span>
-              <div class="studio-chips" id="tsPoolChips">
-                <button type="button" class="filter-pill active" data-ts-pool="unattempted_first">Unattempted First</button>
-                <button type="button" class="filter-pill" data-ts-pool="unattempted_only">Unattempted Only</button>
-                <button type="button" class="filter-pill" data-ts-pool="incorrect_only">Incorrect / Weak Only</button>
-                <button type="button" class="filter-pill" data-ts-pool="all">All Bank Questions</button>
+            <div class="control-row">
+              <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">Question Pool</span>
+              <div class="chip-row" id="poolChips">
+                <button type="button" class="filter-chip active" data-pool="unattempted_first">Unattempted First</button>
+                <button type="button" class="filter-chip" data-pool="unattempted_only">Unattempted Only</button>
+                <button type="button" class="filter-chip" data-pool="all">All Questions</button>
               </div>
             </div>
 
-            <!-- Difficulty Chips -->
-            <div class="studio-row">
-              <span class="studio-label">Difficulty</span>
-              <div class="studio-chips" id="tsDiffChips">
-                <button type="button" class="filter-pill active" data-ts-diff="all">All</button>
-                <button type="button" class="filter-pill" data-ts-diff="easy">Easy</button>
-                <button type="button" class="filter-pill" data-ts-diff="medium">Medium</button>
-                <button type="button" class="filter-pill" data-ts-diff="hard">Hard</button>
+            <div class="control-row">
+              <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">Difficulty</span>
+              <div class="chip-row" id="diffChips">
+                <button type="button" class="filter-chip active" data-diff="all">All</button>
+                <button type="button" class="filter-chip" data-diff="easy">Easy</button>
+                <button type="button" class="filter-chip" data-diff="medium">Medium</button>
+                <button type="button" class="filter-chip" data-diff="hard">Hard</button>
               </div>
             </div>
 
-            <!-- Footer Preview + Launch Button -->
-            <div class="studio-launch-bar">
-              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <span class="info-chip" id="tsLivePreviewPill">25 Qs &bull; 25 min (60s/Q)</span>
-                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--md-sys-color-on-surface-variant); cursor:pointer;">
-                  <input type="checkbox" id="tsShuffleChk" checked style="width:auto;" /> Shuffle Questions
-                </label>
-              </div>
-              <button type="button" class="btn btn-primary" id="tsLaunchBtn">Launch Timed CBT Test</button>
+            <div class="launch-bar">
+              <span class="tonal-pill primary tabular" id="previewDurationPill">25 Qs &bull; 25:00</span>
+              <button type="button" class="btn btn-filled" id="launchTestBtn">Start Timed CBT</button>
             </div>
-            <div id="tsStatusMsg" class="status-msg" style="margin-top:10px;"></div>
+            <div id="launcherError" class="form-error" style="margin-top:12px;"></div>
           </section>
         </div>
 
-        <!-- TAB 2: Q/A VAULT & ERROR LAB -->
-        <div id="tab-vault" class="v3-tab-pane">
-          <div class="card-surface">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <!-- ==================== TAB 2: UNTIMED ERROR LAB ==================== -->
+        <div id="tab-errors" class="tab-pane">
+          <section class="surface-card">
+            <div class="card-header">
               <div>
-                <h2 style="margin-bottom:2px;">Q/A Vault &amp; Error Lab</h2>
-                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Every question you have attempted in one unified bank. Fix mistakes untimed with 2-chance guided practice.</p>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <h1 class="headline-small">Error Lab</h1>
+                  <span class="tonal-pill untimed">Untimed Practice</span>
+                </div>
+                <p class="body-medium">Reattempt missed questions calmly with zero countdown clock, instant feedback, and full solutions. Fixing an error never alters your original timed exam score.</p>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" id="launchErrorArenaBtn">Reattempt Incorrect (Untimed)</button>
+              <button type="button" class="btn btn-filled" id="openUntimedSessionBtn">Start Untimed Reattempt</button>
             </div>
 
-            <div class="vault-unatt-callout" id="vaultUnattCallout">
-              <span id="vaultUnattCalloutText">Unattempted questions are taken in timed CBT mode; incorrect questions are fixed untimed in Error Lab.</span>
-              <button type="button" class="btn btn-tonal btn-sm" id="vaultGoUnattBtn">Practice Unattempted &rarr;</button>
+            <div class="chip-row" style="margin-bottom:12px;" role="tablist" aria-label="Status Filter">
+              <button type="button" class="filter-chip active" data-err-status="INCORRECT">Pending Errors (<span id="cntErrPending">0</span>)</button>
+              <button type="button" class="filter-chip" data-err-status="ERROR_CORRECTED">Fixed (<span id="cntErrFixed">0</span>)</button>
+              <button type="button" class="filter-chip" data-err-status="CORRECT">Correct (<span id="cntErrCorrect">0</span>)</button>
+              <button type="button" class="filter-chip" data-err-status="ALL">All Attempted (<span id="cntErrAll">0</span>)</button>
             </div>
 
-            <div class="review-tabs" role="tablist">
-              <button type="button" class="review-tab active" data-vault-status="ALL">All <span class="review-count" id="vCntAll">0</span></button>
-              <button type="button" class="review-tab" data-vault-status="CORRECT">Correct <span class="review-count" id="vCntCorrect">0</span></button>
-              <button type="button" class="review-tab" data-vault-status="INCORRECT">Incorrect <span class="review-count" id="vCntIncorrect">0</span></button>
-              <button type="button" class="review-tab" data-vault-status="ERROR_CORRECTED">Error Corrected <span class="review-count" id="vCntFixed">0</span></button>
-            </div>
-
-            <div class="v3-filter-grid-3">
-              <select id="vaultSubjectFilter"><option value="">All Subjects</option></select>
-              <select id="vaultDiffFilter">
+            <div class="grid-3" style="margin-bottom:14px;">
+              <select id="errSubjectFilter" class="search-input" aria-label="Filter by subject"><option value="">All Subjects</option></select>
+              <select id="errDiffFilter" class="search-input" aria-label="Filter by difficulty">
                 <option value="all">All Difficulties</option>
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
                 <option value="hard">Hard</option>
               </select>
-              <input type="search" id="vaultSearchInput" placeholder="Search question or topic..." />
+              <input type="search" id="errSearchInput" class="search-input" placeholder="Search question or topic..." aria-label="Search errors" />
             </div>
 
-            <div id="vaultList"></div>
-            <div id="vaultPaginationBar" class="vault-pagination-bar" style="display:none;"></div>
-          </div>
+            <div id="errorLabList"></div>
+          </section>
         </div>
 
-        <!-- TAB 3: ANALYTICS & SYLLABUS -->
-        <div id="tab-analytics" class="v3-tab-pane">
-          <div class="kpi-grid" style="margin-bottom:14px;">
-            <div class="kpi-card sky"><div class="kpi-label">Total Score</div><div class="kpi-value" id="anTotalXp">0</div></div>
-            <div class="kpi-card mist"><div class="kpi-label">Total Attempted</div><div class="kpi-value" id="anAttempted">0</div></div>
-            <div class="kpi-card mint"><div class="kpi-label">Correct</div><div class="kpi-value" id="anCorrect">0</div></div>
-            <div class="kpi-card rose"><div class="kpi-label">Incorrect</div><div class="kpi-value" id="anIncorrect">0</div></div>
-            <div class="kpi-card lavender"><div class="kpi-label">Error Corrected</div><div class="kpi-value" id="anFixed">0</div></div>
-            <div class="kpi-card peach"><div class="kpi-label">Accuracy %</div><div class="kpi-value" id="anAccuracy">0%</div></div>
+        <!-- ==================== TAB 3: PERSONAL PERFORMANCE ==================== -->
+        <div id="tab-performance" class="tab-pane">
+          <div class="kpi-grid">
+            <div class="kpi-tile primary">
+              <span class="kpi-label">Net Marks</span>
+              <span class="kpi-value tabular" id="perfNetMarks">0</span>
+              <span class="kpi-sub tabular" id="perfMaxMarksSub">out of 0 max</span>
+            </div>
+            <div class="kpi-tile success">
+              <span class="kpi-label">Net Score %</span>
+              <span class="kpi-value tabular" id="perfNetScorePct">0%</span>
+              <span class="kpi-sub tabular" id="perfAccuracySub">Accuracy: 0%</span>
+            </div>
+            <div class="kpi-tile error">
+              <span class="kpi-label">Negative Marks Lost</span>
+              <span class="kpi-value tabular" id="perfNegLost">0</span>
+              <span class="kpi-sub tabular" id="perfIncorrectSub">0 incorrect</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-label">Bank Coverage</span>
+              <span class="kpi-value tabular" id="perfCoverage">0%</span>
+              <span class="kpi-sub tabular" id="perfErrorsFixedSub">0 errors fixed</span>
+            </div>
           </div>
 
-          <div class="card-surface">
-            <h2>Subject-Wise Strength &amp; Weakness</h2>
-            <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Mint = Strong (&ge;75%) &bull; Peach = Moderate (50–74%) &bull; Rose = Needs Focus (&lt;50%)</p>
-            <div id="subjectBarsWrap"></div>
-          </div>
+          <section class="surface-card">
+            <h2 class="title-large" style="margin-bottom:4px;">Subject-Wise Ranking (Weakest &rarr; Strongest)</h2>
+            <p class="body-medium" style="margin-bottom:12px;">Prioritize subjects in Rose (&lt;60%) and Amber (60–74%).</p>
+            <div id="perfSubjectBars"></div>
+          </section>
 
-          <div class="card-surface">
-            <h2>INC ANM Syllabus &amp; Sub-Content Mastery</h2>
-            <div class="section-table-wrap" style="margin-bottom:0;">
-              <table class="data-table">
+          <section class="surface-card">
+            <h2 class="title-large" style="margin-bottom:12px;">Unit-Wise Weakness Ranking</h2>
+            <div id="perfUnitBars"></div>
+          </section>
+
+          <section class="surface-card">
+            <h2 class="title-large" style="margin-bottom:12px;">Syllabus Sub-Content Mastery</h2>
+            <div class="table-wrap">
+              <table class="m3-table">
                 <thead>
-                  <tr><th>Subject</th><th>Unit</th><th>Sub-Content</th><th>Attempted</th><th>Accuracy</th></tr>
+                  <tr><th>Subject</th><th>Unit</th><th>Sub-Content</th><th>Qs</th><th>Accuracy</th><th>Priority</th></tr>
                 </thead>
-                <tbody id="studentSyllabusTbody"></tbody>
+                <tbody id="perfSyllabusTbody"></tbody>
               </table>
             </div>
-          </div>
-        </div>
+          </section>
 
-        <!-- TAB 4: SKILL GYM -->
-        <div id="tab-gym" class="v3-tab-pane">
-          <div id="speedGymMount"></div>
-        </div>
-
-        <!-- TAB 5: SINGLE UNIFIED LEADERBOARD -->
-        <div id="tab-leaderboard" class="v3-tab-pane">
-          <div class="card-surface">
-            <div class="lb-header-bar">
-              <div>
-                <h2 style="margin-bottom:2px;">Class Leaderboard</h2>
-                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Ranked by Total Score (+1 Correct, &minus;0.25 Wrong)</p>
-              </div>
-              <input type="search" id="lbSearchInput" placeholder="Search student name..." style="width:100%; max-width:260px; padding:10px 12px; border-radius:12px; border:1px solid var(--md-sys-color-outline-variant); background:var(--md-sys-color-surface-container-low);" />
-            </div>
-            <div id="lbStandingBanner" class="lb-standing-banner" role="status"></div>
-            <div id="lbPodium" class="lb-podium-v36"></div>
-            <div class="section-table-wrap" style="margin-bottom:0; overflow-x:auto;">
-              <table class="data-table">
+          <section class="surface-card">
+            <h2 class="title-large" style="margin-bottom:12px;">Chronological Test History</h2>
+            <div class="table-wrap">
+              <table class="m3-table">
                 <thead>
-                  <tr><th>Rank</th><th>Student</th><th>Total Score</th><th>Attempted</th><th>Correct / Wrong</th><th>Accuracy</th><th>Errors Fixed</th></tr>
+                  <tr><th>Date</th><th>Test</th><th>Source</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th></tr>
                 </thead>
-                <tbody id="lbTableBody"></tbody>
+                <tbody id="perfHistoryTbody"></tbody>
               </table>
             </div>
-          </div>
+          </section>
         </div>
       </main>
     </div>
   </section>
 
-  <!-- ==================== SCREEN 2: PRE-EXAM INSTRUCTIONS ==================== -->
-  <section id="preExamScreen" class="screen">
-    <header class="topbar">
+  <!-- ==================== SCREEN 2: LIVE TIMED CBT RUNNER ==================== -->
+  <section id="examScreen" class="screen">
+    <header class="top-app-bar">
       <div class="topbar-left">
-        <button type="button" class="btn btn-surface btn-sm" id="preBackBtn">&larr; Hub</button>
-        <span class="topbar-title">Instructions</span>
+        <span class="brand-title" id="examTitleText">Timed CBT</span>
       </div>
       <div class="topbar-right">
-        <button type="button" class="theme-btn" id="preThemeBtn" aria-label="Toggle theme"></button>
+        <span class="timer-pill tabular" id="examTimerPill">00:00</span>
+        <button type="button" class="btn btn-outlined" id="paletteToggleBtn" style="min-height:40px; padding:0 12px;">
+          <span class="tabular" id="paletteProgressText">0/0</span>
+        </button>
+        <button type="button" class="btn btn-filled" id="topSubmitBtn" style="min-height:40px; padding:0 16px;">Submit</button>
       </div>
     </header>
-    <main class="page-container">
-      <div class="preexam-card">
-        <div class="auth-progress-track" aria-hidden="true"><div class="auth-progress-bar"></div></div>
-        <span id="preModeBadge" class="mode-badge mode-topic_wise">Topic-Wise</span>
-        <h2 id="preTestTitle" class="preexam-title">Loading test...</h2>
-        <div class="preexam-stats">
-          <div class="pre-stat"><div class="pre-stat-k">Questions</div><div class="pre-stat-v" id="preTotalQ">—</div></div>
-          <div class="pre-stat"><div class="pre-stat-k">Duration</div><div class="pre-stat-v" id="preDuration">—</div></div>
-          <div class="pre-stat"><div class="pre-stat-k">Pace</div><div class="pre-stat-v">60s / Q</div></div>
-          <div class="pre-stat"><div class="pre-stat-k">Marking</div><div class="pre-stat-v" id="preMarking">+1 / &minus;0.25</div></div>
-        </div>
-        <div class="section-table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Section</th><th style="text-align:right;">Questions</th></tr></thead>
-            <tbody id="preSectionTbody"></tbody>
-          </table>
-        </div>
-        <ul class="instructions-list">
-          <li><strong>+1.0 mark</strong> for correct, <strong>&minus;0.25 mark</strong> for wrong, <strong>0</strong> for skipped.</li>
-          <li>Default time bound is <strong>60 seconds per question</strong>. Exam auto-submits at <strong>00:00</strong>.</li>
-          <li>Every attempt syncs automatically to your Q/A Vault so you can review and fix mistakes later.</li>
-        </ul>
-        <div class="form-grid">
-          <div class="field"><label for="studentNameInput">Student Full Name *</label><input type="text" id="studentNameInput" placeholder="Enter your full name" autocomplete="name" /></div>
-          <div class="field"><label for="studentIdInput">Roll No / Student ID *</label><input type="text" id="studentIdInput" placeholder="Enter your Roll No (e.g., MPHW-XXXXX)" autocomplete="off" /></div>
-        </div>
-        <div id="preFormError" class="form-error"></div>
-        <div id="resumeBox" class="resume-box">
-          <p id="resumeSummaryText"></p>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="resumeAttemptBtn">Resume Previous Attempt</button>
-            <button type="button" class="btn btn-outline" id="startFreshBtn">Start Fresh</button>
-          </div>
-        </div>
-        <div class="btn-row" id="normalStartRow">
-          <button type="button" class="btn btn-primary" id="startExamBtn">Start Exam Now</button>
-          <button type="button" class="btn btn-surface" id="preCancelBtn">Cancel</button>
-        </div>
-      </div>
-    </main>
-  </section>
 
-  <!-- ==================== SCREEN 3: LIVE CBT RUNNER ==================== -->
-  <section id="examScreen" class="screen screen-fixed">
-    <header class="topbar">
-      <div class="topbar-left"><span class="topbar-title" id="examTitleCrumb">OSSSC CBT</span></div>
-      <div class="topbar-right">
-        <span class="timer-pill" id="examTimerPill">--:--</span>
-        <button type="button" class="palette-toggle-btn" id="paletteToggleBtn"><span id="paletteProgressText">0/0</span></button>
-        <button type="button" class="theme-btn" id="examThemeBtn" aria-label="Toggle theme"></button>
-        <button type="button" class="btn btn-primary btn-sm" id="topSubmitBtn">Submit</button>
-      </div>
-    </header>
-    <nav id="sectionBar" class="section-bar"></nav>
-    <div class="cbt-layout" id="cbtLayout">
+    <div class="cbt-layout">
       <div class="cbt-main">
-        <main class="question-area">
-          <div class="q-header">
-            <div class="q-header-left">
-              <span class="q-num-badge" id="qNumBadge">Q.1</span>
-              <span class="q-sub-tag" id="qSubTag">Section</span>
+        <div class="question-area">
+          <div class="q-meta-row">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="tonal-pill primary tabular" id="qNumBadge">Q.1</span>
+              <span class="tonal-pill" id="qSubjectTag">Subject</span>
             </div>
-            <span class="marks-tag" id="qMarksTag">+1 / &minus;0.25</span>
+            <span class="label-medium tabular" style="color:var(--md-sys-color-on-surface-variant);">+1 / &minus;0.25</span>
           </div>
-          <div class="q-text" id="qText">Loading...</div>
+          <div class="q-text" id="qText">Loading question...</div>
           <div class="options-list" id="optionsList" role="radiogroup"></div>
-        </main>
-        <footer class="bottom-bar">
-          <button type="button" class="btn btn-surface" id="prevBtn">&larr; Prev</button>
-          <button type="button" class="btn btn-tonal btn-mark" id="markBtn">Mark</button>
-          <button type="button" class="btn btn-outline" id="clearBtn">Clear</button>
-          <button type="button" class="btn btn-primary" id="saveNextBtn">Save &amp; Next</button>
+        </div>
+
+        <footer class="cbt-bottom-bar">
+          <div class="btn-row">
+            <button type="button" class="btn btn-outlined" id="prevBtn">&larr; Prev</button>
+            <button type="button" class="btn btn-tonal" id="markBtn">Mark</button>
+            <button type="button" class="btn btn-text" id="clearBtn">Clear</button>
+          </div>
+          <button type="button" class="btn btn-filled" id="saveNextBtn">Save &amp; Next</button>
         </footer>
       </div>
+
       <div class="palette-backdrop" id="paletteBackdrop"></div>
-      <aside class="palette-panel" id="palettePanel">
-        <div class="palette-header">
-          <h3>Question Palette</h3>
-          <button type="button" class="btn btn-surface btn-sm" id="paletteCloseBtn">Close</button>
+      <aside class="palette-panel" id="palettePanel" aria-label="Question Palette">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="title-medium">Question Palette</h2>
+          <button type="button" class="btn btn-text" id="paletteCloseBtn">Close</button>
         </div>
         <div class="palette-legend">
-          <div class="leg-row"><span class="leg-swatch sw-ans"></span>Answered</div>
-          <div class="leg-row"><span class="leg-swatch sw-mark"></span>Marked</div>
-          <div class="leg-row"><span class="leg-swatch sw-mark-ans"></span>Ans &amp; Marked</div>
-          <div class="leg-row"><span class="leg-swatch sw-not-ans"></span>Not Answered</div>
-          <div class="leg-row"><span class="leg-swatch sw-not-vis"></span>Not Visited</div>
+          <span>Green: Answered</span>
+          <span>Purple: Marked</span>
+          <span>Rose: Not Answered</span>
         </div>
-        <div class="palette-body"><div class="palette-grid" id="paletteGrid"></div></div>
-        <div class="palette-footer"><button type="button" class="btn btn-primary" id="paletteSubmitBtn" style="width:100%;">Submit Test</button></div>
+        <div class="palette-grid" id="paletteGrid"></div>
+        <button type="button" class="btn btn-filled" id="paletteSubmitBtn" style="width:100%;">Submit Test</button>
       </aside>
     </div>
   </section>
 
-  <!-- ==================== SCREEN 4: M3 EXPRESSIVE RESULT DASHBOARD ==================== -->
+  <!-- ==================== SCREEN 3: SCORECARD & SOLUTION REVIEW ==================== -->
   <section id="resultScreen" class="screen">
-    <header class="topbar">
+    <header class="top-app-bar">
       <div class="topbar-left">
-        <button type="button" class="btn btn-surface btn-sm" id="resHomeBtn">&larr; Hub</button>
-        <span class="topbar-title">Scorecard &amp; Analysis</span>
+        <button type="button" class="btn btn-text" id="resBackBtn">&larr; Portal</button>
+        <span class="brand-title">Scorecard</span>
       </div>
       <div class="topbar-right">
-        <button type="button" class="theme-btn" id="resThemeBtn" aria-label="Toggle theme"></button>
+        <span class="tonal-pill" id="resSyncStatus">Syncing...</span>
       </div>
     </header>
-    <main class="page-container m3-result-page">
-      <!-- 1. M3 Expressive Hero Scorecard Card -->
-      <div class="m3-res-hero" id="resHeroCard">
-        <div class="m3-res-hero-accent" id="resHeroAccent"></div>
-        <div class="m3-res-hero-meta">
-          <span class="mode-badge mode-topic_wise" id="resModeBadge">Completed</span>
-          <span class="m3-res-tier-pill" id="resTierPill">Strong Attempt</span>
-          <span class="sync-pill" id="resSyncPill">Preparing sync...</span>
-          <button type="button" class="btn btn-warning-tonal btn-sm" id="resRetrySyncBtn" style="display:none;">Retry Sync</button>
-        </div>
-        <div class="m3-res-hero-main">
-          <div>
-            <h1 class="m3-res-title" id="resTestTitle">Test Summary</h1>
-            <p class="m3-res-sub" id="resStudentLine"></p>
-            <div class="m3-res-stamp" id="resTimestampLine"></div>
+    <main class="main-content" style="padding-bottom:40px;">
+      <section class="surface-card">
+        <h1 class="headline-small" id="resTitle">Test Complete</h1>
+        <p class="body-medium" id="resMeta" style="margin:4px 0 16px;"></p>
+        <div class="kpi-grid">
+          <div class="kpi-tile primary">
+            <span class="kpi-label">Net Marks</span>
+            <span class="kpi-value tabular" id="resNetMarks">0</span>
+            <span class="kpi-sub tabular" id="resMaxMarks">/ 0 max</span>
           </div>
-          <div class="m3-res-score-box">
-            <div class="m3-res-score-label">Net Score</div>
-            <div class="m3-res-score-value"><span id="resNetScoreHero">0</span><small id="resMaxScoreDenom">/ 0</small></div>
-            <div class="m3-res-score-pill" id="resXpPill">Score Earned: +0 pts</div>
+          <div class="kpi-tile success">
+            <span class="kpi-label">Correct (+1)</span>
+            <span class="kpi-value tabular" id="resCorrect">0</span>
+            <span class="kpi-sub tabular" id="resAccuracy">0% accuracy</span>
+          </div>
+          <div class="kpi-tile error">
+            <span class="kpi-label">Incorrect (&minus;0.25)</span>
+            <span class="kpi-value tabular" id="resIncorrect">0</span>
+            <span class="kpi-sub tabular" id="resNegPenalty">0 penalty</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Unattempted (0)</span>
+            <span class="kpi-value tabular" id="resUnattempted">0</span>
+            <span class="kpi-sub tabular" id="resTimeTaken">00:00 taken</span>
           </div>
         </div>
-        <div class="m3-res-action-row">
-          <button type="button" class="btn btn-primary" id="jumpToSolutionsBtn">Review Solutions</button>
-          <button type="button" class="btn btn-tonal" id="resFixErrorsBtn" style="display:none;">Fix Incorrect in Error Lab</button>
-          <button type="button" class="btn btn-outline" id="reattemptBtn">New Test (Same Mode)</button>
-          <button type="button" class="btn btn-surface" id="resBackHubBtn">Back to Hub</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-filled" id="resLaunchErrorLabBtn" style="display:none;">Reattempt Missed Questions (Untimed)</button>
+          <button type="button" class="btn btn-tonal" id="resNewTestBtn">New Timed Test</button>
         </div>
-      </div>
+      </section>
 
-      <!-- 2. M3 Bento Analytics Grid -->
-      <div class="m3-res-bento">
-        <div class="m3-donut-tile">
-          <span class="kpi-label">Accuracy Breakdown</span>
-          <div class="m3-donut-wrap">
-            <svg class="m3-donut-svg" viewBox="0 0 168 168" aria-label="Accuracy donut chart">
-              <circle cx="84" cy="84" r="68" fill="none" stroke="var(--pastel-mist-track)" stroke-width="14"></circle>
-              <circle id="donutCorrectArc" cx="84" cy="84" r="68" fill="none" stroke="var(--pastel-mint-bar)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 427" transform="rotate(-90 84 84)"></circle>
-              <circle id="donutWrongArc" cx="84" cy="84" r="68" fill="none" stroke="var(--pastel-rose-bar)" stroke-width="14" stroke-dasharray="0 427" transform="rotate(-90 84 84)"></circle>
-            </svg>
-            <div class="m3-donut-center">
-              <span class="m3-donut-pct" id="resAccuracyPct">0%</span>
-              <span class="m3-donut-label">Accuracy</span>
-            </div>
-          </div>
-          <div class="m3-donut-legend">
-            <span class="leg-pill mint" id="legCorrectPill">Correct (0)</span>
-            <span class="leg-pill rose" id="legWrongPill">Wrong (0)</span>
-            <span class="leg-pill mist" id="legSkipPill">Skipped (0)</span>
-          </div>
-        </div>
-
-        <div class="m3-res-kpi-grid">
-          <div class="kpi-card sky"><div class="kpi-label">Gross Marks</div><div class="kpi-value" id="kpiGross">+0</div><div class="kpi-sub" id="kpiGrossSub">+1 per correct</div></div>
-          <div class="kpi-card rose"><div class="kpi-label">Negative Penalty</div><div class="kpi-value" id="kpiNeg">&minus;0</div><div class="kpi-sub" id="kpiNegSub">&minus;0.25 per wrong</div></div>
-          <div class="kpi-card mint"><div class="kpi-label">Correct</div><div class="kpi-value" id="kpiCorrect">0</div><div class="kpi-sub" id="kpiCorrectSub">0% of Qs</div></div>
-          <div class="kpi-card rose"><div class="kpi-label">Incorrect</div><div class="kpi-value" id="kpiWrong">0</div><div class="kpi-sub" id="kpiWrongSub">0% of Qs</div></div>
-          <div class="kpi-card mist"><div class="kpi-label">Skipped</div><div class="kpi-value" id="kpiSkipped">0</div><div class="kpi-sub" id="kpiSkippedSub">0 marks left</div></div>
-          <div class="kpi-card lavender"><div class="kpi-label">Time &amp; Pace</div><div class="kpi-value" id="kpiTime">00:00</div><div class="kpi-sub" id="kpiPaceSub">Avg 0s / Q</div></div>
-        </div>
-      </div>
-
-      <!-- 3. Difficulty & Time Pacing Insights Row -->
-      <div class="m3-insights-grid">
-        <div class="card-surface m3-insight-card">
-          <h3>Difficulty Performance</h3>
-          <div id="resDiffBarsWrap" class="m3-diff-bars"></div>
-        </div>
-        <div class="card-surface m3-insight-card">
-          <h3>Time Efficiency</h3>
-          <div class="m3-pacing-pills">
-            <div class="pacing-pill mint"><span class="p-k">Avg Time (Correct)</span><strong class="p-v" id="paceAvgCorrect">0s</strong></div>
-            <div class="pacing-pill rose"><span class="p-k">Avg Time (Wrong)</span><strong class="p-v" id="paceAvgWrong">0s</strong></div>
-            <div class="pacing-pill sky"><span class="p-k">Time Saved</span><strong class="p-v" id="paceTimeSaved">00:00</strong></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. Section / Subject / Unit Breakdown Cards -->
-      <div class="card-surface">
-        <h2 style="margin-bottom:12px;">Section &amp; Unit Breakdown</h2>
-        <div id="resBreakdownCards" class="m3-breakdown-list"></div>
-      </div>
-
-      <!-- 5. Upgraded M3 Solution Review Studio -->
-      <div class="card-surface" id="solutionsAnchor">
-        <h2 style="margin-bottom:10px;">Solution Review Studio</h2>
-        <div class="m3-rev-sticky-bar">
-          <div class="review-tabs" style="margin-bottom:8px;">
-            <button type="button" class="review-tab active" data-review-filter="all">All <span class="review-count" id="revCntAll">0</span></button>
-            <button type="button" class="review-tab" data-review-filter="correct">Correct <span class="review-count" id="revCntCorrect">0</span></button>
-            <button type="button" class="review-tab" data-review-filter="incorrect">Incorrect <span class="review-count" id="revCntIncorrect">0</span></button>
-            <button type="button" class="review-tab" data-review-filter="skipped">Skipped <span class="review-count" id="revCntSkipped">0</span></button>
-          </div>
-          <div class="studio-chips" id="revDiffChips" style="margin-bottom:8px;">
-            <button type="button" class="filter-pill active" data-rev-diff="all">All Levels</button>
-            <button type="button" class="filter-pill" data-rev-diff="easy">Easy</button>
-            <button type="button" class="filter-pill" data-rev-diff="medium">Medium</button>
-            <button type="button" class="filter-pill" data-rev-diff="hard">Hard</button>
-          </div>
-          <div class="m3-jump-strip" id="resJumpStrip" aria-label="Jump to question"></div>
-        </div>
-        <div id="reviewList"></div>
-      </div>
+      <section class="surface-card">
+        <h2 class="title-large" style="margin-bottom:12px;">Solution Review</h2>
+        <div id="resReviewList"></div>
+      </section>
     </main>
   </section>
 
-  <!-- ==================== MODALS ==================== -->
-  <div id="submitModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <h3>Submit Test?</h3>
-      <p style="font-size:13.5px; color:var(--md-sys-color-on-surface-variant);">Confirm your counts before submitting.</p>
-      <div class="modal-stats">
-        <div class="m-stat" style="background:var(--pastel-mint-bg); color:var(--md-sys-color-on-success-container);"><strong id="modAnswered">0</strong>Answered</div>
-        <div class="m-stat" style="background:var(--pastel-lavender-bg); color:var(--md-sys-color-on-tertiary-container);"><strong id="modMarked">0</strong>Marked</div>
-        <div class="m-stat" style="background:var(--pastel-rose-bg); color:var(--md-sys-color-on-error-container);"><strong id="modUnanswered">0</strong>Unanswered</div>
+  <!-- ==================== M3 DIALOG: SIGN IN ==================== -->
+  <div id="signInDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
+    <div class="dialog-card">
+      <h2 id="signInTitle" class="title-large">Student Sign In</h2>
+      <p class="body-medium">Enter your Roll No (`MPHW-XXXXX`), Student Name, or Linked Email to sync your performance and Error Lab.</p>
+      <div class="field">
+        <label for="signInIdentifier">Roll No / Name / Linked Email</label>
+        <input type="text" id="signInIdentifier" placeholder="e.g. MPHW-8K4P9 or your email" autocomplete="username" />
       </div>
+      <div id="signInError" class="form-error" role="alert"></div>
       <div class="btn-row" style="justify-content:flex-end;">
-        <button type="button" class="btn btn-surface" id="cancelSubmitBtn">Keep Reviewing</button>
-        <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Submit Now</button>
+        <button type="button" class="btn btn-danger-tonal" id="signOutBtn" style="margin-right:auto; display:none;">Sign Out</button>
+        <button type="button" class="btn btn-text" id="signInCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-filled" id="signInSubmitBtn">Sign In</button>
       </div>
     </div>
   </div>
 
-  <!-- Student Identity Modal -->
-  <div id="profileModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="auth-progress-track" aria-hidden="true"><div class="auth-progress-bar"></div></div>
-      <h3>Student Profile</h3>
-      <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your canonical Roll No &amp; Name to sync Q/A Vault, Score, and Analytics.</p>
-      <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="Enter your full name" autocomplete="name" /></div>
-      <div class="field" style="margin-bottom:10px;"><label for="profRollInput">Roll No</label><input type="text" id="profRollInput" placeholder="Enter your Roll No (e.g., MPHW-XXXXX)" autocomplete="off" /></div>
-      <div id="profErr" class="form-error" role="alert" style="margin-bottom:12px;"></div>
-      <div class="btn-row" style="justify-content:flex-end;">
-        <button type="button" class="btn btn-outline btn-sm" id="profLogoutBtn" style="display:none; margin-right:auto;">Sign Out / Switch Student</button>
-        <button type="button" class="btn btn-surface" id="profCancelBtn">Cancel</button>
-        <button type="button" class="btn btn-primary" id="profSaveBtn">Save &amp; Sync</button>
+  <!-- ==================== M3 DIALOG: SUBMIT CONFIRM ==================== -->
+  <div id="submitDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="submitTitle">
+    <div class="dialog-card">
+      <h2 id="submitTitle" class="title-large">Submit Timed Test?</h2>
+      <p class="body-medium">Review your question counts before final submission.</p>
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:0;">
+        <div class="kpi-tile success"><span class="kpi-label">Answered</span><span class="kpi-value tabular" id="subAnswered">0</span></div>
+        <div class="kpi-tile"><span class="kpi-label">Marked</span><span class="kpi-value tabular" id="subMarked">0</span></div>
+        <div class="kpi-tile error"><span class="kpi-label">Skipped</span><span class="kpi-value tabular" id="subSkipped">0</span></div>
       </div>
-      <div id="profStatusCaption" class="auth-status-caption" aria-live="polite"></div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-text" id="submitCancelBtn">Keep Reviewing</button>
+        <button type="button" class="btn btn-filled" id="submitConfirmBtn">Submit Now</button>
+      </div>
     </div>
   </div>
 
-  <!-- 2-Chance Guided Error Correction Arena Modal (Optimistic Instant UI + Free Navigation) -->
-  <div id="arenaModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:640px; max-height:90vh; overflow-y:auto;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span class="mode-badge mode-section_wise" id="arenaProgressBadge">Error Lab 1/1</span>
-          <span class="arena-sync-chip" id="arenaSyncChip" style="display:none;">Saved ✓</span>
+  <!-- ==================== M3 DIALOG: UNTIMED ERROR LAB WORKSPACE ==================== -->
+  <div id="untimedDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="untimedTitle">
+    <div class="dialog-card" style="max-width:680px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="tonal-pill untimed">Untimed Practice</span>
+          <span class="tonal-pill primary tabular" id="untimedProgress">1 / 1</span>
         </div>
-        <button type="button" class="btn btn-surface btn-sm" id="arenaCloseBtn">Close</button>
+        <button type="button" class="btn btn-text" id="untimedCloseBtn">Close</button>
       </div>
-      <p id="arenaMetaLine" style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:6px;"></p>
-      <div id="arenaQuestion" style="font-size:15.5px; font-weight:600; margin-bottom:14px;"></div>
-      <div id="arenaOptions" class="options-list"></div>
-      <div id="arenaFeedback" class="status-msg" style="margin-top:12px;"></div>
-      <div id="arenaSolutionBox" class="solution-box" style="display:none;"></div>
-      <div class="arena-nav-bar">
-        <button type="button" class="btn btn-surface btn-sm" id="arenaPrevBtn">&larr; Prev</button>
-        <div class="arena-jump-group">
-          <input type="number" id="arenaJumpInput" class="arena-jump-input" min="1" value="1" aria-label="Jump to error number" />
-          <span id="arenaJumpTotal">/ 1</span>
-          <button type="button" class="btn btn-tonal btn-sm" id="arenaJumpGoBtn">Go</button>
-        </div>
-        <button type="button" class="btn btn-primary btn-sm" id="arenaNextBtn">Skip / Next &rarr;</button>
+      <div id="untimedMeta" class="label-medium" style="color:var(--md-sys-color-on-surface-variant);"></div>
+      <div id="untimedTitle" class="q-text" style="margin-bottom:4px;"></div>
+      <div id="untimedOptions" class="options-list"></div>
+      <div id="untimedFeedback" class="solution-box" style="display:none;"></div>
+      <div class="btn-row" style="justify-content:space-between; margin-top:8px;">
+        <button type="button" class="btn btn-outlined" id="untimedPrevBtn">&larr; Prev</button>
+        <button type="button" class="btn btn-filled" id="untimedNextBtn">Next &rarr;</button>
       </div>
     </div>
   </div>
+
+  <!-- M3 Snackbar -->
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="motion-utils.js"></script>
-  <script src="syllabus-data.js"></script>
-  <script src="speed-gym.js?v=4.0"></script>
-  <script src="app.js?v=4.0"></script>
+  <script src="app.js?v=5.0"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
