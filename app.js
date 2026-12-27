@@ -198,199 +198,260 @@
     }
   }
 
-  /* ---------- Bootstrap & Catalog ---------- */
-  async function loadBootstrapAndCatalog() {
-    const items = [];
-    // Static /tests/index.json fallback
-    try {
-      const r = await fetch("./tests/index.json?v=" + Date.now(), { cache: "no-store" });
-      if (r.ok) {
-        const list = await r.json();
-        if (Array.isArray(list)) {
-          list.forEach((t) => t && t.slug && items.push({
-            key: `static:${t.slug}`, source: "static", slug: t.slug, testId: t.slug,
-            testTitle: t.testTitle || t.slug, mode: normalizeMode(t.mode, t.totalQuestions || 25),
-            totalQuestions: Number(t.totalQuestions) || 25,
-            durationMinutes: Number(t.durationMinutes) || Math.ceil(Number(t.totalQuestions) || 25),
-            negativeMarking: typeof t.negativeMarking === "number" ? t.negativeMarking : DEFAULT_NEG
-          }));
-        }
-      }
-    } catch (_) {}
+  /* ---------- Bootstrap & V4 Test Studio ---------- */
+  let studioCatalog = { totals: { total: 0, unattempted: 0, incorrect: 0 }, blueprint: { "ANM Syllabus Theory": 60, "Practical Skills": 25, "Arithmetic (HSC Standard)": 10, "English (HSC Standard)": 5 }, sections: [] };
+  let studioMode = "content_wise";
+  let studioSection = "ANM Syllabus Theory";
+  let studioCount = 25;
+  let studioPool = "unattempted_first";
+  let studioDiff = "all";
+  let activeRevDiff = "all";
 
+  async function loadBootstrapAndCatalog() {
     if (WEB_APP_URL) {
       try {
         const res = await fetch(`${WEB_APP_URL}?action=bootstrap`, { redirect: "follow" });
         const data = await res.json();
         if (data && data.ok) {
           portalSettings = data.settings || {};
-          if (Array.isArray(data.tests)) {
-            data.tests.forEach((t) => items.push({
-              key: `sheet:${t.testId}`, source: "sheet", testId: t.testId,
-              testTitle: t.testTitle || t.testId, mode: normalizeMode(t.mode, t.totalQuestions || 25),
-              totalQuestions: Number(t.totalQuestions) || 25,
-              durationMinutes: Number(t.durationMinutes) || Math.ceil(Number(t.totalQuestions) || 25),
-              negativeMarking: typeof t.negativeMarking === "number" ? t.negativeMarking : DEFAULT_NEG,
-              cutoffMarks: t.cutoffMarks
-            }));
-          }
+          if (data.blueprint) studioCatalog.blueprint = data.blueprint;
         }
       } catch (_) {}
     }
-
-    catalog = items;
-    el("quickActiveTests").textContent = String(catalog.length);
     updateGreetingExtras();
-    renderTestsGrid();
+    await loadTestCatalogMeta();
   }
 
-  /* ---------- Unattempted Questions CBT Practice (v3.9) ---------- */
-  let unattSummary = { totalUnattempted: 0, bySubject: [] };
-  let unattLimit = 25;
-
-  async function loadUnattemptedSummary() {
-    const badge = el("unattTotalBadge");
-    const subjSel = el("unattSubjectSelect");
-    const callout = el("vaultUnattCalloutText");
-    if (!currentStudent.id || !WEB_APP_URL) {
-      unattSummary = { totalUnattempted: 0, bySubject: [] };
-      if (badge) badge.textContent = "Sign in to view pool";
-      if (subjSel) subjSel.innerHTML = `<option value="">All Subjects</option>`;
-      renderUnattUnits();
+  async function loadTestCatalogMeta() {
+    const badge = el("studioPoolBadge");
+    if (!WEB_APP_URL) {
+      if (badge) badge.textContent = "Backend URL missing";
       return;
     }
-    if (badge) badge.textContent = "Loading unattempted...";
+    if (badge) badge.textContent = "Syncing bank...";
     try {
-      const res = await fetch(`${WEB_APP_URL}?action=getUnattemptedSummary&rollNo=${encodeURIComponent(currentStudent.id)}`, { redirect: "follow" });
+      const u = `${WEB_APP_URL}?action=getTestCatalogMeta${currentStudent.id ? `&rollNo=${encodeURIComponent(currentStudent.id)}` : ""}`;
+      const res = await fetch(u, { redirect: "follow" });
       const data = await res.json();
       if (!data || !data.ok) throw new Error((data && data.error) || "Load failed");
-      unattSummary = {
-        totalUnattempted: Number(data.totalUnattempted) || 0,
-        bySubject: Array.isArray(data.bySubject) ? data.bySubject : []
+      studioCatalog = {
+        totals: data.totals || { total: 0, unattempted: 0, incorrect: 0 },
+        blueprint: data.blueprint || studioCatalog.blueprint,
+        sections: Array.isArray(data.sections) ? data.sections : []
       };
-      if (badge) badge.textContent = `${unattSummary.totalUnattempted.toLocaleString()} Unattempted Questions Available`;
-      if (callout) callout.textContent = `${unattSummary.totalUnattempted.toLocaleString()} unattempted question(s) ready in timed CBT mode. Incorrect questions are fixed untimed in Error Lab.`;
-      if (subjSel) {
-        const cur = subjSel.value;
-        subjSel.innerHTML = `<option value="">All Subjects (${unattSummary.totalUnattempted})</option>` +
-          unattSummary.bySubject.map((s) => `<option value="${esc(s.subject)}">${esc(s.subject)} (${s.count})</option>`).join("");
-        subjSel.value = cur;
-      }
-      renderUnattUnits();
+      if (el("quickActiveTests")) el("quickActiveTests").textContent = String(studioCatalog.totals.total || 0);
+      if (el("quickPendingErrors")) el("quickPendingErrors").textContent = String(studioCatalog.totals.incorrect || 0);
+      if (badge) badge.textContent = `${studioCatalog.totals.total} Bank Qs • ${studioCatalog.totals.unattempted} Unattempted`;
+      renderStudioSelectors();
+      renderStudioSectionCards();
+      renderStudioCountChips();
+      updateStudioPreview();
     } catch (_) {
-      if (badge) badge.textContent = "Could not load pool";
+      if (badge) badge.textContent = "Could not load bank";
     }
   }
 
-  function renderUnattUnits() {
-    const subjSel = el("unattSubjectSelect");
-    const unitSel = el("unattUnitSelect");
-    if (!unitSel) return;
-    const pickedSubj = subjSel ? subjSel.value : "";
-    const curUnit = unitSel.value;
-    if (!pickedSubj) {
-      unitSel.innerHTML = `<option value="">All Units</option>`;
-      return;
-    }
-    const found = unattSummary.bySubject.find((s) => s.subject === pickedSubj);
-    const units = found && Array.isArray(found.units) ? found.units : [];
-    unitSel.innerHTML = `<option value="">All Units (${found ? found.count : 0})</option>` +
-      units.map((u) => `<option value="${esc(u.unit)}">${esc(u.unit)} (${u.count})</option>`).join("");
-    unitSel.value = curUnit;
+  function getAllStudioSubjects() {
+    const list = [];
+    (studioCatalog.sections || []).forEach((sec) => {
+      (sec.subjects || []).forEach((sub) => list.push(Object.assign({ section: sec.section }, sub)));
+    });
+    return list;
   }
 
-  async function launchUnattemptedCBT() {
-    const msg = el("unattMsg");
+  function renderStudioSelectors() {
+    const subs = getAllStudioSubjects();
+    const optHtml = subs.map((s) => `<option value="${esc(s.subject)}">${esc(s.subject)} (${s.total} | ${s.unattempted} unseen)</option>`).join("");
+    if (el("tsContentSubj")) {
+      const prev = el("tsContentSubj").value;
+      el("tsContentSubj").innerHTML = optHtml || `<option value="">No questions yet</option>`;
+      if (prev && subs.some((s) => s.subject === prev)) el("tsContentSubj").value = prev;
+      renderContentUnits();
+    }
+    if (el("tsSubjectSelect")) {
+      const prev = el("tsSubjectSelect").value;
+      el("tsSubjectSelect").innerHTML = optHtml || `<option value="">No questions yet</option>`;
+      if (prev && subs.some((s) => s.subject === prev)) el("tsSubjectSelect").value = prev;
+      renderSubjectUnits();
+    }
+  }
+
+  function renderContentUnits() {
+    const subjName = el("tsContentSubj")?.value || "";
+    const sub = getAllStudioSubjects().find((s) => s.subject === subjName);
+    const uSel = el("tsContentUnit");
+    if (!uSel) return;
+    const prev = uSel.value;
+    const units = sub && Array.isArray(sub.units) ? sub.units : [];
+    uSel.innerHTML = `<option value="">All Units (${sub ? sub.total : 0} | ${sub ? sub.unattempted : 0} unseen)</option>` +
+      units.map((u) => `<option value="${esc(u.unit)}">${esc(u.unit)} (${u.total} | ${u.unattempted} unseen)</option>`).join("");
+    if (prev && units.some((u) => u.unit === prev)) uSel.value = prev;
+    renderContentTopics();
+  }
+
+  function renderContentTopics() {
+    const subjName = el("tsContentSubj")?.value || "";
+    const unitName = el("tsContentUnit")?.value || "";
+    const sub = getAllStudioSubjects().find((s) => s.subject === subjName);
+    const un = sub && unitName ? (sub.units || []).find((u) => u.unit === unitName) : null;
+    const cSel = el("tsContentTopic");
+    if (!cSel) return;
+    const contents = un && Array.isArray(un.contents) ? un.contents : [];
+    cSel.innerHTML = `<option value="">All Contents</option>` +
+      contents.map((c) => `<option value="${esc(c.content)}">${esc(c.content)} (${c.total} | ${c.unattempted} unseen)</option>`).join("");
+  }
+
+  function renderSubjectUnits() {
+    const subjName = el("tsSubjectSelect")?.value || "";
+    const sub = getAllStudioSubjects().find((s) => s.subject === subjName);
+    const uSel = el("tsSubjectUnit");
+    if (!uSel) return;
+    const units = sub && Array.isArray(sub.units) ? sub.units : [];
+    uSel.innerHTML = `<option value="">All Units (${sub ? sub.total : 0} | ${sub ? sub.unattempted : 0} unseen)</option>` +
+      units.map((u) => `<option value="${esc(u.unit)}">${esc(u.unit)} (${u.total} | ${u.unattempted} unseen)</option>`).join("");
+  }
+
+  function renderStudioSectionCards() {
+    const wrap = el("tsSectionCards");
+    if (!wrap) return;
+    const bp = studioCatalog.blueprint || {};
+    const ordered = ["ANM Syllabus Theory", "Practical Skills", "Arithmetic (HSC Standard)", "English (HSC Standard)"];
+    wrap.innerHTML = ordered.map((secName) => {
+      const found = (studioCatalog.sections || []).find((s) => s.section === secName) || { total: 0, unattempted: 0 };
+      const defCnt = bp[secName] || 25;
+      return `<button type="button" class="studio-sec-card ${studioSection === secName ? "active" : ""}" data-ts-sec="${esc(secName)}">
+        <div class="studio-sec-title">${esc(secName)}</div>
+        <div class="studio-sec-meta">Official: ${defCnt} Qs &bull; ${found.total} in bank &bull; ${found.unattempted} unseen</div>
+      </button>`;
+    }).join("");
+    wrap.querySelectorAll("[data-ts-sec]").forEach((btn) => btn.addEventListener("click", () => {
+      studioSection = btn.dataset.tsSec;
+      studioCount = (studioCatalog.blueprint && studioCatalog.blueprint[studioSection]) || 25;
+      renderStudioSectionCards();
+      renderStudioCountChips();
+      updateStudioPreview();
+    }));
+  }
+
+  function renderStudioCountChips() {
+    const wrap = el("tsCountChips");
+    if (!wrap) return;
+    const opts =
+      studioMode === "content_wise" ? [["10", "10 Qs"], ["15", "15 Qs"], ["25", "25 Qs"], ["50", "50 Qs"], ["all", "All Available"]] :
+      studioMode === "subject_wise" ? [["10", "10 Qs"], ["25", "25 Qs"], ["50", "50 Qs"], ["75", "75 Qs"], ["100", "100 Qs"]] :
+      studioMode === "section_wise" ? [["10", "10 Qs"], ["25", "25 Qs"], ["50", "50 Qs"], ["60", "60 Qs"], ["100", "100 Qs"]] :
+      [["100", "100 Qs (Full)"], ["50", "50 Qs (Half)"], ["25", "25 Qs (Mini)"]];
+    wrap.innerHTML = opts.map(([val, lbl]) =>
+      `<button type="button" class="filter-pill ${String(studioCount) === val ? "active" : ""}" data-ts-cnt="${val}">${lbl}</button>`
+    ).join("");
+    wrap.querySelectorAll("[data-ts-cnt]").forEach((btn) => btn.addEventListener("click", () => {
+      studioCount = btn.dataset.tsCnt === "all" ? "all" : (parseInt(btn.dataset.tsCnt, 10) || 25);
+      if (studioMode === "full_mock" && studioCount !== "all" && el("tsMockCustomCount")) {
+        el("tsMockCustomCount").value = String(studioCount);
+      }
+      renderStudioCountChips();
+      updateStudioPreview();
+    }));
+  }
+
+  function updateStudioPreview() {
+    const pill = el("tsLivePreviewPill");
+    if (!pill) return;
+    if (studioCount === "all") {
+      pill.textContent = "All Available • 60s per Q";
+    } else {
+      const n = Number(studioCount) || 25;
+      pill.textContent = `${n} Qs • ${n} min (60s/Q)`;
+    }
+    if (studioMode === "full_mock" && el("tsMockBlueprintPills")) {
+      const total = Math.max(10, Math.min(100, Number(studioCount) || 100));
+      const a = Math.round(total * 0.60);
+      const p = Math.round(total * 0.25);
+      const m = Math.round(total * 0.10);
+      const e = Math.max(0, total - a - p - m);
+      el("tsMockBlueprintPills").innerHTML = `
+        <span class="bp-pill sky">${a} ANM Theory (60%)</span>
+        <span class="bp-pill mint">${p} Practical (25%)</span>
+        <span class="bp-pill peach">${m} Arithmetic (10%)</span>
+        <span class="bp-pill lavender">${e} English (5%)</span>`;
+    }
+  }
+
+  function switchStudioMode(mode) {
+    studioMode = mode;
+    document.querySelectorAll("[data-studio-mode]").forEach((b) => b.classList.toggle("active", b.dataset.studioMode === mode));
+    if (el("studioPanelContent")) el("studioPanelContent").classList.toggle("active", mode === "content_wise");
+    if (el("studioPanelSubject")) el("studioPanelSubject").classList.toggle("active", mode === "subject_wise");
+    if (el("studioPanelSection")) el("studioPanelSection").classList.toggle("active", mode === "section_wise");
+    if (el("studioPanelMock")) el("studioPanelMock").classList.toggle("active", mode === "full_mock");
+    if (mode === "full_mock") studioCount = Math.max(10, Math.min(100, parseInt(el("tsMockCustomCount")?.value || "100", 10) || 100));
+    else if (mode === "section_wise") studioCount = (studioCatalog.blueprint && studioCatalog.blueprint[studioSection]) || 60;
+    else studioCount = 25;
+    renderStudioCountChips();
+    updateStudioPreview();
+  }
+
+  async function launchDynamicCBT() {
+    const msg = el("tsStatusMsg");
     const showMsg = (txt, kind) => {
       if (!msg) return;
       msg.className = "status-msg show " + (kind || "info");
       msg.textContent = txt;
     };
     if (!currentStudent.id) {
-      showMsg("Please sign in with your Roll No first to generate your unattempted CBT.", "warn");
+      showMsg("Please sign in with your Roll No first to start a timed CBT.", "warn");
       el("studentProfileChip")?.click();
       return;
     }
-    if (!WEB_APP_URL) {
-      showMsg("Backend URL is not configured.", "err");
-      return;
+    const btn = el("tsLaunchBtn");
+    const oldHtml = btn ? btn.innerHTML : "Launch Timed CBT Test";
+    const qs = new URLSearchParams({
+      action: "generateDynamicTest",
+      rollNo: currentStudent.id,
+      mode: studioMode,
+      pool: studioPool,
+      difficulty: studioDiff,
+      count: String(studioCount),
+      shuffle: el("tsShuffleChk")?.checked ? "1" : "0"
+    });
+    if (studioMode === "content_wise") {
+      if (el("tsContentSubj")?.value) qs.set("subject", el("tsContentSubj").value);
+      if (el("tsContentUnit")?.value) qs.set("unit", el("tsContentUnit").value);
+      if (el("tsContentTopic")?.value) qs.set("content", el("tsContentTopic").value);
+    } else if (studioMode === "subject_wise") {
+      if (el("tsSubjectSelect")?.value) qs.set("subject", el("tsSubjectSelect").value);
+      if (el("tsSubjectUnit")?.value) qs.set("unit", el("tsSubjectUnit").value);
+    } else if (studioMode === "section_wise") {
+      qs.set("section", studioSection);
     }
-    const btn = el("launchUnattBtn");
-    const oldTxt = btn ? btn.innerHTML : "Launch Timed CBT Practice";
-    const subject = el("unattSubjectSelect")?.value || "";
-    const unit = el("unattUnitSelect")?.value || "";
-    const shuffle = el("unattShuffleChk")?.checked ? "1" : "0";
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<span class="btn-spinner"></span><span>Generating CBT...</span>`;
-    }
-    showMsg("Fetching unattempted questions...", "info");
+
+    if (btn) { btn.disabled = true; btn.innerHTML = `<span class="btn-spinner"></span><span>Generating CBT...</span>`; }
+    showMsg("Building your timed CBT test from V4 question bank...", "info");
     try {
-      const u = `${WEB_APP_URL}?action=generateUnattemptedCBT&rollNo=${encodeURIComponent(currentStudent.id)}&subject=${encodeURIComponent(subject)}&unit=${encodeURIComponent(unit)}&limit=${unattLimit}&shuffle=${shuffle}`;
-      const res = await fetch(u, { redirect: "follow" });
+      const res = await fetch(`${WEB_APP_URL}?${qs.toString()}`, { redirect: "follow" });
       const data = await res.json();
       if (!data || !data.ok || !data.quiz) {
-        showMsg((data && data.error) || "No unattempted questions available for this filter.", "warn");
+        showMsg((data && data.error) || "No questions match this selection.", "warn");
         return;
       }
       if (msg) msg.className = "status-msg";
-      currentTestKey = `unatt:${data.quiz.testId}`;
+      currentTestKey = `dyn:${data.quiz.testId}`;
       currentTestId = data.quiz.testId;
       currentCutoffMarks = null;
       currentQuiz = normalizeQuiz(data.quiz);
       renderPreExam();
     } catch (_) {
-      showMsg("Could not generate CBT right now. Check your connection.", "err");
+      showMsg("Could not generate test right now. Check your connection.", "err");
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = oldTxt;
-      }
+      if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
     }
   }
 
   function renderTestsGrid() {
-    const grid = el("testsGrid");
-    const empty = el("testsEmpty");
-    const completed = readJson(STORAGE.completed, {});
-
-    const filtered = catalog.filter((t) => {
-      const done = Boolean(completed[t.key]);
-      if (activeHomeFilter === "pending") return !done;
-      if (activeHomeFilter === "completed") return done;
-      if (activeHomeFilter === "all") return true;
-      return t.mode === activeHomeFilter;
-    });
-
-    grid.innerHTML = "";
-    if (!filtered.length) { empty.style.display = "block"; return; }
-    empty.style.display = "none";
-
-    filtered.forEach((t) => {
-      const done = completed[t.key];
-      const inProg = readJson(STORAGE.sessionPrefix + t.key, null);
-      const card = document.createElement("article");
-      card.className = "test-card";
-      card.innerHTML = `
-        <div class="test-card-top">
-          <span class="mode-badge mode-${esc(t.mode)}">${esc(modeLabel(t.mode))}</span>
-          ${done ? `<span class="completion-badge">Done &bull; ${fmtNum(done.netScore)}/${fmtNum(done.maxMarks)}</span>` : (inProg && !inProg.isSubmitted ? `<span class="resume-badge">In Progress</span>` : `<span class="source-tag">${t.source === "sheet" ? "Live CBT" : "Built-in"}</span>`)}
-        </div>
-        <h3>${esc(t.testTitle)}</h3>
-        <div class="test-meta">
-          <span>${t.totalQuestions} Qs</span>
-          <span>${t.durationMinutes} min (60s/Q)</span>
-          <span>+1 / &minus;${fmtNum(t.negativeMarking)}</span>
-        </div>
-        <div class="test-card-actions">
-          <span style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">${done ? `Acc: ${done.accuracy}%` : "Ready"}</span>
-          <button type="button" class="btn btn-primary btn-sm">${inProg ? "Continue" : (done ? "Reattempt" : "Start Test")}</button>
-        </div>
-      `;
-      card.querySelector("button").addEventListener("click", () => openTestEntry(t));
-      grid.appendChild(card);
-    });
-    if (M) M.animateStagger(grid.children, 0.03);
+    renderStudioSelectors();
+    renderStudioSectionCards();
+    renderStudioCountChips();
+    updateStudioPreview();
   }
 
   /* ---------- Q/A Vault & Error Lab (FAST Server-Side Pagination & Filtering) ---------- */
@@ -406,10 +467,11 @@
     }
     if (pageOverride) vaultPage = pageOverride;
     const subj = el("vaultSubjectFilter")?.value || "";
+    const diff = el("vaultDiffFilter")?.value || "all";
     const q = el("vaultSearchInput")?.value.trim() || "";
     el("vaultList").innerHTML = `<div class="empty-state">Loading page ${vaultPage}...</div>`;
     try {
-      const u = `${WEB_APP_URL}?action=getQABank&rollNo=${encodeURIComponent(currentStudent.id)}&status=${encodeURIComponent(vaultStatusFilter)}&subject=${encodeURIComponent(subj)}&search=${encodeURIComponent(q)}&page=${vaultPage}&pageSize=${VAULT_PAGE_SIZE}`;
+      const u = `${WEB_APP_URL}?action=getQABank&rollNo=${encodeURIComponent(currentStudent.id)}&status=${encodeURIComponent(vaultStatusFilter)}&subject=${encodeURIComponent(subj)}&difficulty=${encodeURIComponent(diff)}&search=${encodeURIComponent(q)}&page=${vaultPage}&pageSize=${VAULT_PAGE_SIZE}`;
       const res = await fetch(u, { redirect: "follow" });
       const data = await res.json();
       if (!data || !data.ok) throw new Error((data && data.error) || "Load failed");
@@ -614,10 +676,10 @@
           revealArenaSolution(item);
           // Optimistic background sync (0ms UI delay!)
           setArenaSyncChip("Saving...", false);
-          postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: true })
+          postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, sheetName: item.sheetName, qId: item.qId, rowKey: item.rowKey, isCorrect: true })
             .then(() => setArenaSyncChip("Saved ✓", true))
             .catch(() => {
-              enqueuePending({ queueId: "re_" + item.rowKey, action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: true });
+              enqueuePending({ queueId: "re_" + item.rowKey, action: "recordQAReattempt", studentId: currentStudent.id, sheetName: item.sheetName, qId: item.qId, rowKey: item.rowKey, isCorrect: true });
               setArenaSyncChip("Queued", false);
             });
         } else if (arenaTries < 2) {
@@ -636,7 +698,7 @@
           fb.textContent = `Correct Answer: ${item.correctAnswer}`;
           revealArenaSolution(item);
           setArenaSyncChip("Saving...", false);
-          postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: false })
+          postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, sheetName: item.sheetName, qId: item.qId, rowKey: item.rowKey, isCorrect: false })
             .then(() => setArenaSyncChip("Saved ✓", true))
             .catch(() => setArenaSyncChip("Queued", false));
         }
@@ -747,11 +809,14 @@
   async function loadLeaderboard() {
     if (!WEB_APP_URL) return;
     try {
-      const res = await fetch(`${WEB_APP_URL}?action=getLeaderboard`, { redirect: "follow" });
+      const u = `${WEB_APP_URL}?action=getLeaderboard${currentStudent.id ? `&rollNo=${encodeURIComponent(currentStudent.id)}` : ""}`;
+      const res = await fetch(u, { redirect: "follow" });
       const data = await res.json();
       if (!data || !data.ok) return;
       lbRows = (data.rows || []).map((r) => Object.assign({}, r, {
-        totalScore: r.totalScore !== undefined ? r.totalScore : (r.totalXp || 0)
+        totalScore: r.totalScore !== undefined ? r.totalScore : (r.totalXp || 0),
+        maskedId: r.maskedId || "••••",
+        isCurrentUser: Boolean(r.isCurrentUser)
       }));
       renderLeaderboard();
     } catch (_) {}
@@ -759,12 +824,13 @@
 
   function renderLeaderboard() {
     const q = el("lbSearchInput").value.trim().toLowerCase();
-    const filtered = lbRows.filter((r) => !q || (r.studentName + " " + r.studentId).toLowerCase().includes(q));
+    // Security: filter STRICTLY by studentName so Roll Numbers can never be brute-forced
+    const filtered = lbRows.filter((r) => !q || String(r.studentName || "").toLowerCase().includes(q));
 
     // Your Standing Spotlight Banner
     const standing = el("lbStandingBanner");
     if (standing) {
-      const myIdx = currentStudent.id ? lbRows.findIndex((r) => r.studentId === currentStudent.id) : -1;
+      const myIdx = lbRows.findIndex((r) => r.isCurrentUser);
       if (myIdx >= 0) {
         const me = lbRows[myIdx];
         const diffNote = myIdx === 0
@@ -789,7 +855,7 @@
         <span class="lb-crown-badge">${i === 0 ? CROWN_SVG : MEDAL_SVG}</span>
         <div class="lb-avatar">${esc(getInitials(r.studentName))}</div>
         <strong style="font-size:14.5px;">${esc(r.studentName)}</strong>
-        <span class="source-tag">${esc(r.studentId)}</span>
+        <span class="source-tag">${esc(r.maskedId)}</span>
         <div class="lb-pod-score" data-countup="${r.totalScore}">0</div>
         <span style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">${fmtNum(r.accuracy)}% Acc &bull; ${r.totalAttempted || 0} Qs</span>
       </div>`).join("");
@@ -797,14 +863,14 @@
     if (M) M.animateStagger(podWrap.children, 0.06);
 
     el("lbTableBody").innerHTML = filtered.map((r) => {
-      const isMe = currentStudent.id && r.studentId === currentStudent.id;
+      const isMe = Boolean(r.isCurrentUser);
       return `
         <tr class="${isMe ? "lb-you-row" : ""}">
           <td><strong>#${r.rank}</strong></td>
           <td>
             <div class="lb-student-cell">
               <span class="lb-avatar sm">${esc(getInitials(r.studentName))}</span>
-              <div><strong>${esc(r.studentName)}</strong>${isMe ? ` <span class="you-badge">YOU</span>` : ""}<div style="font-size:11px; color:var(--md-sys-color-on-surface-variant);">${esc(r.studentId)}</div></div>
+              <div><strong>${esc(r.studentName)}</strong>${isMe ? ` <span class="you-badge">YOU</span>` : ""}<div style="font-size:11px; color:var(--md-sys-color-on-surface-variant);">${esc(r.maskedId)}</div></div>
             </div>
           </td>
           <td><span class="lb-score-pill">${fmtNum(r.totalScore)}</span></td>
@@ -833,6 +899,8 @@
       const cIdx = resolveCorrectIndex(q, opts.length);
       return {
         qNo: q.qNo ?? i + 1,
+        qId: q.qId || "",
+        sheetName: q.sheetName || "",
         section: cleanLine(q.section || q.subject || "ANM Syllabus Theory"),
         subject: cleanLine(q.subject || raw.subject || "ANM Syllabus Theory"),
         unit: cleanLine(q.unit || q.chapter || raw.chapter || "General"),
@@ -1095,10 +1163,13 @@
       if (!secStats[q.section]) secStats[q.section] = { section: q.section, c: 0, w: 0, s: 0 };
       if (st === "Correct") secStats[q.section].c++; else if (st === "Incorrect") secStats[q.section].w++; else secStats[q.section].s++;
       return {
-        qNo: q.qNo, section: q.section, subject: q.subject, unit: q.unit, content: q.content,
+        qNo: q.qNo, qId: q.qId || "", sheetName: q.sheetName || "",
+        section: q.section, subject: q.subject, unit: q.unit, content: q.content,
         difficulty: q.difficulty, question: q.question,
         optionsText: q.options.map((o, idx) => `${LETTERS[idx]}) ${o}`).join(" | "),
         correctOption: q.correctOption,
+        selected: sel === null ? 0 : sel + 1,
+        selectedLetter: sel === null ? "-" : LETTERS[sel],
         correctAnswerText: `${LETTERS[q.correctIndex]}) ${q.options[q.correctIndex]}`,
         studentAnswerText: sel === null ? "Skipped" : `${LETTERS[sel]}) ${q.options[sel]}`,
         solution: q.solution, status: st,
@@ -1115,13 +1186,13 @@
     const timeSec = Math.max(0, totalDurationSec - remainingSec);
 
     lastResultPayload = {
-      action: "submitResult", attemptId,
+      action: "submitTestResult", attemptId,
       studentId: currentStudent.id, studentName: currentStudent.name,
-      testId: currentTestId, testTitle: currentQuiz.testTitle, mode: currentQuiz.mode,
+      testId: currentTestId, testTitle: currentQuiz.testTitle, scopeLabel: currentQuiz.testTitle, mode: currentQuiz.mode,
       totalQuestions: currentQuiz.totalQuestions, attempted, correct, wrong, skipped,
       grossMarks: gross, negativeMarks: neg, netScore: net, maxMarks: currentQuiz.maxMarks,
       accuracy: acc, timeTakenSec: timeSec, timeTakenFormatted: fmtMMSS(timeSec),
-      cutoffMarks: currentCutoffMarks, questions: qRows,
+      totalDurationSec, cutoffMarks: currentCutoffMarks, questions: qRows,
       sectionBreakdown: Object.values(secStats).map((s) => ({
         section: s.section, correct: s.c, wrong: s.w, skipped: s.s,
         score: +(s.c * currentQuiz.marksPerQuestion - s.w * currentQuiz.negativeMarking).toFixed(2),
@@ -1156,48 +1227,158 @@
   }
 
   function renderResult(p, xp) {
+    const tot = Math.max(1, p.totalQuestions);
+    const tier =
+      p.accuracy >= 80 ? { label: "Exam Ready", cls: "tier-ready" } :
+      p.accuracy >= 65 ? { label: "Strong Attempt", cls: "" } :
+      p.accuracy >= 50 ? { label: "Developing", cls: "tier-dev" } :
+      { label: "Needs Revision", cls: "tier-revise" };
+
+    if (el("resHeroAccent")) el("resHeroAccent").className = "m3-res-hero-accent " + tier.cls;
+    if (el("resTierPill")) { el("resTierPill").className = "m3-res-tier-pill " + tier.cls; el("resTierPill").textContent = tier.label; }
+    if (el("resModeBadge")) { el("resModeBadge").className = `mode-badge mode-${p.mode}`; el("resModeBadge").textContent = modeLabel(p.mode); }
     el("resTestTitle").textContent = p.testTitle;
-    el("resStudentLine").textContent = `${p.studentName} (${p.studentId})`;
-    el("resNetScore").textContent = fmtNum(p.netScore);
-    el("resAccuracyPct").textContent = `${p.accuracy}% Acc`;
-    el("resMaxMarksNote").textContent = `Out of ${fmtNum(p.maxMarks)} marks`;
-    el("resXpPill").textContent = `+${fmtNum(xp)} Score`;
-    el("kpiGross").textContent = fmtNum(p.grossMarks);
+    el("resStudentLine").textContent = `${p.studentName} • ${p.totalQuestions} Questions`;
+    if (el("resTimestampLine")) el("resTimestampLine").textContent = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    if (el("resNetScoreHero")) animateCountUp(el("resNetScoreHero"), p.netScore, 600);
+    if (el("resMaxScoreDenom")) el("resMaxScoreDenom").textContent = `/ ${fmtNum(p.maxMarks)}`;
+    el("resXpPill").textContent = `Score Earned: +${fmtNum(xp)} pts`;
+    if (el("resFixErrorsBtn")) el("resFixErrorsBtn").style.display = p.wrong > 0 ? "inline-flex" : "none";
+
+    // 6 KPI Mini-Cards
+    el("kpiGross").textContent = `+${fmtNum(p.grossMarks)}`;
     el("kpiNeg").textContent = p.negativeMarks > 0 ? `−${fmtNum(p.negativeMarks)}` : "0";
     el("kpiCorrect").textContent = String(p.correct);
+    if (el("kpiCorrectSub")) el("kpiCorrectSub").textContent = `${Math.round((p.correct / tot) * 100)}% of Qs`;
     el("kpiWrong").textContent = String(p.wrong);
+    if (el("kpiWrongSub")) el("kpiWrongSub").textContent = `${Math.round((p.wrong / tot) * 100)}% of Qs`;
     el("kpiSkipped").textContent = String(p.skipped);
-    el("kpiTime").textContent = p.timeTakenFormatted;
+    if (el("kpiSkippedSub")) el("kpiSkippedSub").textContent = `${fmtNum(p.skipped)} marks left`;
+    el("kpiTime").textContent = `${p.timeTakenFormatted} / ${fmtMMSS(p.totalDurationSec || p.totalQuestions * 60)}`;
+    const avgAll = Math.round((p.timeTakenSec || 0) / tot);
+    if (el("kpiPaceSub")) el("kpiPaceSub").textContent = `Avg ${avgAll}s / Q${avgAll <= 60 ? " (On pace)" : " (Slow)"}`;
 
-    const C = 2 * Math.PI * 48;
-    const tot = Math.max(1, p.totalQuestions);
-    el("donutCorrectArc").setAttribute("stroke-dasharray", `${(p.correct / tot) * C} ${C}`);
-    el("donutWrongArc").setAttribute("stroke-dasharray", `${(p.wrong / tot) * C} ${C}`);
-    el("donutWrongArc").setAttribute("stroke-dashoffset", String(-(p.correct / tot) * C));
+    // 168x168 Multi-Segment Donut
+    const C = 2 * Math.PI * 68;
+    const cLen = (p.correct / tot) * C;
+    const wLen = (p.wrong / tot) * C;
+    el("donutCorrectArc").setAttribute("stroke-dasharray", `${cLen} ${C}`);
+    el("donutWrongArc").setAttribute("stroke-dasharray", `${wLen} ${C}`);
+    el("donutWrongArc").setAttribute("stroke-dashoffset", String(-cLen));
+    el("resAccuracyPct").textContent = `${p.accuracy}%`;
+    if (el("legCorrectPill")) el("legCorrectPill").textContent = `Correct (${p.correct})`;
+    if (el("legWrongPill")) el("legWrongPill").textContent = `Wrong (${p.wrong})`;
+    if (el("legSkipPill")) el("legSkipPill").textContent = `Skipped (${p.skipped})`;
 
-    el("resSectionTbody").innerHTML = p.sectionBreakdown.map((s) => `
-      <tr><td><strong>${esc(s.section)}</strong></td><td style="color:var(--md-sys-color-success);font-weight:700;">${s.correct}</td><td style="color:var(--md-sys-color-error);font-weight:700;">${s.wrong}</td><td>${s.skipped}</td><td><strong>${fmtNum(s.score)}</strong></td><td>${s.accuracy}%</td></tr>`).join("");
+    // Difficulty Performance Bars
+    const diffMap = { Easy: { t: 0, c: 0 }, Medium: { t: 0, c: 0 }, Hard: { t: 0, c: 0 } };
+    let tCorrectSum = 0, tCorrectN = 0, tWrongSum = 0, tWrongN = 0;
+    (p.questions || []).forEach((q) => {
+      const dKey = /^easy$/i.test(q.difficulty) ? "Easy" : (/^hard$/i.test(q.difficulty) ? "Hard" : "Medium");
+      diffMap[dKey].t++;
+      if (q.status === "Correct") { diffMap[dKey].c++; tCorrectSum += q.timeSec || 0; tCorrectN++; }
+      else if (q.status === "Incorrect") { tWrongSum += q.timeSec || 0; tWrongN++; }
+    });
+    if (el("resDiffBarsWrap")) {
+      el("resDiffBarsWrap").innerHTML = ["Easy", "Medium", "Hard"].map((k) => {
+        const d = diffMap[k];
+        const acc = d.t > 0 ? Math.round((d.c / d.t) * 100) : 0;
+        const barCol = k === "Easy" ? "var(--pastel-mint-bar)" : (k === "Hard" ? "var(--pastel-rose-bar)" : "var(--pastel-sky-bar)");
+        return `<div>
+          <div class="m3-diff-row-top"><span>${k}</span><span>${d.c} / ${d.t} (${acc}%)</span></div>
+          <div class="m3-diff-track"><div class="m3-diff-fill" style="width:${acc}%; background:${barCol};"></div></div>
+        </div>`;
+      }).join("");
+    }
+    if (el("paceAvgCorrect")) el("paceAvgCorrect").textContent = `${tCorrectN ? Math.round(tCorrectSum / tCorrectN) : 0}s`;
+    if (el("paceAvgWrong")) el("paceAvgWrong").textContent = `${tWrongN ? Math.round(tWrongSum / tWrongN) : 0}s`;
+    const savedSec = Math.max(0, (p.totalDurationSec || p.totalQuestions * 60) - (p.timeTakenSec || 0));
+    if (el("paceTimeSaved")) el("paceTimeSaved").textContent = fmtMMSS(savedSec);
+
+    // Section / Unit Breakdown Cards
+    const bdWrap = el("resBreakdownCards");
+    if (bdWrap) {
+      const bdMap = {};
+      (p.questions || []).forEach((q) => {
+        const k = q.section || q.subject || "General";
+        if (!bdMap[k]) bdMap[k] = { title: k, c: 0, w: 0, s: 0, t: 0, n: 0 };
+        bdMap[k].n++; bdMap[k].t += q.timeSec || 0;
+        if (q.status === "Correct") bdMap[k].c++;
+        else if (q.status === "Incorrect") bdMap[k].w++;
+        else bdMap[k].s++;
+      });
+      bdWrap.innerHTML = Object.values(bdMap).map((b) => {
+        const att = b.c + b.w;
+        const acc = att > 0 ? Math.round((b.c / att) * 100) : 0;
+        const score = +(b.c * currentQuiz.marksPerQuestion - b.w * currentQuiz.negativeMarking).toFixed(2);
+        const col = acc >= 75 ? "var(--pastel-mint-bar)" : (acc >= 50 ? "var(--pastel-peach-bar)" : "var(--pastel-rose-bar)");
+        return `<div class="m3-bd-card">
+          <div class="m3-bd-top">
+            <span class="m3-bd-title">${esc(b.title)}</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="bd-chip">Score: ${fmtNum(score)}</span>
+              <span class="bd-chip" style="font-weight:800;">${acc}%</span>
+            </div>
+          </div>
+          <div class="m3-diff-track"><div class="m3-diff-fill" style="width:${acc}%; background:${col};"></div></div>
+          <div class="m3-bd-chips">
+            <span class="bd-chip">Correct: ${b.c}</span>
+            <span class="bd-chip">Wrong: ${b.w}</span>
+            <span class="bd-chip">Skipped: ${b.s}</span>
+            <span class="bd-chip">Avg: ${b.n ? Math.round(b.t / b.n) : 0}s/Q</span>
+            ${acc < 60 && att > 0 ? `<span class="bd-chip weak">Weak Area</span>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    }
 
     el("revCntAll").textContent = String(p.totalQuestions);
     el("revCntCorrect").textContent = String(p.correct);
     el("revCntIncorrect").textContent = String(p.wrong);
     el("revCntSkipped").textContent = String(p.skipped);
     activeReviewFilter = "all";
+    activeRevDiff = "all";
+
+    // Question Jump Strip
+    const jump = el("resJumpStrip");
+    if (jump) {
+      jump.innerHTML = currentQuiz.questions.map((q, i) => {
+        const sel = responses[i];
+        const cls = sel === null ? "" : (sel === q.correctIndex ? "jp-correct" : "jp-wrong");
+        return `<button type="button" class="jump-pill ${cls}" data-jp-idx="${i}">${q.qNo}</button>`;
+      }).join("");
+      jump.querySelectorAll("[data-jp-idx]").forEach((b) => b.addEventListener("click", () => {
+        const target = el(`revCard-${b.dataset.jpIdx}`);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
+    }
     renderSolutionReview();
   }
 
   function renderSolutionReview() {
-    const items = currentQuiz.questions.map((q, i) => ({ q, sel: responses[i], t: Math.round((timeSpentMs[i] || 0) / 1000) }))
-      .filter(({ q, sel }) => activeReviewFilter === "all" ? true : activeReviewFilter === "correct" ? sel === q.correctIndex : activeReviewFilter === "incorrect" ? (sel !== null && sel !== q.correctIndex) : sel === null);
-    el("reviewList").innerHTML = items.map(({ q, sel, t }) => {
+    const items = currentQuiz.questions.map((q, i) => ({ q, i, sel: responses[i], t: Math.round((timeSpentMs[i] || 0) / 1000) }))
+      .filter(({ q, sel }) => {
+        const okOut = activeReviewFilter === "all" ? true : activeReviewFilter === "correct" ? sel === q.correctIndex : activeReviewFilter === "incorrect" ? (sel !== null && sel !== q.correctIndex) : sel === null;
+        const okDiff = activeRevDiff === "all" ? true : String(q.difficulty || "medium").toLowerCase() === activeRevDiff;
+        return okOut && okDiff;
+      });
+    el("reviewList").innerHTML = items.map(({ q, i, sel, t }) => {
       const ok = sel === q.correctIndex, wr = sel !== null && !ok;
-      return `<article class="review-card">
-        <div class="q-header"><div class="q-header-left"><span class="q-num-badge">Q.${q.qNo}</span><span class="review-status-pill ${ok ? "rs-correct" : wr ? "rs-wrong" : "rs-skipped"}">${ok ? "Correct" : wr ? "Incorrect" : "Skipped"}</span><span class="marks-tag">${t}s</span></div></div>
+      return `<article class="review-card" id="revCard-${i}" style="border-radius:20px;">
+        <div class="q-header">
+          <div class="q-header-left">
+            <span class="q-num-badge">Q.${q.qNo}</span>
+            <span class="review-status-pill ${ok ? "rs-correct" : wr ? "rs-wrong" : "rs-skipped"}">${ok ? "Correct" : wr ? "Incorrect" : "Skipped"}</span>
+            <span class="marks-tag">${esc(q.difficulty || "Medium")}</span>
+            <span class="marks-tag">${t}s</span>
+          </div>
+          <span style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant);">${esc(q.subject)} &bull; ${esc(q.unit)}</span>
+        </div>
         <div class="q-text" style="font-size:15px;">${esc(q.question)}</div>
-        <div class="options-list">${q.options.map((o, i) => (!o && i >= 2) ? "" : `<div class="opt-card ${i === q.correctIndex ? "is-correct" : sel === i ? "is-wrong" : ""}" style="cursor:default;"><span class="opt-badge">${LETTERS[i]}</span><span class="opt-text">${esc(o)}</span></div>`).join("")}</div>
-        <div class="solution-box"><h4>Solution (${LETTERS[q.correctIndex]})</h4><p style="font-size:13.5px; white-space:pre-line;">${esc(q.solution || "Solution updating soon.")}</p></div>
+        <div style="margin-bottom:8px;">${q.options.map((o, idx) => (!o && idx >= 2) ? "" : `<div class="m3-rev-opt ${idx === q.correctIndex ? "is-correct" : sel === idx ? "is-wrong" : ""}"><strong>${LETTERS[idx]})</strong> <span>${esc(o)}</span>${idx === q.correctIndex ? `<span style="margin-left:auto;">✓</span>` : (sel === idx ? `<span style="margin-left:auto;">✗</span>` : "")}</div>`).join("")}</div>
+        <div class="m3-sol-callout"><strong>Solution (${LETTERS[q.correctIndex]}):</strong><div style="margin-top:4px; white-space:pre-line;">${esc(q.solution || "Solution updating soon.")}</div></div>
       </article>`;
-    }).join("") || `<div class="empty-state">No questions in this category.</div>`;
+    }).join("") || `<div class="empty-state">No questions match the active filters.</div>`;
   }
 
   /* ---------- Events ---------- */
@@ -1284,7 +1465,7 @@
         updateProfileUI();
         el("profileModal").classList.remove("show");
         loadAnalytics();
-        loadUnattemptedSummary();
+        loadTestCatalogMeta();
         if (activeTab === "vault") loadVault();
       } finally {
         if (modalCard) modalCard.classList.remove("is-loading");
@@ -1311,6 +1492,7 @@
       loadVault(1);
     }));
     el("vaultSubjectFilter")?.addEventListener("change", () => loadVault(1));
+    el("vaultDiffFilter")?.addEventListener("change", () => loadVault(1));
     el("vaultSearchInput")?.addEventListener("input", () => {
       if (vaultSearchDebounce) clearTimeout(vaultSearchDebounce);
       vaultSearchDebounce = setTimeout(() => loadVault(1), 300);
@@ -1353,16 +1535,29 @@
       }
     });
 
-    // Unattempted CBT Practice (v3.9)
-    el("unattSubjectSelect")?.addEventListener("change", renderUnattUnits);
-    document.querySelectorAll("[data-unatt-limit]").forEach((p) => p.addEventListener("click", () => {
-      unattLimit = parseInt(p.dataset.unattLimit, 10) || 25;
-      document.querySelectorAll("[data-unatt-limit]").forEach((x) => x.classList.toggle("active", x === p));
+    // V4 Test Studio (4 Dynamic Timed CBT Modes)
+    document.querySelectorAll("[data-studio-mode]").forEach((b) => b.addEventListener("click", () => switchStudioMode(b.dataset.studioMode)));
+    el("tsContentSubj")?.addEventListener("change", renderContentUnits);
+    el("tsContentUnit")?.addEventListener("change", renderContentTopics);
+    el("tsSubjectSelect")?.addEventListener("change", renderSubjectUnits);
+    el("tsMockCustomCount")?.addEventListener("input", () => {
+      const v = Math.max(10, Math.min(100, parseInt(el("tsMockCustomCount").value || "100", 10) || 100));
+      studioCount = v;
+      renderStudioCountChips();
+      updateStudioPreview();
+    });
+    document.querySelectorAll("[data-ts-pool]").forEach((b) => b.addEventListener("click", () => {
+      studioPool = b.dataset.tsPool;
+      document.querySelectorAll("[data-ts-pool]").forEach((x) => x.classList.toggle("active", x === b));
     }));
-    el("launchUnattBtn")?.addEventListener("click", launchUnattemptedCBT);
+    document.querySelectorAll("[data-ts-diff]").forEach((b) => b.addEventListener("click", () => {
+      studioDiff = b.dataset.tsDiff;
+      document.querySelectorAll("[data-ts-diff]").forEach((x) => x.classList.toggle("active", x === b));
+    }));
+    el("tsLaunchBtn")?.addEventListener("click", launchDynamicCBT);
     el("vaultGoUnattBtn")?.addEventListener("click", () => {
       switchTab("tests");
-      setTimeout(() => el("unattemptedCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+      setTimeout(() => el("testStudioCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     });
 
     // Leaderboard
@@ -1398,13 +1593,20 @@
     el("cancelSubmitBtn").addEventListener("click", () => el("submitModal").classList.remove("show"));
     el("confirmSubmitBtn").addEventListener("click", finalizeSubmission);
 
-    el("resHomeBtn").addEventListener("click", () => { showScreen("homeScreen"); renderTestsGrid(); loadAnalytics(); loadUnattemptedSummary(); });
+    el("resHomeBtn").addEventListener("click", () => { showScreen("homeScreen"); loadAnalytics(); loadTestCatalogMeta(); });
+    el("resBackHubBtn")?.addEventListener("click", () => { showScreen("homeScreen"); loadAnalytics(); loadTestCatalogMeta(); });
+    el("resFixErrorsBtn")?.addEventListener("click", () => { showScreen("homeScreen"); switchTab("vault"); setTimeout(openErrorArena, 250); });
     el("resRetrySyncBtn").addEventListener("click", syncResultPayload);
-    el("reattemptBtn").addEventListener("click", () => { removeKey(STORAGE.sessionPrefix + currentTestKey); renderPreExam(); });
+    el("reattemptBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("tests"); setTimeout(() => el("testStudioCard")?.scrollIntoView({ behavior: "smooth" }), 100); });
     el("jumpToSolutionsBtn").addEventListener("click", () => el("solutionsAnchor").scrollIntoView({ behavior: "smooth" }));
     document.querySelectorAll("[data-review-filter]").forEach((t) => t.addEventListener("click", () => {
       activeReviewFilter = t.dataset.reviewFilter;
       document.querySelectorAll("[data-review-filter]").forEach((x) => x.classList.toggle("active", x === t));
+      renderSolutionReview();
+    }));
+    document.querySelectorAll("[data-rev-diff]").forEach((t) => t.addEventListener("click", () => {
+      activeRevDiff = t.dataset.revDiff;
+      document.querySelectorAll("[data-rev-diff]").forEach((x) => x.classList.toggle("active", x === t));
       renderSolutionReview();
     }));
 
@@ -1466,10 +1668,7 @@
     if (el("quickPendingErrors")) el("quickPendingErrors").textContent = "0";
     if (el("xpLevelBadgeText")) el("xpLevelBadgeText").textContent = "Total Score: 0 pts";
     else if (el("xpLevelBadge")) el("xpLevelBadge").textContent = "Total Score: 0 pts";
-    unattSummary = { totalUnattempted: 0, bySubject: [] };
-    if (el("unattTotalBadge")) el("unattTotalBadge").textContent = "Sign in to view pool";
-    renderUnattUnits();
-    renderTestsGrid();
+    loadTestCatalogMeta();
   }
 
   async function init() {
@@ -1506,7 +1705,7 @@
         writeJson(STORAGE.profile, currentStudent);
         updateProfileUI();
         loadAnalytics();
-        loadUnattemptedSummary();
+        loadTestCatalogMeta();
       }
     }
 

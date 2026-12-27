@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.9" />
-  <link rel="stylesheet" href="styles.css?v=3.9" />
+  <link rel="stylesheet" href="m3-tokens.css?v=4.0" />
+  <link rel="stylesheet" href="styles.css?v=4.0" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
@@ -66,7 +66,6 @@
       </div>
       <div class="topbar-right">
         <button type="button" class="btn btn-surface btn-sm" id="studentProfileChip" title="Switch or verify student">Sign In</button>
-        <a href="admin.html" class="btn btn-tonal btn-sm">Teacher</a>
         <button type="button" class="theme-btn" id="homeThemeBtn" aria-label="Toggle theme"></button>
       </div>
     </header>
@@ -135,7 +134,7 @@
 
           <div class="v3-bento-4">
             <button type="button" class="kpi-card sky v3-quick-card" data-jump-tab="tests">
-              <div class="kpi-label">Active CBT Tests</div>
+              <div class="kpi-label">Bank Questions</div>
               <div class="kpi-value" id="quickActiveTests">0</div>
             </button>
             <button type="button" class="kpi-card rose v3-quick-card" data-jump-tab="vault">
@@ -152,53 +151,103 @@
             </button>
           </div>
 
-          <!-- Practice Unattempted Questions (CBT Mode) -->
-          <section id="unattemptedCard" class="card-surface unatt-card" style="margin-bottom:14px;">
-            <div class="unatt-header">
+          <!-- ==================== V4 MATERIAL 3 TEST STUDIO (4 DYNAMIC MODES) ==================== -->
+          <section id="testStudioCard" class="card-surface test-studio-card">
+            <div class="studio-header">
               <div>
-                <h2 style="margin-bottom:2px;">Practice Unattempted Questions (CBT Mode)</h2>
-                <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant);">Attempt remaining bank &amp; legacy questions in timed CBT mode (60s/Q, +1 / &minus;0.25).</p>
+                <h2 style="margin-bottom:2px;">Timed CBT Test Studio</h2>
+                <p style="font-size:12.5px; color:var(--md-sys-color-on-surface-variant);">Every test is strictly timed at <strong>60s per question</strong> (+1 Correct / &minus;0.25 Wrong).</p>
               </div>
-              <span class="mode-badge mode-section_wise" id="unattTotalBadge">Sign in to view pool</span>
+              <span class="mode-badge mode-section_wise" id="studioPoolBadge">Loading bank...</span>
             </div>
-            <div class="unatt-controls">
-              <div class="field">
-                <label for="unattSubjectSelect">Subject</label>
-                <select id="unattSubjectSelect"><option value="">All Subjects</option></select>
-              </div>
-              <div class="field">
-                <label for="unattUnitSelect">Unit / Chapter</label>
-                <select id="unattUnitSelect"><option value="">All Units</option></select>
+
+            <!-- 4 Mode Segmented Pills -->
+            <div class="studio-mode-bar" role="tablist" aria-label="CBT Test Mode">
+              <button type="button" class="studio-mode-btn active" data-studio-mode="content_wise">Content-Wise</button>
+              <button type="button" class="studio-mode-btn" data-studio-mode="subject_wise">Subject-Wise</button>
+              <button type="button" class="studio-mode-btn" data-studio-mode="section_wise">Section-Wise</button>
+              <button type="button" class="studio-mode-btn" data-studio-mode="full_mock">Mock Mode</button>
+            </div>
+
+            <!-- Mode 1: Content-Wise -->
+            <div class="studio-mode-panel active" id="studioPanelContent">
+              <div class="studio-grid-3">
+                <div class="field"><label for="tsContentSubj">Subject</label><select id="tsContentSubj"><option value="">Loading...</option></select></div>
+                <div class="field"><label for="tsContentUnit">Unit</label><select id="tsContentUnit"><option value="">All Units</option></select></div>
+                <div class="field"><label for="tsContentTopic">Content (Sub-Content)</label><select id="tsContentTopic"><option value="">All Contents</option></select></div>
               </div>
             </div>
-            <div class="unatt-bottom-row">
-              <div class="unatt-pill-row" role="group" aria-label="Question count">
-                <button type="button" class="filter-pill" data-unatt-limit="10">10 Qs &bull; 10m</button>
-                <button type="button" class="filter-pill active" data-unatt-limit="25">25 Qs &bull; 25m</button>
-                <button type="button" class="filter-pill" data-unatt-limit="50">50 Qs &bull; 50m</button>
-                <button type="button" class="filter-pill" data-unatt-limit="100">100 Qs &bull; 100m</button>
+
+            <!-- Mode 2: Subject-Wise -->
+            <div class="studio-mode-panel" id="studioPanelSubject">
+              <div class="studio-grid-2">
+                <div class="field"><label for="tsSubjectSelect">Subject (9 Official Subjects)</label><select id="tsSubjectSelect"><option value="">Loading...</option></select></div>
+                <div class="field"><label for="tsSubjectUnit">Unit (Optional)</label><select id="tsSubjectUnit"><option value="">All Units</option></select></div>
               </div>
+            </div>
+
+            <!-- Mode 3: Section-Wise (4 Official OSSSC Section Cards) -->
+            <div class="studio-mode-panel" id="studioPanelSection">
+              <div class="studio-section-grid" id="tsSectionCards"></div>
+            </div>
+
+            <!-- Mode 4: Mock Mode (Official Proportional Blueprint) -->
+            <div class="studio-mode-panel" id="studioPanelMock">
+              <div class="mock-blueprint-box">
+                <div class="mock-bp-title">Official OSSSC MPHW(F) Blueprint Split</div>
+                <div class="mock-bp-pills" id="tsMockBlueprintPills">
+                  <span class="bp-pill sky">60% ANM Theory</span>
+                  <span class="bp-pill mint">25% Practical</span>
+                  <span class="bp-pill peach">10% Arithmetic</span>
+                  <span class="bp-pill lavender">5% English</span>
+                </div>
+                <div class="field" style="margin-top:10px; max-width:220px;">
+                  <label for="tsMockCustomCount">Custom Count (10–100 Qs)</label>
+                  <input type="number" id="tsMockCustomCount" min="10" max="100" value="100" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Question Count Pills (dynamic per mode) -->
+            <div class="studio-row">
+              <span class="studio-label">Questions</span>
+              <div class="studio-chips" id="tsCountChips"></div>
+            </div>
+
+            <!-- Pool Filter Chips -->
+            <div class="studio-row">
+              <span class="studio-label">Question Pool</span>
+              <div class="studio-chips" id="tsPoolChips">
+                <button type="button" class="filter-pill active" data-ts-pool="unattempted_first">Unattempted First</button>
+                <button type="button" class="filter-pill" data-ts-pool="unattempted_only">Unattempted Only</button>
+                <button type="button" class="filter-pill" data-ts-pool="incorrect_only">Incorrect / Weak Only</button>
+                <button type="button" class="filter-pill" data-ts-pool="all">All Bank Questions</button>
+              </div>
+            </div>
+
+            <!-- Difficulty Chips -->
+            <div class="studio-row">
+              <span class="studio-label">Difficulty</span>
+              <div class="studio-chips" id="tsDiffChips">
+                <button type="button" class="filter-pill active" data-ts-diff="all">All</button>
+                <button type="button" class="filter-pill" data-ts-diff="easy">Easy</button>
+                <button type="button" class="filter-pill" data-ts-diff="medium">Medium</button>
+                <button type="button" class="filter-pill" data-ts-diff="hard">Hard</button>
+              </div>
+            </div>
+
+            <!-- Footer Preview + Launch Button -->
+            <div class="studio-launch-bar">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--md-sys-color-on-surface-variant); cursor:pointer;">
-                  <input type="checkbox" id="unattShuffleChk" style="width:auto;" /> Shuffle
+                <span class="info-chip" id="tsLivePreviewPill">25 Qs &bull; 25 min (60s/Q)</span>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--md-sys-color-on-surface-variant); cursor:pointer;">
+                  <input type="checkbox" id="tsShuffleChk" checked style="width:auto;" /> Shuffle Questions
                 </label>
-                <button type="button" class="btn btn-primary btn-sm" id="launchUnattBtn">Launch Timed CBT Practice</button>
               </div>
+              <button type="button" class="btn btn-primary" id="tsLaunchBtn">Launch Timed CBT Test</button>
             </div>
-            <div id="unattMsg" class="status-msg" style="margin-top:8px;"></div>
+            <div id="tsStatusMsg" class="status-msg" style="margin-top:10px;"></div>
           </section>
-
-          <div class="filter-bar" role="tablist" aria-label="Filter tests">
-            <button type="button" class="filter-pill active" data-filter="all">All</button>
-            <button type="button" class="filter-pill" data-filter="pending">Pending</button>
-            <button type="button" class="filter-pill" data-filter="completed">Completed</button>
-            <button type="button" class="filter-pill" data-filter="topic_wise">Topic-Wise</button>
-            <button type="button" class="filter-pill" data-filter="section_wise">Section-Wise</button>
-            <button type="button" class="filter-pill" data-filter="full_mock">Full Mock</button>
-          </div>
-
-          <div id="testsGrid" class="tests-grid"></div>
-          <div id="testsEmpty" class="empty-state" style="display:none;">No active tests match this filter yet.</div>
         </div>
 
         <!-- TAB 2: Q/A VAULT & ERROR LAB -->
@@ -224,8 +273,14 @@
               <button type="button" class="review-tab" data-vault-status="ERROR_CORRECTED">Error Corrected <span class="review-count" id="vCntFixed">0</span></button>
             </div>
 
-            <div class="v3-filter-grid-2">
+            <div class="v3-filter-grid-3">
               <select id="vaultSubjectFilter"><option value="">All Subjects</option></select>
+              <select id="vaultDiffFilter">
+                <option value="all">All Difficulties</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
               <input type="search" id="vaultSearchInput" placeholder="Search question or topic..." />
             </div>
 
@@ -277,7 +332,7 @@
                 <h2 style="margin-bottom:2px;">Class Leaderboard</h2>
                 <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Ranked by Total Score (+1 Correct, &minus;0.25 Wrong)</p>
               </div>
-              <input type="search" id="lbSearchInput" placeholder="Search student name or Roll No..." style="width:100%; max-width:260px; padding:10px 12px; border-radius:12px; border:1px solid var(--md-sys-color-outline-variant); background:var(--md-sys-color-surface-container-low);" />
+              <input type="search" id="lbSearchInput" placeholder="Search student name..." style="width:100%; max-width:260px; padding:10px 12px; border-radius:12px; border:1px solid var(--md-sys-color-outline-variant); background:var(--md-sys-color-surface-container-low);" />
             </div>
             <div id="lbStandingBanner" class="lb-standing-banner" role="status"></div>
             <div id="lbPodium" class="lb-podium-v36"></div>
@@ -399,78 +454,118 @@
     </div>
   </section>
 
-  <!-- ==================== SCREEN 4: SCORECARD & SOLUTIONS ==================== -->
+  <!-- ==================== SCREEN 4: M3 EXPRESSIVE RESULT DASHBOARD ==================== -->
   <section id="resultScreen" class="screen">
     <header class="topbar">
       <div class="topbar-left">
         <button type="button" class="btn btn-surface btn-sm" id="resHomeBtn">&larr; Hub</button>
-        <span class="topbar-title">Scorecard &amp; Solutions</span>
+        <span class="topbar-title">Scorecard &amp; Analysis</span>
       </div>
       <div class="topbar-right">
         <button type="button" class="theme-btn" id="resThemeBtn" aria-label="Toggle theme"></button>
       </div>
     </header>
-    <main class="page-container">
-      <div class="analysis-hero">
-        <div>
+    <main class="page-container m3-result-page">
+      <!-- 1. M3 Expressive Hero Scorecard Card -->
+      <div class="m3-res-hero" id="resHeroCard">
+        <div class="m3-res-hero-accent" id="resHeroAccent"></div>
+        <div class="m3-res-hero-meta">
           <span class="mode-badge mode-topic_wise" id="resModeBadge">Completed</span>
-          <h1 class="analysis-hero-title" id="resTestTitle" style="margin-top:8px;">Test Summary</h1>
-          <p id="resStudentLine" style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-top:4px;"></p>
-          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
-            <span class="sync-pill" id="resSyncPill">Preparing sync...</span>
-            <span class="completion-badge" id="resXpPill">+0 XP</span>
-            <button type="button" class="btn btn-warning-tonal btn-sm" id="resRetrySyncBtn" style="display:none;">Retry Sync</button>
+          <span class="m3-res-tier-pill" id="resTierPill">Strong Attempt</span>
+          <span class="sync-pill" id="resSyncPill">Preparing sync...</span>
+          <button type="button" class="btn btn-warning-tonal btn-sm" id="resRetrySyncBtn" style="display:none;">Retry Sync</button>
+        </div>
+        <div class="m3-res-hero-main">
+          <div>
+            <h1 class="m3-res-title" id="resTestTitle">Test Summary</h1>
+            <p class="m3-res-sub" id="resStudentLine"></p>
+            <div class="m3-res-stamp" id="resTimestampLine"></div>
+          </div>
+          <div class="m3-res-score-box">
+            <div class="m3-res-score-label">Net Score</div>
+            <div class="m3-res-score-value"><span id="resNetScoreHero">0</span><small id="resMaxScoreDenom">/ 0</small></div>
+            <div class="m3-res-score-pill" id="resXpPill">Score Earned: +0 pts</div>
           </div>
         </div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="jumpToSolutionsBtn">Solutions</button>
-          <button type="button" class="btn btn-surface" id="reattemptBtn">Reattempt</button>
+        <div class="m3-res-action-row">
+          <button type="button" class="btn btn-primary" id="jumpToSolutionsBtn">Review Solutions</button>
+          <button type="button" class="btn btn-tonal" id="resFixErrorsBtn" style="display:none;">Fix Incorrect in Error Lab</button>
+          <button type="button" class="btn btn-outline" id="reattemptBtn">New Test (Same Mode)</button>
+          <button type="button" class="btn btn-surface" id="resBackHubBtn">Back to Hub</button>
         </div>
       </div>
 
-      <div class="analysis-bento">
-        <div class="donut-card">
-          <span class="kpi-label">Accuracy Overview</span>
-          <div class="donut-wrap">
-            <svg class="donut-svg" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--pastel-mist-track)" stroke-width="14"></circle>
-              <circle id="donutCorrectArc" cx="60" cy="60" r="48" fill="none" stroke="var(--pastel-mint-bar)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 302"></circle>
-              <circle id="donutWrongArc" cx="60" cy="60" r="48" fill="none" stroke="var(--pastel-rose-bar)" stroke-width="14" stroke-dasharray="0 302"></circle>
+      <!-- 2. M3 Bento Analytics Grid -->
+      <div class="m3-res-bento">
+        <div class="m3-donut-tile">
+          <span class="kpi-label">Accuracy Breakdown</span>
+          <div class="m3-donut-wrap">
+            <svg class="m3-donut-svg" viewBox="0 0 168 168" aria-label="Accuracy donut chart">
+              <circle cx="84" cy="84" r="68" fill="none" stroke="var(--pastel-mist-track)" stroke-width="14"></circle>
+              <circle id="donutCorrectArc" cx="84" cy="84" r="68" fill="none" stroke="var(--pastel-mint-bar)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 427" transform="rotate(-90 84 84)"></circle>
+              <circle id="donutWrongArc" cx="84" cy="84" r="68" fill="none" stroke="var(--pastel-rose-bar)" stroke-width="14" stroke-dasharray="0 427" transform="rotate(-90 84 84)"></circle>
             </svg>
-            <div class="donut-center">
-              <span class="donut-score" id="resNetScore">0</span>
-              <span class="donut-pct" id="resAccuracyPct">0% Acc</span>
+            <div class="m3-donut-center">
+              <span class="m3-donut-pct" id="resAccuracyPct">0%</span>
+              <span class="m3-donut-label">Accuracy</span>
             </div>
           </div>
-          <span id="resMaxMarksNote" style="font-size:12px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">Out of 0 marks</span>
+          <div class="m3-donut-legend">
+            <span class="leg-pill mint" id="legCorrectPill">Correct (0)</span>
+            <span class="leg-pill rose" id="legWrongPill">Wrong (0)</span>
+            <span class="leg-pill mist" id="legSkipPill">Skipped (0)</span>
+          </div>
         </div>
-        <div class="kpi-grid">
-          <div class="kpi-card sky"><div class="kpi-label">Gross Marks</div><div class="kpi-value" id="kpiGross">0</div></div>
-          <div class="kpi-card rose"><div class="kpi-label">Negative</div><div class="kpi-value" id="kpiNeg">0</div></div>
-          <div class="kpi-card mint"><div class="kpi-label">Correct</div><div class="kpi-value" id="kpiCorrect">0</div></div>
-          <div class="kpi-card rose"><div class="kpi-label">Wrong</div><div class="kpi-value" id="kpiWrong">0</div></div>
-          <div class="kpi-card mist"><div class="kpi-label">Skipped</div><div class="kpi-value" id="kpiSkipped">0</div></div>
-          <div class="kpi-card lavender"><div class="kpi-label">Time Taken</div><div class="kpi-value" id="kpiTime">00:00</div></div>
+
+        <div class="m3-res-kpi-grid">
+          <div class="kpi-card sky"><div class="kpi-label">Gross Marks</div><div class="kpi-value" id="kpiGross">+0</div><div class="kpi-sub" id="kpiGrossSub">+1 per correct</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">Negative Penalty</div><div class="kpi-value" id="kpiNeg">&minus;0</div><div class="kpi-sub" id="kpiNegSub">&minus;0.25 per wrong</div></div>
+          <div class="kpi-card mint"><div class="kpi-label">Correct</div><div class="kpi-value" id="kpiCorrect">0</div><div class="kpi-sub" id="kpiCorrectSub">0% of Qs</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">Incorrect</div><div class="kpi-value" id="kpiWrong">0</div><div class="kpi-sub" id="kpiWrongSub">0% of Qs</div></div>
+          <div class="kpi-card mist"><div class="kpi-label">Skipped</div><div class="kpi-value" id="kpiSkipped">0</div><div class="kpi-sub" id="kpiSkippedSub">0 marks left</div></div>
+          <div class="kpi-card lavender"><div class="kpi-label">Time &amp; Pace</div><div class="kpi-value" id="kpiTime">00:00</div><div class="kpi-sub" id="kpiPaceSub">Avg 0s / Q</div></div>
         </div>
       </div>
 
+      <!-- 3. Difficulty & Time Pacing Insights Row -->
+      <div class="m3-insights-grid">
+        <div class="card-surface m3-insight-card">
+          <h3>Difficulty Performance</h3>
+          <div id="resDiffBarsWrap" class="m3-diff-bars"></div>
+        </div>
+        <div class="card-surface m3-insight-card">
+          <h3>Time Efficiency</h3>
+          <div class="m3-pacing-pills">
+            <div class="pacing-pill mint"><span class="p-k">Avg Time (Correct)</span><strong class="p-v" id="paceAvgCorrect">0s</strong></div>
+            <div class="pacing-pill rose"><span class="p-k">Avg Time (Wrong)</span><strong class="p-v" id="paceAvgWrong">0s</strong></div>
+            <div class="pacing-pill sky"><span class="p-k">Time Saved</span><strong class="p-v" id="paceTimeSaved">00:00</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Section / Subject / Unit Breakdown Cards -->
       <div class="card-surface">
-        <h2>Section-Wise Performance</h2>
-        <div class="section-table-wrap" style="margin-bottom:0;">
-          <table class="data-table">
-            <thead><tr><th>Section</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Score</th><th>Accuracy</th></tr></thead>
-            <tbody id="resSectionTbody"></tbody>
-          </table>
-        </div>
+        <h2 style="margin-bottom:12px;">Section &amp; Unit Breakdown</h2>
+        <div id="resBreakdownCards" class="m3-breakdown-list"></div>
       </div>
 
+      <!-- 5. Upgraded M3 Solution Review Studio -->
       <div class="card-surface" id="solutionsAnchor">
-        <h2>Solution Review</h2>
-        <div class="review-tabs">
-          <button type="button" class="review-tab active" data-review-filter="all">All <span class="review-count" id="revCntAll">0</span></button>
-          <button type="button" class="review-tab" data-review-filter="correct">Correct <span class="review-count" id="revCntCorrect">0</span></button>
-          <button type="button" class="review-tab" data-review-filter="incorrect">Incorrect <span class="review-count" id="revCntIncorrect">0</span></button>
-          <button type="button" class="review-tab" data-review-filter="skipped">Skipped <span class="review-count" id="revCntSkipped">0</span></button>
+        <h2 style="margin-bottom:10px;">Solution Review Studio</h2>
+        <div class="m3-rev-sticky-bar">
+          <div class="review-tabs" style="margin-bottom:8px;">
+            <button type="button" class="review-tab active" data-review-filter="all">All <span class="review-count" id="revCntAll">0</span></button>
+            <button type="button" class="review-tab" data-review-filter="correct">Correct <span class="review-count" id="revCntCorrect">0</span></button>
+            <button type="button" class="review-tab" data-review-filter="incorrect">Incorrect <span class="review-count" id="revCntIncorrect">0</span></button>
+            <button type="button" class="review-tab" data-review-filter="skipped">Skipped <span class="review-count" id="revCntSkipped">0</span></button>
+          </div>
+          <div class="studio-chips" id="revDiffChips" style="margin-bottom:8px;">
+            <button type="button" class="filter-pill active" data-rev-diff="all">All Levels</button>
+            <button type="button" class="filter-pill" data-rev-diff="easy">Easy</button>
+            <button type="button" class="filter-pill" data-rev-diff="medium">Medium</button>
+            <button type="button" class="filter-pill" data-rev-diff="hard">Hard</button>
+          </div>
+          <div class="m3-jump-strip" id="resJumpStrip" aria-label="Jump to question"></div>
         </div>
         <div id="reviewList"></div>
       </div>
@@ -542,8 +637,8 @@
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
   <script src="syllabus-data.js"></script>
-  <script src="speed-gym.js?v=3.9"></script>
-  <script src="app.js?v=3.9"></script>
+  <script src="speed-gym.js?v=4.0"></script>
+  <script src="app.js?v=4.0"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

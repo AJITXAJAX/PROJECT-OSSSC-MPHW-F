@@ -1,13 +1,11 @@
-/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v3.2 (GitHub Pages) */
-const CACHE_NAME = "osssc-cbt-v19";
+/* Lightweight App-Shell Service Worker for OSSSC MPHW(F) CBT Portal v4.0 (GitHub Pages) */
+const CACHE_NAME = "osssc-cbt-v20";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./admin.html",
   "./styles.css",
   "./m3-tokens.css",
   "./app.js",
-  "./admin.js",
   "./speed-gym.js",
   "./config.js",
   "./motion-utils.js",
@@ -49,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Network-First with cache fallback for ALL same-origin HTML/CSS/JS/JSON assets
-  // and dynamic routes so GitHub Pages updates appear immediately when online.
+  // so GitHub Pages updates appear immediately when online.
   event.respondWith(
     fetch(req)
       .then((res) => {
