@@ -756,6 +756,7 @@
       el("resSyncStatus").textContent = "Synced";
       el("resSyncStatus").className = "tonal-pill success";
       refreshCatalogMeta();
+      loadHomeStudentStats();
     } catch (_) {
       enqueue(submitPayload);
       el("resSyncStatus").textContent = "Saved offline";
@@ -1175,11 +1176,18 @@
     if (el(pair[1])) el(pair[1]).style.display = mode === "table" ? "block" : "none";
   }
 
+  function calcNetScorePct(obj) {
+    if (obj && obj.netScorePct !== undefined && obj.netScorePct !== null && obj.netScorePct !== "") {
+      return Number(obj.netScorePct) || 0;
+    }
+    return (obj && obj.maxMarks > 0) ? +((Number(obj.netMarks) / Number(obj.maxMarks)) * 100).toFixed(2) : 0;
+  }
+
   function renderPerfSubjects() {
     if (!perfCache) return;
     const s = perfCache.summary || {};
     const subjArr = Object.entries(s.subjectBreakdown || {})
-      .map(([name, v]) => Object.assign({ name: cleanMixedLabel(name, "Mixed") }, v))
+      .map(([name, v]) => Object.assign({ name: cleanMixedLabel(name, "Mixed") }, v, { netScorePct: calcNetScorePct(v) }))
       .sort((a, b) => (a.name === "Mixed" ? 1 : b.name === "Mixed" ? -1 : a.accuracy - b.accuracy));
 
     const pts = subjArr.map((v) => ({
@@ -1223,7 +1231,7 @@
       label: `${cleanMixedLabel(u.unit, "Mixed")} (${cleanMixedLabel(u.subject, "Mixed")})`,
       shortLabel: cleanMixedLabel(u.unit, "Mixed"),
       acc: u.accuracy || 0,
-      net: u.netScorePct || 0,
+      net: calcNetScorePct(u),
       rw: `${u.correct || 0} / ${u.incorrect || 0}`,
       marks: `${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}`
     }));
@@ -1239,7 +1247,7 @@
           <td class="tabular">${u.correct || 0}</td>
           <td class="tabular">${u.incorrect || 0}</td>
           <td class="tabular">${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}</td>
-          <td class="tabular">${fmtNum(u.netScorePct)}%</td>
+          <td class="tabular">${fmtNum(calcNetScorePct(u))}%</td>
           <td class="tabular"><strong>${fmtNum(u.accuracy)}%</strong></td>
           <td class="tabular">${u.timedQs > 0 ? fmtNum(u.avgSec) + "s/Q" : "Untimed"}</td>
         </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No unit attempts match this filter.</td></tr>`;
@@ -1262,7 +1270,7 @@
       label: `${cleanMixedLabel(c.content, "Mixed")} (${cleanMixedLabel(c.unit, "Mixed")})`,
       shortLabel: cleanMixedLabel(c.content, "Mixed"),
       acc: c.accuracy || 0,
-      net: c.netScorePct || 0,
+      net: calcNetScorePct(c),
       rw: `${c.correct || 0} / ${c.incorrect || 0}`,
       marks: `${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)}`
     }));
@@ -1357,7 +1365,6 @@
       });
       renderLineChart(el("perfHistGraph"), histPts, { emptyText: "No test history yet." });
       applyPerfViewMode("hist");
-      const hist = Array.isArray(data.history) ? data.history : [];
       el("perfHistoryTbody").innerHTML = hist.map((h) => {
         const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
         const timePace = (h.source === "Google Form" || !h.timeTakenSec)
