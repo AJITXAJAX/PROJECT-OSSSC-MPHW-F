@@ -215,8 +215,8 @@ window.SpeedGym = (() => {
     stopTimers();
     mathRunning = false;
     const acc = mathStats.attempted > 0 ? Math.round((mathStats.correct / mathStats.attempted) * 100) : 0;
-    const xpPreview = Math.max(0, Math.round((mathStats.correct - mathStats.wrong * 0.25) * 10) / 100);
-    let syncText = `Est. XP: +${xpPreview}`;
+    const scorePreview = Math.max(0, Math.round((mathStats.correct - mathStats.wrong * 0.25) * 10) / 100);
+    let syncText = `Est. Skill Points: +${scorePreview}`;
     const res = await opts.onSyncLog({
       module: "SPEED_MATH",
       category: mathOp.toUpperCase(),
@@ -225,7 +225,7 @@ window.SpeedGym = (() => {
       wrong: mathStats.wrong,
       durationSec: mathDurationSec
     });
-    if (res && res.ok) syncText = `Synced! +${res.xpEarned} XP earned`;
+    if (res && res.ok) syncText = `Synced! +${res.xpEarned} Skill Points earned`;
     else if (res && res.queued) syncText = `Saved offline (will sync)`;
 
     render();
@@ -240,8 +240,8 @@ window.SpeedGym = (() => {
     stopTimers();
     engRunning = false;
     const acc = engStats.attempted > 0 ? Math.round((engStats.correct / engStats.attempted) * 100) : 0;
-    const xpPreview = Math.max(0, Math.round((engStats.correct - engStats.wrong * 0.25) * 10) / 100);
-    let syncText = `Est. XP: +${xpPreview}`;
+    const scorePreview = Math.max(0, Math.round((engStats.correct - engStats.wrong * 0.25) * 10) / 100);
+    let syncText = `Est. Skill Points: +${scorePreview}`;
     const res = await opts.onSyncLog({
       module: "SPEED_ENGLISH",
       category: engMode.toUpperCase(),
@@ -250,7 +250,7 @@ window.SpeedGym = (() => {
       wrong: engStats.wrong,
       durationSec: engDurationSec
     });
-    if (res && res.ok) syncText = `Synced! +${res.xpEarned} XP earned`;
+    if (res && res.ok) syncText = `Synced! +${res.xpEarned} Skill Points earned`;
     else if (res && res.queued) syncText = `Saved offline (will sync)`;
 
     render();
@@ -337,7 +337,7 @@ window.SpeedGym = (() => {
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
               <div>
                 <h2 style="margin-bottom:2px;">HSC Arithmetic Speed Sprint</h2>
-                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Today's target: <strong>${mathDaily} / 100</strong> questions (${mathPct}%) &bull; +0.1 XP per net correct (25 XP/day cap)</p>
+                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Today's target: <strong>${mathDaily} / 100</strong> questions (${mathPct}%) &bull; +0.1 Skill Points per net correct (25 pts/day cap)</p>
               </div>
               <div class="progress-ring-pill">${mathPct}% Daily</div>
             </div>

@@ -95,10 +95,10 @@
 
     el("inspBody").innerHTML = `
       <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr); margin-bottom:14px;">
-        <div class="kpi-card sky"><div class="kpi-label">Total XP</div><div class="kpi-value">${fmtNum(m.totalXp)}</div></div>
+        <div class="kpi-card sky"><div class="kpi-label">Total Score</div><div class="kpi-value">${fmtNum(m.totalScore !== undefined ? m.totalScore : m.totalXp)}</div></div>
         <div class="kpi-card mint"><div class="kpi-label">Accuracy</div><div class="kpi-value">${fmtNum(m.accuracy)}%</div></div>
-        <div class="kpi-card peach"><div class="kpi-label">Speed Math XP</div><div class="kpi-value">${fmtNum(m.speedMathXp)}</div></div>
-        <div class="kpi-card lavender"><div class="kpi-label">Speed Eng XP</div><div class="kpi-value">${fmtNum(m.speedEnglishXp)}</div></div>
+        <div class="kpi-card peach"><div class="kpi-label">Speed Math Score</div><div class="kpi-value">${fmtNum(m.speedMathScore !== undefined ? m.speedMathScore : m.speedMathXp)}</div></div>
+        <div class="kpi-card lavender"><div class="kpi-label">Speed Eng Score</div><div class="kpi-value">${fmtNum(m.speedEnglishScore !== undefined ? m.speedEnglishScore : m.speedEnglishXp)}</div></div>
       </div>
       <h4 style="font-size:13px; margin-bottom:6px;">Top Weakest Sub-Contents</h4>
       <div style="margin-bottom:14px;">
@@ -114,8 +114,8 @@
 
   function exportMasterCsv() {
     const rows = overview.masterTracker || [];
-    const headers = ["Roll No","Name","Batch","Attempted","Correct","Incorrect","Error Corrected","Accuracy %","CBT XP","Speed Math XP","Speed English XP","Total XP","Streak"];
-    const csv = [headers.join(",")].concat(rows.map((m) => [m.studentId, `"${m.studentName}"`, `"${m.batch}"`, m.totalAttempted, m.correct, m.incorrect, m.errorCorrected, m.accuracy, m.cbtXp, m.speedMathXp, m.speedEnglishXp, m.totalXp, m.streak].join(","))).join("\n");
+    const headers = ["Roll No","Name","Batch","Attempted","Correct","Incorrect","Error Corrected","Accuracy %","Quiz Score","Speed Math Score","Speed English Score","Total Score"];
+    const csv = [headers.join(",")].concat(rows.map((m) => [m.studentId, `"${m.studentName}"`, `"${m.batch}"`, m.totalAttempted, m.correct, m.incorrect, m.errorCorrected, m.accuracy, m.quizScore ?? m.cbtXp, m.speedMathScore ?? m.speedMathXp, m.speedEnglishScore ?? m.speedEnglishXp, m.totalScore ?? m.totalXp].join(","))).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     a.download = "osssc-master-tracker.csv";

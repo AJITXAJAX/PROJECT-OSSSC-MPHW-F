@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.5" />
-  <link rel="stylesheet" href="styles.css?v=3.5" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.6" />
+  <link rel="stylesheet" href="styles.css?v=3.6" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background (auto-hidden during live CBT exam) -->
@@ -122,7 +122,10 @@
                 <h1 id="heroPortalHeading">Welcome back!</h1>
               </div>
               <div class="hero-chip-row">
-                <span class="info-chip" id="xpLevelBadge">Level 1 &bull; 0 XP</span>
+                <span class="info-chip" id="xpLevelBadge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span id="xpLevelBadgeText">Total Score: 0 pts</span>
+                </span>
                 <span class="info-chip" id="examCountdownChip" style="display:none;">Exam Countdown</span>
               </div>
             </div>
@@ -168,7 +171,7 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
               <div>
                 <h2 style="margin-bottom:2px;">Q/A Vault &amp; Error Lab</h2>
-                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Every question attempted across CBT &amp; Legacy tests. Fix mistakes to earn +0.5 Error Recovery XP.</p>
+                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Every question you have attempted in one unified bank. Fix mistakes untimed with 2-chance guided practice.</p>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="launchErrorArenaBtn">Reattempt Incorrect (Untimed)</button>
             </div>
@@ -180,29 +183,25 @@
               <button type="button" class="review-tab" data-vault-status="ERROR_CORRECTED">Error Corrected <span class="review-count" id="vCntFixed">0</span></button>
             </div>
 
-            <div class="v3-filter-grid">
+            <div class="v3-filter-grid-2">
               <select id="vaultSubjectFilter"><option value="">All Subjects</option></select>
-              <select id="vaultSourceFilter">
-                <option value="">All Sources (CBT + Legacy)</option>
-                <option value="CBT">CBT Only</option>
-                <option value="LEGACY">Legacy Forms Only</option>
-              </select>
-              <input type="search" id="vaultSearchInput" placeholder="Search question text or unit..." />
+              <input type="search" id="vaultSearchInput" placeholder="Search question or topic..." />
             </div>
 
             <div id="vaultList"></div>
+            <div id="vaultPaginationBar" class="vault-pagination-bar" style="display:none;"></div>
           </div>
         </div>
 
         <!-- TAB 3: ANALYTICS & SYLLABUS -->
         <div id="tab-analytics" class="v3-tab-pane">
           <div class="kpi-grid" style="margin-bottom:14px;">
-            <div class="kpi-card sky"><div class="kpi-label">Total XP</div><div class="kpi-value" id="anTotalXp">0</div></div>
+            <div class="kpi-card sky"><div class="kpi-label">Total Score</div><div class="kpi-value" id="anTotalXp">0</div></div>
+            <div class="kpi-card mist"><div class="kpi-label">Total Attempted</div><div class="kpi-value" id="anAttempted">0</div></div>
             <div class="kpi-card mint"><div class="kpi-label">Correct</div><div class="kpi-value" id="anCorrect">0</div></div>
             <div class="kpi-card rose"><div class="kpi-label">Incorrect</div><div class="kpi-value" id="anIncorrect">0</div></div>
             <div class="kpi-card lavender"><div class="kpi-label">Error Corrected</div><div class="kpi-value" id="anFixed">0</div></div>
             <div class="kpi-card peach"><div class="kpi-label">Accuracy %</div><div class="kpi-value" id="anAccuracy">0%</div></div>
-            <div class="kpi-card mist"><div class="kpi-label">Active Streak</div><div class="kpi-value" id="anStreak">0d</div></div>
           </div>
 
           <div class="card-surface">
@@ -229,26 +228,22 @@
           <div id="speedGymMount"></div>
         </div>
 
-        <!-- TAB 5: LEADERBOARD -->
+        <!-- TAB 5: SINGLE UNIFIED LEADERBOARD -->
         <div id="tab-leaderboard" class="v3-tab-pane">
           <div class="card-surface">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-              <h2 style="margin-bottom:0;">Leaderboard</h2>
-              <div class="btn-row">
-                <button type="button" class="filter-pill active" data-lb-mode="xp">Overall XP</button>
-                <button type="button" class="filter-pill" data-lb-mode="test">Per-Test CBT</button>
-                <button type="button" class="filter-pill" data-lb-mode="errors">Error Recovery</button>
+            <div class="lb-header-bar">
+              <div>
+                <h2 style="margin-bottom:2px;">Class Leaderboard</h2>
+                <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant);">Ranked by Total Score (+1 Correct, &minus;0.25 Wrong)</p>
               </div>
+              <input type="search" id="lbSearchInput" placeholder="Search student name or Roll No..." style="width:100%; max-width:260px; padding:10px 12px; border-radius:12px; border:1px solid var(--md-sys-color-outline-variant); background:var(--md-sys-color-surface-container-low);" />
             </div>
-            <div id="lbTestSelectWrap" style="display:none; margin-bottom:12px;">
-              <select id="lbTestSelect" style="max-width:340px;"></select>
-            </div>
-            <div id="lbPodium" class="v3-podium"></div>
-            <input type="search" id="lbSearchInput" placeholder="Search student name or Roll No..." style="width:100%; max-width:340px; padding:10px 12px; border-radius:12px; border:1px solid var(--md-sys-color-outline-variant); background:var(--md-sys-color-surface-container-low); margin:12px 0;" />
-            <div class="section-table-wrap" style="margin-bottom:0;">
+            <div id="lbStandingBanner" class="lb-standing-banner" role="status"></div>
+            <div id="lbPodium" class="lb-podium-v36"></div>
+            <div class="section-table-wrap" style="margin-bottom:0; overflow-x:auto;">
               <table class="data-table">
                 <thead>
-                  <tr><th>Rank</th><th>Student</th><th>Roll No</th><th>Score / XP</th><th>Accuracy</th><th>Fixed</th><th>Streak</th></tr>
+                  <tr><th>Rank</th><th>Student</th><th>Total Score</th><th>Attempted</th><th>Correct / Wrong</th><th>Accuracy</th><th>Errors Fixed</th></tr>
                 </thead>
                 <tbody id="lbTableBody"></tbody>
               </table>
@@ -288,7 +283,7 @@
           </table>
         </div>
         <ul class="instructions-list">
-          <li><strong>+1.0 mark (+1.0 XP)</strong> for correct, <strong>&minus;0.25 mark (&minus;0.25 XP)</strong> for wrong, <strong>0</strong> for skipped.</li>
+          <li><strong>+1.0 mark</strong> for correct, <strong>&minus;0.25 mark</strong> for wrong, <strong>0</strong> for skipped.</li>
           <li>Default time bound is <strong>60 seconds per question</strong>. Exam auto-submits at <strong>00:00</strong>.</li>
           <li>Every attempt syncs automatically to your Q/A Vault so you can review and fix mistakes later.</li>
         </ul>
@@ -463,7 +458,7 @@
     <div class="modal-card">
       <div class="auth-progress-track" aria-hidden="true"><div class="auth-progress-bar"></div></div>
       <h3>Student Profile</h3>
-      <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your canonical Roll No &amp; Name to sync Q/A Vault, XP, and Analytics.</p>
+      <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:12px;">Enter your canonical Roll No &amp; Name to sync Q/A Vault, Score, and Analytics.</p>
       <div class="field" style="margin-bottom:10px;"><label for="profNameInput">Full Name</label><input type="text" id="profNameInput" placeholder="Enter your full name" autocomplete="name" /></div>
       <div class="field" style="margin-bottom:10px;"><label for="profRollInput">Roll No</label><input type="text" id="profRollInput" placeholder="Enter your Roll No (e.g., MPHW-XXXXX)" autocomplete="off" /></div>
       <div id="profErr" class="form-error" role="alert" style="margin-bottom:12px;"></div>
@@ -476,11 +471,14 @@
     </div>
   </div>
 
-  <!-- 2-Chance Guided Error Correction Arena Modal -->
+  <!-- 2-Chance Guided Error Correction Arena Modal (Optimistic Instant UI + Free Navigation) -->
   <div id="arenaModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:600px; max-height:90vh; overflow-y:auto;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-        <span class="mode-badge mode-section_wise" id="arenaProgressBadge">Error Lab 1/1</span>
+    <div class="modal-card" style="max-width:640px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="mode-badge mode-section_wise" id="arenaProgressBadge">Error Lab 1/1</span>
+          <span class="arena-sync-chip" id="arenaSyncChip" style="display:none;">Saved ✓</span>
+        </div>
         <button type="button" class="btn btn-surface btn-sm" id="arenaCloseBtn">Close</button>
       </div>
       <p id="arenaMetaLine" style="font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-bottom:6px;"></p>
@@ -488,8 +486,14 @@
       <div id="arenaOptions" class="options-list"></div>
       <div id="arenaFeedback" class="status-msg" style="margin-top:12px;"></div>
       <div id="arenaSolutionBox" class="solution-box" style="display:none;"></div>
-      <div class="btn-row" style="justify-content:flex-end; margin-top:14px;">
-        <button type="button" class="btn btn-primary" id="arenaNextBtn" style="display:none;">Next Error &rarr;</button>
+      <div class="arena-nav-bar">
+        <button type="button" class="btn btn-surface btn-sm" id="arenaPrevBtn">&larr; Prev</button>
+        <div class="arena-jump-group">
+          <input type="number" id="arenaJumpInput" class="arena-jump-input" min="1" value="1" aria-label="Jump to error number" />
+          <span id="arenaJumpTotal">/ 1</span>
+          <button type="button" class="btn btn-tonal btn-sm" id="arenaJumpGoBtn">Go</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="arenaNextBtn">Skip / Next &rarr;</button>
       </div>
     </div>
   </div>
@@ -497,8 +501,8 @@
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
   <script src="syllabus-data.js"></script>
-  <script src="speed-gym.js?v=3.5"></script>
-  <script src="app.js?v=3.5"></script>
+  <script src="speed-gym.js?v=3.6"></script>
+  <script src="app.js?v=3.6"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

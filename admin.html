@@ -12,8 +12,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=3.5" />
-  <link rel="stylesheet" href="styles.css?v=3.5" />
+  <link rel="stylesheet" href="m3-tokens.css?v=3.6" />
+  <link rel="stylesheet" href="styles.css?v=3.6" />
 </head>
 <body>
   <!-- Expressive M3 Ambient Background -->
@@ -90,6 +90,7 @@
         <button type="button" class="filter-pill" data-atab="tests">3. Test Manager</button>
         <button type="button" class="filter-pill" data-atab="qa">4. Q/A Enrichment</button>
         <button type="button" class="filter-pill" data-atab="roster">5. Roster &amp; Settings</button>
+        <button type="button" class="filter-pill" data-atab="manual">6. User Manual</button>
       </div>
 
       <div id="adminGlobalMsg" class="status-msg" style="margin-bottom:14px;"></div>
@@ -102,7 +103,7 @@
           <div class="kpi-card mist"><div class="kpi-label">Q/A Bank Rows</div><div class="kpi-value" id="admQaRows">0</div></div>
           <div class="kpi-card mint"><div class="kpi-label">Batch Accuracy</div><div class="kpi-value" id="admAvgAcc">0%</div></div>
           <div class="kpi-card peach"><div class="kpi-label">Errors Corrected</div><div class="kpi-value" id="admTotalFixed">0</div></div>
-          <div class="kpi-card sky"><div class="kpi-label">Avg Total XP</div><div class="kpi-value" id="admAvgXp">0</div></div>
+          <div class="kpi-card sky"><div class="kpi-label">Avg Score</div><div class="kpi-value" id="admAvgXp">0</div></div>
         </div>
         <div class="card-surface">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
@@ -115,7 +116,7 @@
           <div class="section-table-wrap" style="margin-bottom:0;">
             <table class="data-table">
               <thead>
-                <tr><th>Roll No</th><th>Student</th><th>Att.</th><th>Correct</th><th>Wrong</th><th>Fixed</th><th>Acc %</th><th>CBT XP</th><th>Skill XP</th><th>Total XP</th></tr>
+                <tr><th>Roll No</th><th>Student</th><th>Att.</th><th>Correct</th><th>Wrong</th><th>Fixed</th><th>Acc %</th><th>Quiz Score</th><th>Skill Score</th><th>Total Score</th></tr>
               </thead>
               <tbody id="masterTrackerTbody"></tbody>
             </table>
@@ -258,12 +259,78 @@
             <div class="field" style="margin-bottom:10px;"><label for="setInstInput">Institute Name</label><input type="text" id="setInstInput" /></div>
             <div class="field" style="margin-bottom:10px;"><label for="setExamDateInput">Target Exam Date</label><input type="date" id="setExamDateInput" /></div>
             <div class="field" style="margin-bottom:10px;"><label for="setNoticeInput">Pinned Announcement</label><textarea id="setNoticeInput" rows="2"></textarea></div>
-            <div class="field" style="margin-bottom:10px;"><label for="setErrXpInput">Error Recovery XP</label><input type="number" step="0.1" id="setErrXpInput" /></div>
+            <div class="field" style="margin-bottom:10px;"><label for="setErrXpInput">Error Recovery Score</label><input type="number" step="0.1" id="setErrXpInput" /></div>
             <div class="field" style="margin-bottom:12px;">
               <label><input type="checkbox" id="setStrictAuthChk" style="width:auto; margin-right:6px;" /> Require Roster Auth (Strict)</label>
             </div>
             <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
           </section>
+        </div>
+      </section>
+      <!-- TAB 6: BUILT-IN TEACHER USER MANUAL & DATABASE GUIDE -->
+      <section id="atab-manual" class="v3-tab-pane">
+        <div class="card-surface">
+          <h2>Teacher User Manual &amp; Database Guide</h2>
+          <p style="font-size:13px; color:var(--md-sys-color-on-surface-variant); margin-bottom:14px;">Everything you need to run the OSSSC MPHW(F) CBT Portal, manage tests, enrich questions, and keep your Google Sheet clean.</p>
+
+          <details class="manual-acc" open>
+            <summary>Section A — Portal Overview &amp; Daily Workflow <span>▾</span></summary>
+            <div class="manual-acc-body">
+              <ul>
+                <li><strong>Unified Scoring:</strong> Every question is scored identically on one ground: <strong>+1.0</strong> Correct, <strong>&minus;0.25</strong> Wrong, <strong>0</strong> Skipped. <code>Total Score = max(0, (Correct &times; 1) &minus; (Wrong &times; 0.25))</code>.</li>
+                <li><strong>Single Leaderboard:</strong> All students rank on one board strictly by <strong>Total Score</strong>, tie-broken by higher <strong>Accuracy %</strong>, then higher <strong>Total Attempted</strong>.</li>
+                <li><strong>Student Flow:</strong> Take timed CBT exams (<code>60s/Q</code> default) &rarr; review/fix mistakes untimed in <strong>Q/A Vault &amp; Error Lab</strong> (2-chance guided mode with instant Prev/Next/Jump) &rarr; check <strong>Analytics</strong> &rarr; drill <strong>Skill Gym</strong> &rarr; track rank on <strong>Ranks</strong>.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="manual-acc">
+            <summary>Section B — Teacher Command Center Tab-by-Tab Guide <span>▾</span></summary>
+            <div class="manual-acc-body">
+              <ol>
+                <li><strong>1. Master Tracker:</strong> Batch KPIs + click any student row to open the slide-over <strong>Student Inspector</strong>. Click <strong>Rebuild Trackers</strong> after manual sheet edits, or <strong>Export CSV</strong>.</li>
+                <li><strong>2. Syllabus Gap Radar:</strong> Filter by batch or individual student to spot weak sub-contents (<code>HIGH</code>, <code>MEDIUM</code>, <code>STRONG</code>, <code>UNPRACTICED</code>). Use <strong>Copy Prompt</strong> to generate a targeted 25-Q test in Gemini.</li>
+                <li><strong>3. Test Manager:</strong> Paste/upload <code>OSSSC_MPHWF_QUIZ_V1</code> JSON, set optional <strong>Cutoff Marks</strong>, validate, and publish. Always prefer <strong>Retire</strong> over <strong>Delete</strong> to preserve historical Q/A data.</li>
+                <li><strong>4. Q/A Enrichment:</strong> Export 50 unique pending questions &rarr; enrich Solutions / Sub-Content in Gemini &rarr; paste/upload JSON back &rarr; click <strong>Apply Updates &amp; Rebuild Trackers</strong>.</li>
+                <li><strong>5. Roster &amp; Settings:</strong> Add students (blank Roll No auto-generates an unpredictable <code>MPHW-XXXXX</code> code). Toggle strict roster auth, pinned announcement, target exam date, and error recovery score.</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="manual-acc">
+            <summary>Section C — Result Database Reference Map <span>▾</span></summary>
+            <div class="manual-acc-body">
+              <div class="section-table-wrap" style="margin-bottom:12px;">
+                <table class="data-table">
+                  <thead><tr><th>Active v3.0 Tab</th><th>Purpose</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>QA-BANK</strong></td><td>Master question-by-question attempt log (A–V, includes Row Key for deduplication)</td></tr>
+                    <tr><td><strong>MASTER-TRACKER</strong></td><td>Pre-aggregated per-student KPIs &amp; unified Total Score</td></tr>
+                    <tr><td><strong>SYLLABUS-TRACKER</strong></td><td>Sub-content accuracy, weakness priority &amp; Gap Radar data</td></tr>
+                    <tr><td><strong>TEST-BANK</strong></td><td>Published CBT quizzes (JSON split across 40k-char cells)</td></tr>
+                    <tr><td><strong>TEST-SUBMISSIONS</strong></td><td>One summary row per submitted test attempt</td></tr>
+                    <tr><td><strong>STUDENTS</strong></td><td>Authorized roster with Roll No, Name, Batch, Status &amp; Linked Emails</td></tr>
+                    <tr><td><strong>SKILL-GYM-LOGS</strong></td><td>Speed Math &amp; Speed English drill history</td></tr>
+                    <tr><td><strong>PORTAL-SETTINGS</strong></td><td>Global key-value configuration</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p><strong>Legacy v2.0 Archive Tabs (keep as backup, do not edit):</strong> <code>STUDENT-RESULTS</code>, <code>ERROR-BANK</code>, <code>LEGACY-UNIT-COUNTS</code>, <code>QUESTION-ANALYTICS</code>, <code>WEAK-UNITS-SUMMARY</code>, <code>SYLLABUS-PROGRESS</code>.</p>
+              <p style="margin-top:6px;"><strong>Safety Rules:</strong> Never rename Row 1 column headers or delete <code>Row Key</code> (Col Q). Always run <strong>OSSSC Portal Setup &rarr; Rebuild Master &amp; Syllabus Trackers</strong> after manual edits.</p>
+            </div>
+          </details>
+
+          <details class="manual-acc">
+            <summary>Section D — Troubleshooting &amp; Maintenance <span>▾</span></summary>
+            <div class="manual-acc-body">
+              <ul>
+                <li><strong>Backend changes not live?</strong> In Apps Script, click <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; Version: New version &rarr; Deploy</strong> (same URL).</li>
+                <li><strong>Stale browser UI?</strong> Press <code>Ctrl + Shift + R</code>. Service Worker <code>osssc-cbt-v16</code> uses Network-First so updates appear immediately online.</li>
+                <li><strong>Duplicate legacy submissions?</strong> Run <strong>OSSSC Portal Setup &rarr; Deduplicate TEST-SUBMISSIONS</strong>.</li>
+                <li><strong>Reset test-corrected errors?</strong> Run <strong>OSSSC Portal Setup &rarr; Reset Error Corrections (Testing)</strong> (asks confirmation first).</li>
+              </ul>
+            </div>
+          </details>
         </div>
       </section>
     </div>
@@ -281,6 +348,6 @@
 
   <script src="config.js"></script>
   <script src="motion-utils.js"></script>
-  <script src="admin.js?v=3.5"></script>
+  <script src="admin.js?v=3.6"></script>
 </body>
 </html>

@@ -314,14 +314,16 @@
     sel.value = cur;
   }
 
+  let vaultPage = 1;
+  const VAULT_PAGE_SIZE = 50;
+  let arenaStateMap = {}; // remembers answered state per rowKey during Error Lab session
+
   function getFilteredVaultItems() {
     const subj = el("vaultSubjectFilter").value;
-    const src = el("vaultSourceFilter").value;
     const q = el("vaultSearchInput").value.trim().toLowerCase();
     return qaBankItems.filter((it) => {
       if (vaultStatusFilter !== "ALL" && it.status !== vaultStatusFilter) return false;
       if (subj && it.subject !== subj) return false;
-      if (src && it.sourceType !== src) return false;
       if (q && !(it.question + " " + it.chapter + " " + it.content).toLowerCase().includes(q)) return false;
       return true;
     });
@@ -337,9 +339,21 @@
 
     const list = getFilteredVaultItems();
     const wrap = el("vaultList");
-    if (!list.length) { wrap.innerHTML = `<div class="empty-state">No questions match these filters.</div>`; return; }
+    const pagBar = el("vaultPaginationBar");
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty-state">No questions match these filters.</div>`;
+      if (pagBar) pagBar.style.display = "none";
+      return;
+    }
 
-    wrap.innerHTML = list.slice(0, 100).map((it) => {
+    const totalPages = Math.max(1, Math.ceil(list.length / VAULT_PAGE_SIZE));
+    if (vaultPage > totalPages) vaultPage = totalPages;
+    if (vaultPage < 1) vaultPage = 1;
+    const startIdx = (vaultPage - 1) * VAULT_PAGE_SIZE;
+    const endIdx = Math.min(list.length, startIdx + VAULT_PAGE_SIZE);
+    const slice = list.slice(startIdx, endIdx);
+
+    wrap.innerHTML = slice.map((it) => {
       const cls = it.status === "CORRECT" ? "rs-correct" : (it.status === "ERROR_CORRECTED" ? "rs-correct" : (it.status === "INCORRECT" ? "rs-wrong" : "rs-skipped"));
       const solHtml = it.solution
         ? `<div class="solution-box"><h4>Solution</h4><p style="font-size:13.5px; white-space:pre-line;">${esc(it.solution)}</p></div>`
@@ -349,7 +363,6 @@
           <div class="q-header">
             <div class="q-header-left">
               <span class="review-status-pill ${cls}">${esc(it.status.replace("_", " "))}</span>
-              <span class="source-tag">${esc(it.sourceType)}</span>
               <span class="marks-tag">${esc(it.timeTaken || "Untimed")}</span>
             </div>
             <span style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant);">${esc(it.subject)} &bull; ${esc(it.chapter)}</span>
@@ -359,11 +372,30 @@
           ${solHtml}
         </article>`;
     }).join("");
+
+    if (pagBar) {
+      pagBar.style.display = "flex";
+      pagBar.innerHTML = `
+        <span>Showing ${startIdx + 1}–${endIdx} of ${list.length}</span>
+        <div class="btn-row" style="gap:6px;">
+          <button type="button" class="btn btn-surface btn-sm" id="vPrevPageBtn" ${vaultPage <= 1 ? "disabled" : ""}>&larr; Prev</button>
+          <span style="padding:0 6px;">Page ${vaultPage}/${totalPages}</span>
+          <button type="button" class="btn btn-surface btn-sm" id="vNextPageBtn" ${vaultPage >= totalPages ? "disabled" : ""}>Next &rarr;</button>
+          ${endIdx < list.length ? `<button type="button" class="btn btn-tonal btn-sm" id="vLoadMoreBtn">Load More (+50)</button>` : ""}
+        </div>`;
+      el("vPrevPageBtn")?.addEventListener("click", () => { vaultPage--; renderVault(); el("tab-vault").scrollIntoView({ behavior: "smooth" }); });
+      el("vNextPageBtn")?.addEventListener("click", () => { vaultPage++; renderVault(); el("tab-vault").scrollIntoView({ behavior: "smooth" }); });
+      el("vLoadMoreBtn")?.addEventListener("click", () => { vaultPage++; renderVault(); });
+    }
   }
 
   function parseOptionsString(raw) {
-    if (!raw) return [];
-    return String(raw).split(/\s*\|\s*/).map((s) => s.replace(/^[A-D]\)\s*/i, "").trim()).filter(Boolean).slice(0, 4);
+    if (!raw && raw !== 0) return [];
+    return String(raw)
+      .split(/\s*\|\s*/)
+      .map((s) => s.replace(/^[A-D]\)\s*/i, "").trim())
+      .filter((s) => s !== "")
+      .slice(0, 4);
   }
 
   function openErrorArena() {
@@ -371,19 +403,45 @@
     if (!pool.length) { alert("No incorrect questions in the current filter to reattempt!"); return; }
     arenaQueue = pool;
     arenaIdx = 0;
+    arenaStateMap = {};
     el("arenaModal").classList.add("show");
     renderArenaItem();
   }
 
+  function setArenaSyncChip(text, isOk) {
+    const chip = el("arenaSyncChip");
+    if (!chip) return;
+    if (!text) { chip.style.display = "none"; return; }
+    chip.style.display = "inline-flex";
+    chip.className = "arena-sync-chip" + (isOk ? " ok" : "");
+    chip.textContent = text;
+  }
+
   function renderArenaItem() {
     const item = arenaQueue[arenaIdx];
-    arenaTries = 0;
-    el("arenaProgressBadge").textContent = `Error Lab ${arenaIdx + 1}/${arenaQueue.length}`;
-    el("arenaMetaLine").textContent = `${item.subject} • ${item.chapter} • ${item.sourceName}`;
+    if (!item) return;
+    const saved = arenaStateMap[item.rowKey] || { tries: 0, wrongIdxs: [], resolved: false, failed: false, chosenIdx: -1 };
+    arenaTries = saved.tries;
+
+    el("arenaProgressBadge").textContent = `Error Lab ${arenaIdx + 1} / ${arenaQueue.length}`;
+    if (el("arenaJumpInput")) {
+      el("arenaJumpInput").value = String(arenaIdx + 1);
+      el("arenaJumpInput").max = String(arenaQueue.length);
+    }
+    if (el("arenaJumpTotal")) el("arenaJumpTotal").textContent = `/ ${arenaQueue.length}`;
+    if (el("arenaPrevBtn")) el("arenaPrevBtn").disabled = arenaIdx <= 0;
+    if (el("arenaNextBtn")) {
+      el("arenaNextBtn").textContent = arenaIdx + 1 < arenaQueue.length ? "Skip / Next →" : "Finish Lab";
+      el("arenaNextBtn").style.display = "inline-flex";
+    }
+    setArenaSyncChip("", false);
+
+    el("arenaMetaLine").textContent = `${item.subject} • ${item.chapter}`;
     el("arenaQuestion").textContent = item.question;
-    el("arenaFeedback").className = "status-msg";
-    el("arenaSolutionBox").style.display = "none";
-    el("arenaNextBtn").style.display = "none";
+    const fb = el("arenaFeedback");
+    const sol = el("arenaSolutionBox");
+    fb.className = "status-msg";
+    sol.style.display = "none";
 
     const opts = parseOptionsString(item.options);
     const wrap = el("arenaOptions");
@@ -394,45 +452,79 @@
       </button>
     `).join("");
 
+    // Restore prior session state when navigating Prev/Next
+    if (saved.wrongIdxs.length) {
+      saved.wrongIdxs.forEach((wi) => {
+        const b = wrap.querySelector(`[data-aopt="${wi}"]`);
+        if (b) { b.classList.add("is-wrong"); b.disabled = true; }
+      });
+    }
+    if (saved.resolved) {
+      const b = wrap.querySelector(`[data-aopt="${saved.chosenIdx}"]`);
+      if (b) b.classList.add("is-correct");
+      wrap.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      fb.className = "status-msg show ok";
+      fb.textContent = "Error Conquered! Added to Errors Fixed.";
+      revealArenaSolution(item);
+      return;
+    }
+    if (saved.failed) {
+      wrap.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      fb.className = "status-msg show err";
+      fb.textContent = `Correct Answer: ${item.correctAnswer}`;
+      revealArenaSolution(item);
+      return;
+    }
+
     const corrNorm = cleanLine(item.correctAnswer).replace(/^[A-D]\)\s*/i, "").toLowerCase();
     const corrLetter = (String(item.correctAnswer).match(/^([A-D])\)/i) || [])[1]?.toUpperCase();
 
     wrap.querySelectorAll("[data-aopt]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.aopt);
-        const isCorrect = (corrLetter && LETTERS[idx] === corrLetter) || (opts[idx] && opts[idx].toLowerCase() === corrNorm);
+        const isCorrect = (corrLetter && LETTERS[idx] === corrLetter) || (opts[idx] !== undefined && opts[idx].toLowerCase() === corrNorm);
         arenaTries++;
+        saved.tries = arenaTries;
+        arenaStateMap[item.rowKey] = saved;
 
         if (isCorrect) {
+          saved.resolved = true;
+          saved.chosenIdx = idx;
           btn.classList.add("is-correct");
           if (M) M.animateCelebrate(btn);
-          el("arenaFeedback").className = "status-msg show ok";
-          el("arenaFeedback").textContent = "Error Conquered! Syncing +0.5 XP...";
           wrap.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+          fb.className = "status-msg show ok";
+          fb.textContent = "Error Conquered! +1 Error Fixed.";
           item.status = "ERROR_CORRECTED";
           item.reattempt = "Corrected";
-          try {
-            const r = await postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: true });
-            el("arenaFeedback").textContent = `Error Conquered! +${r.xpAwarded || 0.5} XP awarded.`;
-          } catch (_) {
-            enqueuePending({ queueId: "re_" + item.rowKey, action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: true });
-          }
           revealArenaSolution(item);
+          // Optimistic background sync (0ms UI delay!)
+          setArenaSyncChip("Saving...", false);
+          postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: true })
+            .then(() => setArenaSyncChip("Saved ✓", true))
+            .catch(() => {
+              enqueuePending({ queueId: "re_" + item.rowKey, action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: true });
+              setArenaSyncChip("Queued", false);
+            });
         } else if (arenaTries < 2) {
+          if (!saved.wrongIdxs.includes(idx)) saved.wrongIdxs.push(idx);
           btn.classList.add("is-wrong");
           btn.disabled = true;
           if (M) M.animateShake(btn);
-          el("arenaFeedback").className = "status-msg show warn";
-          el("arenaFeedback").textContent = "Not quite — try one more time!";
+          fb.className = "status-msg show warn";
+          fb.textContent = "Not quite — try one more time!";
         } else {
+          if (!saved.wrongIdxs.includes(idx)) saved.wrongIdxs.push(idx);
+          saved.failed = true;
           btn.classList.add("is-wrong");
           wrap.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-          el("arenaFeedback").className = "status-msg show err";
-          el("arenaFeedback").textContent = `Correct Answer: ${item.correctAnswer}`;
-          try {
-            await postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: false });
-          } catch (_) {}
+          fb.className = "status-msg show err";
+          fb.textContent = `Correct Answer: ${item.correctAnswer}`;
           revealArenaSolution(item);
+          setArenaSyncChip("Saving...", false);
+          postToBackend({ action: "recordQAReattempt", studentId: currentStudent.id, rowKey: item.rowKey, isCorrect: false })
+            .then(() => setArenaSyncChip("Saved ✓", true))
+            .catch(() => setArenaSyncChip("Queued", false));
         }
       });
     });
@@ -442,9 +534,10 @@
     const sol = el("arenaSolutionBox");
     sol.innerHTML = `<h4>Solution</h4><p style="font-size:13.5px; white-space:pre-line;">${esc(item.solution || "Solution updating soon.")}</p>`;
     sol.style.display = "block";
-    const nextBtn = el("arenaNextBtn");
-    nextBtn.textContent = arenaIdx + 1 < arenaQueue.length ? "Next Error →" : "Finish Lab";
-    nextBtn.style.display = "inline-flex";
+    if (el("arenaNextBtn")) {
+      el("arenaNextBtn").textContent = arenaIdx + 1 < arenaQueue.length ? "Next Error →" : "Finish Lab";
+      el("arenaNextBtn").style.display = "inline-flex";
+    }
   }
 
   /* ---------- Analytics & Syllabus ---------- */
@@ -456,14 +549,15 @@
       if (!data || !data.ok) return;
       studentDash = data;
       const s = data.summary;
-      const level = Math.floor((s.totalXp || 0) / 50) + 1;
-      el("xpLevelBadge").textContent = `Level ${level} • ${fmtNum(s.totalXp)} XP`;
-      el("anTotalXp").textContent = fmtNum(s.totalXp);
+      const totalScore = s.totalScore !== undefined ? s.totalScore : (s.totalXp || 0);
+      if (el("xpLevelBadgeText")) el("xpLevelBadgeText").textContent = `Total Score: ${fmtNum(totalScore)} pts`;
+      else if (el("xpLevelBadge")) el("xpLevelBadge").textContent = `Total Score: ${fmtNum(totalScore)} pts`;
+      el("anTotalXp").textContent = fmtNum(totalScore);
+      if (el("anAttempted")) el("anAttempted").textContent = String(s.totalAttempted || 0);
       el("anCorrect").textContent = String(s.correct);
       el("anIncorrect").textContent = String(s.incorrect);
       el("anFixed").textContent = String(s.errorCorrected);
       el("anAccuracy").textContent = `${fmtNum(s.accuracy)}%`;
-      el("anStreak").textContent = `${s.streak || 0}d`;
       el("quickPendingErrors").textContent = String(s.incorrect);
 
       // Subject strength bars
@@ -517,20 +611,34 @@
     });
   }
 
-  /* ---------- Leaderboard ---------- */
+  /* ---------- Single Unified Leaderboard ---------- */
+  function getInitials(name) {
+    const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  function animateCountUp(node, targetVal, dur = 650) {
+    if (!node) return;
+    const end = Number(targetVal) || 0;
+    const startTime = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - startTime) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      node.textContent = fmtNum(end * eased);
+      if (p < 1) requestAnimationFrame(step);
+      else node.textContent = fmtNum(end);
+    }
+    requestAnimationFrame(step);
+  }
   async function loadLeaderboard() {
     if (!WEB_APP_URL) return;
-    const testId = el("lbTestSelect").value;
-    el("lbTestSelectWrap").style.display = lbMode === "test" ? "block" : "none";
     try {
-      const url = `${WEB_APP_URL}?action=getLeaderboard&mode=${encodeURIComponent(lbMode)}${lbMode === "test" && testId ? `&testId=${encodeURIComponent(testId)}` : ""}`;
-      const res = await fetch(url, { redirect: "follow" });
+      const res = await fetch(`${WEB_APP_URL}?action=getLeaderboard`, { redirect: "follow" });
       const data = await res.json();
       if (!data || !data.ok) return;
-      lbRows = data.rows || [];
-      if (lbMode === "test" && Array.isArray(data.tests) && !el("lbTestSelect").options.length) {
-        el("lbTestSelect").innerHTML = data.tests.map((t) => `<option value="${esc(t.testId)}">${esc(t.testTitle)}</option>`).join("");
-      }
+      lbRows = (data.rows || []).map((r) => Object.assign({}, r, {
+        totalScore: r.totalScore !== undefined ? r.totalScore : (r.totalXp || 0)
+      }));
       renderLeaderboard();
     } catch (_) {}
   }
@@ -538,23 +646,60 @@
   function renderLeaderboard() {
     const q = el("lbSearchInput").value.trim().toLowerCase();
     const filtered = lbRows.filter((r) => !q || (r.studentName + " " + r.studentId).toLowerCase().includes(q));
-    el("lbPodium").innerHTML = filtered.slice(0, 3).map((r, i) => `
-      <div class="v3-podium-card">
-        <div class="v3-medal">${["🥇","🥈","🥉"][i]}</div>
-        <strong>${esc(r.studentName)}</strong>
-        <span style="font-size:12px; color:var(--md-sys-color-on-surface-variant);">${lbMode === "test" ? fmtNum(r.score) + " marks" : fmtNum(r.totalXp) + " XP"}</span>
-      </div>`).join("");
 
-    el("lbTableBody").innerHTML = filtered.map((r) => `
-      <tr>
-        <td><strong>#${r.rank}</strong></td>
-        <td>${esc(r.studentName)}</td>
-        <td>${esc(r.studentId)}</td>
-        <td><strong>${lbMode === "test" ? fmtNum(r.score) : fmtNum(r.totalXp) + " XP"}</strong></td>
-        <td>${fmtNum(r.accuracy)}%</td>
-        <td>${r.errorCorrected || 0}</td>
-        <td>${r.streak || 0}d</td>
-      </tr>`).join("") || `<tr><td colspan="7">No rankings yet.</td></tr>`;
+    // Your Standing Spotlight Banner
+    const standing = el("lbStandingBanner");
+    if (standing) {
+      const myIdx = currentStudent.id ? lbRows.findIndex((r) => r.studentId === currentStudent.id) : -1;
+      if (myIdx >= 0) {
+        const me = lbRows[myIdx];
+        const diffNote = myIdx === 0
+          ? "Leading the batch!"
+          : `${fmtNum(Math.max(0, lbRows[myIdx - 1].totalScore - me.totalScore))} pts behind #${myIdx}`;
+        standing.innerHTML = `
+          <div><span class="lb-standing-rank">#${me.rank}</span> &nbsp;<strong>${esc(me.studentName)}</strong> &bull; ${esc(diffNote)}</div>
+          <div style="font-size:13px; font-weight:700;">${fmtNum(me.totalScore)} pts &bull; ${fmtNum(me.accuracy)}% Acc</div>`;
+        standing.classList.add("show");
+      } else {
+        standing.classList.remove("show");
+      }
+    }
+
+    const CROWN_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>`;
+    const MEDAL_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`;
+
+    const top3 = filtered.slice(0, 3);
+    const podWrap = el("lbPodium");
+    podWrap.innerHTML = top3.map((r, i) => `
+      <div class="lb-pod-card pod-${i + 1}">
+        <span class="lb-crown-badge">${i === 0 ? CROWN_SVG : MEDAL_SVG}</span>
+        <div class="lb-avatar">${esc(getInitials(r.studentName))}</div>
+        <strong style="font-size:14.5px;">${esc(r.studentName)}</strong>
+        <span class="source-tag">${esc(r.studentId)}</span>
+        <div class="lb-pod-score" data-countup="${r.totalScore}">0</div>
+        <span style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant); font-weight:600;">${fmtNum(r.accuracy)}% Acc &bull; ${r.totalAttempted || 0} Qs</span>
+      </div>`).join("");
+    podWrap.querySelectorAll("[data-countup]").forEach((node) => animateCountUp(node, node.dataset.countup));
+    if (M) M.animateStagger(podWrap.children, 0.06);
+
+    el("lbTableBody").innerHTML = filtered.map((r) => {
+      const isMe = currentStudent.id && r.studentId === currentStudent.id;
+      return `
+        <tr class="${isMe ? "lb-you-row" : ""}">
+          <td><strong>#${r.rank}</strong></td>
+          <td>
+            <div class="lb-student-cell">
+              <span class="lb-avatar sm">${esc(getInitials(r.studentName))}</span>
+              <div><strong>${esc(r.studentName)}</strong>${isMe ? ` <span class="you-badge">YOU</span>` : ""}<div style="font-size:11px; color:var(--md-sys-color-on-surface-variant);">${esc(r.studentId)}</div></div>
+            </div>
+          </td>
+          <td><span class="lb-score-pill">${fmtNum(r.totalScore)}</span></td>
+          <td>${r.totalAttempted || 0}</td>
+          <td><span style="color:var(--md-sys-color-success);font-weight:700;">${r.correct || 0}</span> / <span style="color:var(--md-sys-color-error);font-weight:700;">${r.incorrect || 0}</span></td>
+          <td class="lb-acc-cell"><strong>${fmtNum(r.accuracy)}%</strong><div class="lb-acc-track"><div class="lb-acc-fill" style="width:${Math.min(100, r.accuracy || 0)}%;"></div></div></td>
+          <td>${r.errorCorrected || 0}</td>
+        </tr>`;
+    }).join("") || `<tr><td colspan="7">No rankings yet.</td></tr>`;
   }
 
   /* ---------- CBT Quiz Engine (60s/Q Default) ---------- */
@@ -902,7 +1047,7 @@
     el("resNetScore").textContent = fmtNum(p.netScore);
     el("resAccuracyPct").textContent = `${p.accuracy}% Acc`;
     el("resMaxMarksNote").textContent = `Out of ${fmtNum(p.maxMarks)} marks`;
-    el("resXpPill").textContent = `+${fmtNum(xp)} XP`;
+    el("resXpPill").textContent = `+${fmtNum(xp)} Score`;
     el("kpiGross").textContent = fmtNum(p.grossMarks);
     el("kpiNeg").textContent = p.negativeMarks > 0 ? `−${fmtNum(p.negativeMarks)}` : "0";
     el("kpiCorrect").textContent = String(p.correct);
@@ -1047,24 +1192,50 @@
     // Vault
     document.querySelectorAll("[data-vault-status]").forEach((t) => t.addEventListener("click", () => {
       vaultStatusFilter = t.dataset.vaultStatus;
+      vaultPage = 1;
       document.querySelectorAll("[data-vault-status]").forEach((x) => x.classList.toggle("active", x === t));
       renderVault();
     }));
-    ["vaultSubjectFilter", "vaultSourceFilter", "vaultSearchInput"].forEach((id) => el(id).addEventListener("input", renderVault));
+    ["vaultSubjectFilter", "vaultSearchInput"].forEach((id) => el(id)?.addEventListener("input", () => { vaultPage = 1; renderVault(); }));
     el("launchErrorArenaBtn").addEventListener("click", openErrorArena);
     el("arenaCloseBtn").addEventListener("click", () => { el("arenaModal").classList.remove("show"); renderVault(); });
+    el("arenaPrevBtn")?.addEventListener("click", () => {
+      if (arenaIdx > 0) { arenaIdx--; renderArenaItem(); }
+    });
     el("arenaNextBtn").addEventListener("click", () => {
       if (arenaIdx + 1 < arenaQueue.length) { arenaIdx++; renderArenaItem(); }
       else { el("arenaModal").classList.remove("show"); if (M) M.burstConfetti(); renderVault(); }
     });
+    const jumpArena = () => {
+      const target = parseInt(el("arenaJumpInput").value, 10);
+      if (!isNaN(target) && target >= 1 && target <= arenaQueue.length) {
+        arenaIdx = target - 1;
+        renderArenaItem();
+      }
+    };
+    el("arenaJumpGoBtn")?.addEventListener("click", jumpArena);
+    el("arenaJumpInput")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); jumpArena(); }
+    });
+    // Error Lab keyboard shortcuts (ArrowLeft, ArrowRight, 1-4 / A-D, Escape)
+    window.addEventListener("keydown", (e) => {
+      if (!el("arenaModal").classList.contains("show")) return;
+      if (e.target && e.target.id === "arenaJumpInput") return;
+      if (e.key === "Escape") { el("arenaModal").classList.remove("show"); renderVault(); }
+      else if (e.key === "ArrowLeft" && arenaIdx > 0) { arenaIdx--; renderArenaItem(); }
+      else if (e.key === "ArrowRight") {
+        if (arenaIdx + 1 < arenaQueue.length) { arenaIdx++; renderArenaItem(); }
+      } else if (/^[1-4]$/.test(e.key)) {
+        const b = el("arenaOptions").querySelector(`[data-aopt="${Number(e.key) - 1}"]`);
+        if (b && !b.disabled) b.click();
+      } else if (/^[a-d]$/i.test(e.key)) {
+        const map = { a: 0, b: 1, c: 2, d: 3 };
+        const b = el("arenaOptions").querySelector(`[data-aopt="${map[e.key.toLowerCase()]}"]`);
+        if (b && !b.disabled) b.click();
+      }
+    });
 
     // Leaderboard
-    document.querySelectorAll("[data-lb-mode]").forEach((b) => b.addEventListener("click", () => {
-      lbMode = b.dataset.lbMode;
-      document.querySelectorAll("[data-lb-mode]").forEach((x) => x.classList.toggle("active", x === b));
-      loadLeaderboard();
-    }));
-    el("lbTestSelect").addEventListener("change", loadLeaderboard);
     el("lbSearchInput").addEventListener("input", renderLeaderboard);
 
     // CBT
@@ -1163,7 +1334,8 @@
     removeKey(STORAGE.completed);
     updateProfileUI();
     if (el("quickPendingErrors")) el("quickPendingErrors").textContent = "0";
-    if (el("xpLevelBadge")) el("xpLevelBadge").textContent = "Level 1 • 0 XP";
+    if (el("xpLevelBadgeText")) el("xpLevelBadgeText").textContent = "Total Score: 0 pts";
+    else if (el("xpLevelBadge")) el("xpLevelBadge").textContent = "Total Score: 0 pts";
     renderTestsGrid();
   }
 
