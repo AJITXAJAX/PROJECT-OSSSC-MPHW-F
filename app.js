@@ -41,12 +41,26 @@
   let launcherPool = "unattempted_first";
   let launcherDiff = "all";
 
-  // Error Lab State (STRICTLY UNTIMED)
+  // Error Lab State (Forward-counting stopwatch, NO time limit, NO auto-submit)
   let errStatusFilter = "INCORRECT";
   let errItems = [];
   let untimedQueue = [];
   let untimedIdx = 0;
   let errSearchTimer = null;
+  let errQStartEpochMs = 0;
+  let errTimerInterval = null;
+  let errElapsedStoppedSec = 0;
+
+  // Leaderboard (Ranks) State
+  let lbRows = [];
+  let lbSortKey = "netMarks";
+
+  const SECTION_FIXED_COUNTS = {
+    "ANM Syllabus Theory": 60,
+    "Practical Skills": 25,
+    "Arithmetic (HSC Standard)": 10,
+    "English (HSC Standard)": 5
+  };
 
   // Timed CBT State
   let activeQuiz = null;
@@ -134,6 +148,7 @@
     document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
     if (tab === "errors") loadErrorLab();
     if (tab === "performance") loadPerformance();
+    if (tab === "ranks") loadLeaderboard();
   }
 
   /* ---------- API & Offline Sync Queue ---------- */
@@ -309,32 +324,37 @@
     const names = ["ANM Syllabus Theory", "Practical Skills", "Arithmetic (HSC Standard)", "English (HSC Standard)"];
     wrap.innerHTML = names.map((name) => {
       const found = (catalog.sections || []).find((s) => s.section === name) || { total: 0, unattempted: 0 };
-      const pct = (catalog.blueprint && catalog.blueprint[name]) || 0;
+      const reqCnt = SECTION_FIXED_COUNTS[name] || 25;
+      const durMin = Math.round((reqCnt * runtimeCfg.DEFAULT_TIME_PER_Q_SEC) / 60);
       return `<button type="button" class="section-select-card ${launcherSection === name ? "active" : ""}" data-sec="${esc(name)}">
         <div class="title-small">${esc(name)}</div>
-        <div class="label-medium" style="opacity:0.8; margin-top:4px;">Blueprint: ${pct}% &bull; ${found.total} Qs &bull; ${found.unattempted} new</div>
+        <div class="label-medium tabular" style="opacity:0.85; margin-top:4px;">Locked: ${reqCnt} Qs (${String(durMin).padStart(2, "0")}:00) &bull; ${found.total} in bank &bull; ${found.unattempted} new</div>
       </button>`;
     }).join("");
     wrap.querySelectorAll("[data-sec]").forEach((btn) => {
       btn.addEventListener("click", () => {
         launcherSection = btn.dataset.sec;
+        launcherCount = SECTION_FIXED_COUNTS[launcherSection] || 25;
         renderSectionCards();
+        updatePreviewPill();
       });
     });
   }
 
   function renderCountChips() {
+    const row = el("questionCountRow");
+    const isLocked = launcherMode === "full_mock" || launcherMode === "section_wise";
+    if (row) row.style.display = isLocked ? "none" : "flex";
     const wrap = el("countChips");
-    if (!wrap) return;
-    const opts = launcherMode === "full_mock"
-      ? [[100, "100 Qs"], [60, "60 Qs"], [40, "40 Qs"], [20, "20 Qs"]]
-      : [[10, "10 Qs"], [15, "15 Qs"], [25, "25 Qs"], [50, "50 Qs"], ["all", "All Available"]];
+    if (!wrap || isLocked) return;
+    const opts = [[10, "10 Qs"], [15, "15 Qs"], [25, "25 Qs"], [50, "50 Qs"], ["all", "All Available"]];
     wrap.innerHTML = opts.map(([val, lbl]) =>
       `<button type="button" class="filter-chip ${String(launcherCount) === String(val) ? "active" : ""}" data-cnt="${val}">${lbl}</button>`
     ).join("");
     wrap.querySelectorAll("[data-cnt]").forEach((btn) => {
       btn.addEventListener("click", () => {
         launcherCount = btn.dataset.cnt === "all" ? "all" : Number(btn.dataset.cnt);
+        if (el("customCountInput")) el("customCountInput").value = "";
         renderCountChips();
         updatePreviewPill();
       });
@@ -344,23 +364,20 @@
   function updatePreviewPill() {
     const pill = el("previewDurationPill");
     if (!pill) return;
+    if (launcherMode === "full_mock") {
+      pill.textContent = `100 Qs • ${fmtMMSS(100 * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)} (Locked)`;
+      return;
+    }
+    if (launcherMode === "section_wise") {
+      const n = SECTION_FIXED_COUNTS[launcherSection] || 25;
+      pill.textContent = `${n} Qs • ${fmtMMSS(n * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)} (Locked)`;
+      return;
+    }
     if (launcherCount === "all") {
       pill.textContent = `All Qs • ${runtimeCfg.DEFAULT_TIME_PER_Q_SEC}s/Q`;
     } else {
       const n = Number(launcherCount) || 25;
       pill.textContent = `${n} Qs • ${fmtMMSS(n * runtimeCfg.DEFAULT_TIME_PER_Q_SEC)}`;
-    }
-    if (launcherMode === "full_mock" && el("blueprintSplitPills")) {
-      const tot = Number(launcherCount) || 100;
-      const a = Math.round(tot * 0.60);
-      const p = Math.round(tot * 0.25);
-      const m = Math.round(tot * 0.10);
-      const e = Math.max(0, tot - a - p - m);
-      el("blueprintSplitPills").innerHTML = `
-        <span class="tonal-pill primary">${a} ANM Theory (60%)</span>
-        <span class="tonal-pill success">${p} Practical (25%)</span>
-        <span class="tonal-pill warning">${m} Arithmetic (10%)</span>
-        <span class="tonal-pill">${e} English (5%)</span>`;
     }
   }
 
@@ -368,7 +385,9 @@
     launcherMode = mode;
     document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
     document.querySelectorAll(".mode-panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + mode));
-    launcherCount = mode === "full_mock" ? 100 : 25;
+    if (mode === "full_mock") launcherCount = 100;
+    else if (mode === "section_wise") launcherCount = SECTION_FIXED_COUNTS[launcherSection] || 60;
+    else launcherCount = 25;
     renderCountChips();
     updatePreviewPill();
   }
@@ -460,7 +479,13 @@
     updateTimerDisplay();
     updateQuestionStopwatch();
     if (cbtRemainingSec <= 0) {
-      showSnackbar("Time is up! Auto-submitting test...");
+      // Immediately lock all option buttons and controls before auto-submitting
+      el("optionsList")?.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      ["prevBtn", "markBtn", "clearBtn", "saveNextBtn", "topSubmitBtn"].forEach((id) => {
+        if (el(id)) el(id).disabled = true;
+      });
+      if (cbtTimer) { clearInterval(cbtTimer); cbtTimer = null; }
+      showSnackbar("Time expired — Test auto-submitted");
       finalizeTimedTest();
     }
   }
@@ -742,6 +767,7 @@
       return;
     }
     wrap.innerHTML = `<div class="empty-state">Loading Error Lab...</div>`;
+    let loadedOk = false;
     try {
       const data = await apiPost({
         action: "getErrorLab",
@@ -766,10 +792,14 @@
         subjSel.innerHTML = `<option value="">All Subjects</option>` + data.subjects.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
         subjSel.value = cur;
       }
-
+      loadedOk = true;
       renderErrorLabList();
     } catch (e) {
       wrap.innerHTML = `<div class="empty-state">${esc(e.message || "Could not load Error Lab.")}</div>`;
+    } finally {
+      if (!loadedOk && wrap.textContent.includes("Loading Error Lab")) {
+        wrap.innerHTML = `<div class="empty-state">No error items available right now.</div>`;
+      }
     }
   }
 
@@ -787,12 +817,14 @@
         const pace = paceBadgeMeta(it.origTimeSec, "INCORRECT");
         origTimeHtml = `<span class="tonal-pill ${pace.cls} tabular">Original: ${it.origTimeSec}s (${pace.label})</span>`;
       }
+      const retryHtml = it.lastRetrySec ? `<span class="tonal-pill tabular">Last retry: ${it.lastRetrySec}s</span>` : "";
       return `<article class="error-card">
         <div class="q-meta-row">
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span class="tonal-pill ${cls}">${it.status.replace("_", " ")}</span>
-            <span class="tonal-pill untimed">Untimed</span>
+            <span class="tonal-pill untimed">No Limit</span>
             ${origTimeHtml}
+            ${retryHtml}
           </div>
           <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(it.subject)} &bull; ${esc(it.unit)}</span>
         </div>
@@ -806,6 +838,29 @@
     wrap.querySelectorAll("[data-fix-idx]").forEach((btn) => {
       btn.addEventListener("click", () => openUntimedWorkspace(errItems, Number(btn.dataset.fixIdx)));
     });
+  }
+
+  function stopErrorStopwatch() {
+    if (errTimerInterval) { clearInterval(errTimerInterval); errTimerInterval = null; }
+    if (errQStartEpochMs > 0) {
+      errElapsedStoppedSec = Math.max(0, Math.round((Date.now() - errQStartEpochMs) / 1000));
+      errQStartEpochMs = 0;
+    }
+    return errElapsedStoppedSec;
+  }
+
+  function startErrorStopwatch() {
+    stopErrorStopwatch();
+    errElapsedStoppedSec = 0;
+    errQStartEpochMs = Date.now();
+    const updatePill = () => {
+      const pill = el("untimedElapsedPill");
+      if (!pill || !errQStartEpochMs) return;
+      const sec = Math.max(0, Math.floor((Date.now() - errQStartEpochMs) / 1000));
+      pill.textContent = `No Limit • Elapsed ${fmtMMSS(sec)}`;
+    };
+    updatePill();
+    errTimerInterval = setInterval(updatePill, 250);
   }
 
   function openUntimedWorkspace(queue, startIdx) {
@@ -828,6 +883,7 @@
     el("untimedFeedback").style.display = "none";
     el("untimedPrevBtn").disabled = untimedIdx <= 0;
     el("untimedNextBtn").textContent = untimedIdx < untimedQueue.length - 1 ? "Next →" : "Done";
+    startErrorStopwatch();
 
     const corrLetter = String(item.correctLetter || "").toUpperCase();
     const wrap = el("untimedOptions");
@@ -839,36 +895,46 @@
 
     wrap.querySelectorAll("[data-uopt]").forEach((btn) => {
       btn.addEventListener("click", async () => {
+        const reattemptTimeSec = stopErrorStopwatch();
         const chosenLetter = LETTERS[Number(btn.dataset.uopt)];
         const isCorrect = chosenLetter === corrLetter;
         wrap.querySelectorAll("button").forEach((b) => { b.disabled = true; });
 
         if (isCorrect) {
           btn.classList.add("is-correct");
-          if (currentStudent && item.sheetName && item.qId) {
-            const fixPayload = {
-              action: "recordErrorFix",
-              queueId: "fix-" + item.sheetName + "-" + item.qId,
-              rollNo: currentStudent.rollNo,
-              studentName: currentStudent.name,
-              sheetName: item.sheetName,
-              qId: item.qId
-            };
-            apiPost(fixPayload)
-              .then(() => {
-                showSnackbar("Marked as FIXED (original exam score unchanged).");
-                item.status = "ERROR_CORRECTED";
-              })
-              .catch(() => enqueue(fixPayload));
-          }
         } else {
           btn.classList.add("is-wrong");
           const corrIdx = LETTERS.indexOf(corrLetter);
           if (corrIdx >= 0) wrap.querySelector(`[data-uopt="${corrIdx}"]`)?.classList.add("is-correct");
         }
 
+        if (currentStudent && item.sheetName && item.qId) {
+          const retryPayload = {
+            action: "recordErrorReattempt",
+            queueId: "err-" + item.sheetName + "-" + item.qId + "-" + Date.now(),
+            rollNo: currentStudent.rollNo,
+            studentName: currentStudent.name,
+            sheetName: item.sheetName,
+            qId: item.qId,
+            isCorrect,
+            reattemptTimeSec
+          };
+          apiPost(retryPayload)
+            .then(() => {
+              if (isCorrect) {
+                showSnackbar(`Fixed in ${reattemptTimeSec}s (original exam score unchanged).`);
+                item.status = "ERROR_CORRECTED";
+              }
+              item.lastRetrySec = reattemptTimeSec;
+            })
+            .catch(() => enqueue(retryPayload));
+        }
+
+        const origNote = (item.origTimeSec !== null && item.origTimeSec !== undefined && Number(item.origTimeSec) > 0)
+          ? ` (Original exam time: ${item.origTimeSec}s)`
+          : "";
         const fb = el("untimedFeedback");
-        fb.innerHTML = `<strong>${isCorrect ? "Correct! Removed from pending errors." : "Correct Answer: " + esc(corrLetter)}</strong><div style="margin-top:6px;">${esc(item.solution || "No explanation added yet.")}</div>`;
+        fb.innerHTML = `<strong>${isCorrect ? "Solved in " + reattemptTimeSec + "s" + origNote + "!" : "Reviewed in " + reattemptTimeSec + "s" + origNote + " • Correct Answer: " + esc(corrLetter)}</strong><div style="margin-top:6px;">${esc(item.solution || "No explanation added yet.")}</div>`;
         fb.style.display = "block";
       });
     });
@@ -1133,14 +1199,104 @@
       errSearchTimer = setTimeout(loadErrorLab, 280);
     });
     el("openUntimedSessionBtn").addEventListener("click", () => openUntimedWorkspace(errItems, 0));
-    el("untimedCloseBtn").addEventListener("click", () => { el("untimedDialog").classList.remove("show"); if (activeTab === "errors") loadErrorLab(); });
-    el("untimedPrevBtn").addEventListener("click", () => { if (untimedIdx > 0) { untimedIdx--; renderUntimedItem(); } });
+    el("untimedCloseBtn").addEventListener("click", () => {
+      stopErrorStopwatch();
+      el("untimedDialog").classList.remove("show");
+      if (activeTab === "errors") loadErrorLab();
+    });
+    el("untimedPrevBtn").addEventListener("click", () => {
+      stopErrorStopwatch();
+      if (untimedIdx > 0) { untimedIdx--; renderUntimedItem(); }
+    });
     el("untimedNextBtn").addEventListener("click", () => {
+      stopErrorStopwatch();
       if (untimedIdx < untimedQueue.length - 1) { untimedIdx++; renderUntimedItem(); }
       else { el("untimedDialog").classList.remove("show"); if (activeTab === "errors") loadErrorLab(); }
     });
 
+    el("customCountInput")?.addEventListener("input", () => {
+      const v = parseInt(el("customCountInput").value, 10);
+      if (!isNaN(v) && v >= 5 && v <= 100) {
+        launcherCount = v;
+        renderCountChips();
+        updatePreviewPill();
+      }
+    });
+
+    document.querySelectorAll("[data-lb-sort]").forEach((btn) => btn.addEventListener("click", () => {
+      lbSortKey = btn.dataset.lbSort;
+      document.querySelectorAll("[data-lb-sort]").forEach((x) => x.classList.toggle("active", x === btn));
+      renderLeaderboard();
+    }));
+
     window.addEventListener("online", flushPendingQueue);
+  }
+
+  /* ---------- Class Leaderboard (Ranks Tab) ---------- */
+  async function loadLeaderboard() {
+    const tbody = el("lbTableBody");
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Loading rankings...</td></tr>`;
+    try {
+      const data = await apiPost({
+        action: "getLeaderboard",
+        rollNo: currentStudent ? currentStudent.rollNo : ""
+      });
+      lbRows = Array.isArray(data.rows) ? data.rows : [];
+      renderLeaderboard();
+    } catch (e) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${esc(e.message || "Could not load leaderboard.")}</td></tr>`;
+    }
+  }
+
+  function renderLeaderboard() {
+    const sorted = lbRows.slice().sort((a, b) => {
+      if (lbSortKey === "netScorePct") {
+        return (b.netScorePct - a.netScorePct) || (b.netMarks - a.netMarks) || (b.accuracy - a.accuracy);
+      }
+      return (b.netMarks - a.netMarks) || (b.netScorePct - a.netScorePct) || (b.accuracy - a.accuracy);
+    }).map((r, i) => Object.assign({}, r, { displayRank: i + 1 }));
+
+    const standing = el("lbStandingBanner");
+    if (standing) {
+      const me = sorted.find((r) => r.isCurrentUser);
+      if (me) {
+        const leader = sorted[0];
+        const gap = lbSortKey === "netScorePct"
+          ? `${fmtNum(Math.max(0, leader.netScorePct - me.netScorePct))}% behind Rank #1`
+          : `${fmtNum(Math.max(0, leader.netMarks - me.netMarks))} marks behind Rank #1`;
+        standing.innerHTML = `<span>You are <strong>Rank #${me.displayRank}</strong> &bull; ${me.displayRank === 1 ? "Leading the class!" : gap}</span><span class="tabular">${fmtNum(me.netMarks)} marks (${fmtNum(me.netScorePct)}%)</span>`;
+        standing.classList.add("show");
+      } else {
+        standing.classList.remove("show");
+      }
+    }
+
+    const pod = el("lbPodiumGrid");
+    if (pod) {
+      pod.innerHTML = sorted.slice(0, 3).map((r) => `
+        <div class="podium-card rank-${r.displayRank}">
+          <span class="tonal-pill">#${r.displayRank}</span>
+          <div class="title-medium">${esc(r.studentName)}</div>
+          <div class="label-small" style="opacity:0.8;">${esc(r.maskedId)}</div>
+          <div class="headline-small tabular">${lbSortKey === "netScorePct" ? fmtNum(r.netScorePct) + "%" : fmtNum(r.netMarks)}</div>
+          <div class="label-small tabular" style="opacity:0.85;">${r.testsTaken} tests &bull; ${fmtNum(r.accuracy)}% acc</div>
+        </div>`).join("");
+    }
+
+    const tbody = el("lbTableBody");
+    if (tbody) {
+      tbody.innerHTML = sorted.map((r) => `
+        <tr class="${r.isCurrentUser ? "lb-you-row" : ""}">
+          <td class="tabular"><strong>#${r.displayRank}</strong></td>
+          <td>${esc(r.studentName)}${r.isCurrentUser ? ` <span class="tonal-pill primary">You</span>` : ""}<div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div></td>
+          <td class="tabular">${r.testsTaken}</td>
+          <td class="tabular">${r.correct} / ${r.incorrect}</td>
+          <td class="tabular"><strong>${fmtNum(r.netMarks)}</strong> / ${fmtNum(r.maxMarks)}</td>
+          <td class="tabular">${fmtNum(r.netScorePct)}%</td>
+          <td class="tabular">${fmtNum(r.accuracy)}%</td>
+          <td class="tabular">${r.avgSecPerQ > 0 ? fmtNum(r.avgSecPerQ) + "s/Q" : "—"}</td>
+        </tr>`).join("") || `<tr><td colspan="8" class="empty-state">No active students ranked yet.</td></tr>`;
+    }
   }
 
   async function init() {

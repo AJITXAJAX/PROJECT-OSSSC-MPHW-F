@@ -40,11 +40,12 @@ Whenever you add new rows to any `QB_*` tab (manually or via **OSSSC Portal Admi
 
 ## 3. Google Sheet Admin Menu (`OSSSC Portal Admin`)
 
-1. **Initialize / Verify Database Schema & M3 Styling** — Creates/styles all tabs with M3 header fills (`#DCE8FF` / `#132A6B`), borders, frozen rows, hidden gridlines on summary tabs, and semantic conditional formatting.
-2. **Sync Student Columns & Auto-Generate Roll Nos** — Assigns `MPHW-XXXXX` Roll Nos and adds `RESP::*` columns across all 9 `QB_*` tabs for `ACTIVE` students.
+1. **Initialize / Verify Database Schema & M3 Styling** — Creates/styles all 14 tabs with M3 header fills (`#DCE8FF` / `#132A6B`), borders, frozen rows, hidden gridlines on summary tabs, semantic conditional formatting, and **clears all data-validation dropdowns**.
+2. **Sync Student Columns & Auto-Generate Roll Nos** — Assigns `MPHW-XXXXX` Roll Nos, prunes stale `RESP::` columns when `ATTEMPT-LOG` is empty, and adds `RESP::*` columns across all 9 `QB_*` tabs for `ACTIVE` students.
 3. **Import Questions JSON (Sidebar)** — Validates, deduplicates, and auto-routes new questions into the 9 `QB_*` tabs.
-4. **One-Time Import from Historical Form Responses** — Non-destructively seeds `STUDENTS`, `ATTEMPT-LOG`, and historical `QB_*` cells from existing form tabs if present.
-5. **Rebuild Performance Summary & Syllabus Stats** — Recomputes `PERFORMANCE-SUMMARY` and `SYLLABUS-TRACKER` `F:M`.
+4. **One-Time Import from Historical Form Responses** — Non-destructively seeds `STUDENTS` (grouping multiple emails per canonical name), `ATTEMPT-LOG` (including `Subject`/`Unit`/`Content`), and historical `QB_*` cells.
+5. **Rebuild Performance Summary & Syllabus Stats** — Aggregates `PERFORMANCE-SUMMARY` from `ATTEMPT-LOG` (both historical Form + new CBT), speed metrics from `QUESTION-TIME-LOG`, and recalculates crowd-calibrated `Difficulty` (`Easy`/`Medium`/`Hard`) across all 9 `QB_*` tabs.
+6. **Import Historical MCQs & Errors from Google Forms (Batchable)** — Opens source Google Forms from `FORM-RESPONSES-DETAIL` via `FormApp.openById()` in safe `4.5 min` continuation batches to populate `QB_*` choices, keys, solutions, and student responses.
 
 ---
 

@@ -57,6 +57,12 @@
           </span>
           <span class="m3-nav-label">Performance</span>
         </button>
+        <button type="button" class="m3-nav-btn" data-tab="ranks">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </span>
+          <span class="m3-nav-label">Ranks</span>
+        </button>
       </nav>
 
       <main class="main-content">
@@ -138,19 +144,24 @@
 
             <div id="panel-full_mock" class="mode-panel">
               <div class="tonal-card">
-                <div class="title-small" style="margin-bottom:8px;">OSSSC Official Mock Blueprint</div>
+                <div class="title-small" style="margin-bottom:6px;">Official OSSSC Full Mock &bull; 100 Questions &bull; 100:00 (60s/Q)</div>
+                <p class="body-medium" style="margin-bottom:8px;">Locked strictly to the official exam blueprint:</p>
                 <div class="chip-row" id="blueprintSplitPills">
-                  <span class="tonal-pill primary">60% ANM Theory</span>
-                  <span class="tonal-pill success">25% Practical Skills</span>
-                  <span class="tonal-pill warning">10% Arithmetic HSC</span>
-                  <span class="tonal-pill">5% English HSC</span>
+                  <span class="tonal-pill primary tabular">60 ANM Theory</span>
+                  <span class="tonal-pill success tabular">25 Practical Skills</span>
+                  <span class="tonal-pill warning tabular">10 Arithmetic HSC</span>
+                  <span class="tonal-pill tabular">5 English HSC</span>
                 </div>
               </div>
             </div>
 
-            <div class="control-row">
+            <div class="control-row" id="questionCountRow">
               <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">Question Count</span>
               <div class="chip-row" id="countChips"></div>
+              <div class="custom-count-wrap" id="customCountWrap">
+                <label for="customCountInput" class="label-small" style="color:var(--md-sys-color-on-surface-variant);">Custom (5–100):</label>
+                <input type="number" id="customCountInput" class="custom-count-input" min="5" max="100" placeholder="e.g. 30" />
+              </div>
             </div>
 
             <div class="control-row">
@@ -317,6 +328,35 @@
             <h2 class="title-large" style="margin-bottom:4px;">Slowest Questions Radar (Top 10 Time Traps)</h2>
             <p class="body-medium" style="margin-bottom:12px;">Questions where you spent the most time during timed CBT tests.</p>
             <div id="perfSlowestList"></div>
+          </section>
+        </div>
+
+        <!-- ==================== TAB 4: CLASS LEADERBOARD (RANKS) ==================== -->
+        <div id="tab-ranks" class="tab-pane">
+          <section class="surface-card">
+            <div class="card-header">
+              <div>
+                <h1 class="headline-small">Class Leaderboard</h1>
+                <p class="body-medium">Ranked strictly by normalized OSSSC scoring (+1 Right / &minus;0.25 Wrong). Roll numbers are masked for privacy.</p>
+              </div>
+            </div>
+
+            <div class="segmented-group" role="tablist" aria-label="Leaderboard Sort" style="max-width:340px;">
+              <button type="button" class="seg-btn active" data-lb-sort="netMarks">Net Marks</button>
+              <button type="button" class="seg-btn" data-lb-sort="netScorePct">Net Score %</button>
+            </div>
+
+            <div id="lbStandingBanner" class="standing-banner" role="status"></div>
+            <div id="lbPodiumGrid" class="podium-grid"></div>
+
+            <div class="table-wrap">
+              <table class="m3-table">
+                <thead>
+                  <tr><th>Rank</th><th>Student</th><th>Tests</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th><th>Avg Pace</th></tr>
+                </thead>
+                <tbody id="lbTableBody"></tbody>
+              </table>
+            </div>
           </section>
         </div>
       </main>
@@ -504,8 +544,8 @@
   <div id="untimedDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="untimedTitle">
     <div class="dialog-card" style="max-width:680px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="tonal-pill untimed">Untimed Practice</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="tonal-pill tabular" id="untimedElapsedPill">No Limit &bull; Elapsed 00:00</span>
           <span class="tonal-pill primary tabular" id="untimedProgress">1 / 1</span>
         </div>
         <button type="button" class="btn btn-text" id="untimedCloseBtn">Close</button>
