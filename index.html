@@ -242,6 +242,43 @@
           </div>
 
           <section class="surface-card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="title-large">Solving Speed &amp; Time Efficiency</h2>
+                <p class="body-medium" id="perfSpeedHint">Measured strictly from timed CBT questions (Target: 60s / Q). Unmeasured historical Form rows are excluded.</p>
+              </div>
+              <span class="tonal-pill primary tabular" id="perfTimedCountPill">0 Timed Qs</span>
+            </div>
+            <div class="kpi-grid-5" id="perfSpeedGrid">
+              <div class="kpi-tile">
+                <span class="kpi-label">Avg Time / Q</span>
+                <span class="kpi-value tabular" id="perfAvgSec">—</span>
+                <span class="kpi-sub">Target: 60s</span>
+              </div>
+              <div class="kpi-tile success">
+                <span class="kpi-label">Avg Correct Time</span>
+                <span class="kpi-value tabular" id="perfAvgCorrSec">—</span>
+                <span class="kpi-sub">When right</span>
+              </div>
+              <div class="kpi-tile error">
+                <span class="kpi-label">Avg Wrong Time</span>
+                <span class="kpi-value tabular" id="perfAvgWrongSec">—</span>
+                <span class="kpi-sub">When incorrect</span>
+              </div>
+              <div class="kpi-tile warning">
+                <span class="kpi-label">Overtime (&gt;60s)</span>
+                <span class="kpi-value tabular" id="perfOvertimePct">—</span>
+                <span class="kpi-sub tabular" id="perfOvertimeCountSub">0 Qs</span>
+              </div>
+              <div class="kpi-tile error">
+                <span class="kpi-label">Rushed Wrong (&lt;15s)</span>
+                <span class="kpi-value tabular" id="perfRushedWrong">—</span>
+                <span class="kpi-sub">Avoid guessing</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface-card">
             <h2 class="title-large" style="margin-bottom:4px;">Subject-Wise Ranking (Weakest &rarr; Strongest)</h2>
             <p class="body-medium" style="margin-bottom:12px;">Prioritize subjects in Rose (&lt;60%) and Amber (60–74%).</p>
             <div id="perfSubjectBars"></div>
@@ -269,11 +306,17 @@
             <div class="table-wrap">
               <table class="m3-table">
                 <thead>
-                  <tr><th>Date</th><th>Test</th><th>Source</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th></tr>
+                  <tr><th>Date</th><th>Test</th><th>Source</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th><th>Time / Pace</th></tr>
                 </thead>
                 <tbody id="perfHistoryTbody"></tbody>
               </table>
             </div>
+          </section>
+
+          <section class="surface-card">
+            <h2 class="title-large" style="margin-bottom:4px;">Slowest Questions Radar (Top 10 Time Traps)</h2>
+            <p class="body-medium" style="margin-bottom:12px;">Questions where you spent the most time during timed CBT tests.</p>
+            <div id="perfSlowestList"></div>
           </section>
         </div>
       </main>
@@ -303,7 +346,10 @@
               <span class="tonal-pill primary tabular" id="qNumBadge">Q.1</span>
               <span class="tonal-pill" id="qSubjectTag">Subject</span>
             </div>
-            <span class="label-medium tabular" style="color:var(--md-sys-color-on-surface-variant);">+1 / &minus;0.25</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="tonal-pill q-elapsed-pill tabular" id="qElapsedPill" aria-label="Elapsed time on this question">00:00 / 01:00</span>
+              <span class="label-medium tabular" style="color:var(--md-sys-color-on-surface-variant);">+1 / &minus;0.25</span>
+            </div>
           </div>
           <div class="q-text" id="qText">Loading question...</div>
           <div class="options-list" id="optionsList" role="radiogroup"></div>
@@ -380,7 +426,40 @@
       </section>
 
       <section class="surface-card">
+        <h2 class="title-large" style="margin-bottom:12px;">Time &amp; Pacing Breakdown</h2>
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <span class="kpi-label">Avg Time / Q</span>
+            <span class="kpi-value tabular" id="resAvgSec">—</span>
+            <span class="kpi-sub tabular" id="resTimeSavedSub">Target: 60s</span>
+          </div>
+          <div class="kpi-tile success">
+            <span class="kpi-label">Avg Time (Correct)</span>
+            <span class="kpi-value tabular" id="resAvgCorrSec">—</span>
+            <span class="kpi-sub">Accurate pace</span>
+          </div>
+          <div class="kpi-tile error">
+            <span class="kpi-label">Avg Time (Incorrect)</span>
+            <span class="kpi-value tabular" id="resAvgWrongSec">—</span>
+            <span class="kpi-sub">Missed pace</span>
+          </div>
+          <div class="kpi-tile warning">
+            <span class="kpi-label">Overtime Qs (&gt;60s)</span>
+            <span class="kpi-value tabular" id="resOvertimeQs">0</span>
+            <span class="kpi-sub tabular" id="resRushedWrongSub">0 rushed wrong</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-card">
         <h2 class="title-large" style="margin-bottom:12px;">Solution Review</h2>
+        <div class="chip-row" id="resReviewFilters" style="margin-bottom:14px;">
+          <button type="button" class="filter-chip active" data-rev-filter="all">All</button>
+          <button type="button" class="filter-chip" data-rev-filter="incorrect">Incorrect</button>
+          <button type="button" class="filter-chip" data-rev-filter="overtime">Overtime (&gt;60s)</button>
+          <button type="button" class="filter-chip" data-rev-filter="rushed">Rushed (&lt;15s)</button>
+          <button type="button" class="filter-chip" data-rev-filter="slowest">Sort: Slowest First</button>
+        </div>
         <div id="resReviewList"></div>
       </section>
     </main>

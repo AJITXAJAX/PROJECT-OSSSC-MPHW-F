@@ -7,15 +7,16 @@ This portal is strictly focused on **3 core student capabilities**:
 
 ---
 
-## 1. Normalized Google Sheets Schema (4 Core Tabs + 9 `QB_*` Tabs)
+## 1. Normalized Google Sheets Schema (5 Core Tabs + 9 `QB_*` Tabs)
 
 ### Core Tabs
 | Tab Name | Columns | Purpose |
 | --- | --- | --- |
 | `STUDENTS` | `A:E` Roster (`Roll No`, `Student Name`, `Linked Emails`, `Status`, `Added On`) + `G:H` Config (`Key`, `Value`) | Canonical student roster (merges multiple emails per student) & portal config (`PORTAL_TITLE`, `DEFAULT_TIME_PER_Q_SEC = 60`, `MARKS_RIGHT = 1`, `MARKS_WRONG = -0.25`, `ERROR_REATTEMPT_TIMED = FALSE`, `REQUIRE_ROSTER_AUTH = TRUE`) |
 | `SYLLABUS-TRACKER` | `A:E` Canonical Hierarchy + `F:M` Stats | Single source of truth for the official syllabus plus auto-calculated bank counts, accuracy, net score %, and weakness priority |
-| `ATTEMPT-LOG` | `A:V` | Append-only timed CBT & migrated Google Form submission log |
-| `PERFORMANCE-SUMMARY` | `A:R` | Pre-aggregated per-student KPIs, Subject Breakdown JSON, and Unit Breakdown JSON for fast `<1s` loading |
+| `ATTEMPT-LOG` | `A:AA` | Append-only timed CBT & migrated Google Form submission log (includes `Avg Sec / Q`, `Avg Sec (Correct)`, `Avg Sec (Wrong)`, `Overtime Qs (>60s)`, `Rushed Wrong (<15s)`) |
+| `PERFORMANCE-SUMMARY` | `A:Y` | Pre-aggregated per-student KPIs, Subject/Unit Breakdown JSON (with pace quadrants), and timed-only speed metrics (excludes unmeasured historical Form rows) |
+| `QUESTION-TIME-LOG` | `A:N` | Append-only per-question timing & `Pace Band` log (`Skipped`, `Rushed (<15s)`, `Fast (15–45s)`, `On Pace (46–60s)`, `Overtime (>60s)`) |
 
 ### 9 Subject Question Bank Tabs (`QB_*`)
 `QB_COMMUNITY_HEALTH`, `QB_HEALTH_PROMOTION`, `QB_PRIMARY_HEALTH_CARE`, `QB_CHILD_HEALTH`, `QB_MIDWIFERY`, `QB_HEALTH_CENTRE_MGMT`, `QB_PRACTICAL_SKILLS`, `QB_ARITHMETIC`, `QB_ENGLISH`.
@@ -24,6 +25,7 @@ This portal is strictly focused on **3 core student capabilities**:
 - **Dynamic Student State (`P+`):** `RESP::<RollNo> (<Student Name>)`
   - Blank = Unattempted (prioritized first in timed CBT tests)
   - `<STATUS> | <SELECTED_OPT> | <TIME_SEC or UNTIMED> | <YYYY-MM-DD>` (`CORRECT`, `INCORRECT`, `FIXED`, `SKIPPED`)
+  - Fixing an error in **Untimed Error Lab** marks it `FIXED` **while preserving its original measured `<TIME_SEC>s`** (only using `UNTIMED` for unmeasured historical Google Form rows).
 
 ---
 

@@ -53,15 +53,40 @@
   let cbtResponses = [];
   let cbtMarked = [];
   let cbtVisited = [];
+  let cbtVisits = [];
+  let cbtFirstSelectMs = [];
   let cbtTimeMs = [];
   let cbtIdx = 0;
   let cbtRemainingSec = 0;
   let cbtTotalSec = 0;
+  let cbtEndEpochMs = 0;
+  let cbtPerQSec = 60;
   let cbtQStart = 0;
+  let cbtPaused = false;
   let cbtTimer = null;
   let cbtSubmitted = false;
   let lastMissedQuestions = [];
+  let lastScorecardPayload = [];
+  let resReviewFilter = "all";
+  let resSortSlowest = false;
   let paletteCollapsedDesktop = false;
+
+  function paceBadgeMeta(sec, status) {
+    if (String(status || "").toUpperCase() === "SKIPPED") return { label: "Skipped", cls: "" };
+    const t = Number(sec) || 0;
+    if (t <= 0) return { label: "Untimed", cls: "" };
+    if (t < 15) return { label: "Rushed", cls: "warning" };
+    if (t <= 45) return { label: "Fast", cls: "success" };
+    if (t <= cbtPerQSec) return { label: "On Pace", cls: "primary" };
+    return { label: "Overtime", cls: "error" };
+  }
+
+  function quadrantBadgeCls(q) {
+    if (q === "Fast & Accurate") return "success";
+    if (q === "Slow & Accurate") return "warning";
+    if (q === "Rushed Errors" || q === "Slow & Struggling") return "error";
+    return "";
+  }
 
   /* ---------- Helpers ---------- */
   function readJson(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; } }
@@ -403,12 +428,19 @@
     cbtResponses = new Array(n).fill(null);
     cbtMarked = new Array(n).fill(false);
     cbtVisited = new Array(n).fill(false);
+    cbtVisits = new Array(n).fill(0);
+    if (n > 0) cbtVisits[0] = 1;
+    cbtFirstSelectMs = new Array(n).fill(null);
     cbtTimeMs = new Array(n).fill(0);
     cbtIdx = 0;
     cbtSubmitted = false;
+    cbtPaused = false;
+    resReviewFilter = "all";
+    resSortSlowest = false;
 
-    const perQ = Number(quiz.timePerQuestionSec) || runtimeCfg.DEFAULT_TIME_PER_Q_SEC || 60;
-    cbtTotalSec = Number(quiz.durationSec) > 0 ? Number(quiz.durationSec) : n * perQ;
+    cbtPerQSec = Number(quiz.timePerQuestionSec) || runtimeCfg.DEFAULT_TIME_PER_Q_SEC || 60;
+    cbtTotalSec = Number(quiz.durationSec) > 0 ? Number(quiz.durationSec) : n * cbtPerQSec;
+    cbtEndEpochMs = Date.now() + cbtTotalSec * 1000;
     cbtRemainingSec = cbtTotalSec;
     cbtQStart = Date.now();
 
@@ -416,28 +448,43 @@
     showScreen("examScreen");
     renderCBTQuestion();
     renderCBTPalette();
-    updateTimerDisplay();
+    syncTimersFromWallClock();
 
     if (cbtTimer) clearInterval(cbtTimer);
-    cbtTimer = setInterval(() => {
-      if (cbtSubmitted) return;
-      cbtRemainingSec = Math.max(0, cbtRemainingSec - 1);
-      updateTimerDisplay();
-      if (cbtRemainingSec <= 0) {
-        showSnackbar("Time is up! Auto-submitting test...");
-        finalizeTimedTest();
-      }
-    }, 1000);
+    cbtTimer = setInterval(syncTimersFromWallClock, 250);
+  }
+
+  function syncTimersFromWallClock() {
+    if (cbtSubmitted || !activeQuiz) return;
+    cbtRemainingSec = Math.max(0, Math.ceil((cbtEndEpochMs - Date.now()) / 1000));
+    updateTimerDisplay();
+    updateQuestionStopwatch();
+    if (cbtRemainingSec <= 0) {
+      showSnackbar("Time is up! Auto-submitting test...");
+      finalizeTimedTest();
+    }
   }
 
   function updateTimerDisplay() {
     const pill = el("examTimerPill");
+    if (!pill) return;
     pill.textContent = fmtMMSS(cbtRemainingSec);
     pill.classList.toggle("warn", cbtRemainingSec <= Math.min(300, Math.floor(cbtTotalSec * 0.2)));
   }
 
+  function updateQuestionStopwatch() {
+    const pill = el("qElapsedPill");
+    if (!pill || !activeQuiz) return;
+    const liveMs = (cbtTimeMs[cbtIdx] || 0) + (!cbtPaused && cbtQStart ? Math.max(0, Date.now() - cbtQStart) : 0);
+    const liveSec = Math.floor(liveMs / 1000);
+    pill.textContent = `${fmtMMSS(liveSec)} / ${fmtMMSS(cbtPerQSec)}`;
+    pill.classList.remove("warn", "over");
+    if (liveSec > cbtPerQSec) pill.classList.add("over");
+    else if (liveSec >= Math.min(45, Math.floor(cbtPerQSec * 0.75))) pill.classList.add("warn");
+  }
+
   function flushQuestionTime() {
-    if (cbtSubmitted || !cbtQStart) return;
+    if (cbtSubmitted || cbtPaused || !cbtQStart) return;
     const now = Date.now();
     cbtTimeMs[cbtIdx] = (cbtTimeMs[cbtIdx] || 0) + Math.max(0, now - cbtQStart);
     cbtQStart = now;
@@ -445,7 +492,7 @@
 
   function renderCBTQuestion() {
     const q = activeQuiz.questions[cbtIdx];
-    cbtVisited[cbtIdx] = true;
+    if (!cbtVisited[cbtIdx]) cbtVisited[cbtIdx] = true;
     el("qNumBadge").textContent = `Q.${cbtIdx + 1} / ${activeQuiz.questions.length}`;
     el("qSubjectTag").textContent = `${q.subject}${q.unit ? " • " + q.unit : ""}`;
     el("qText").textContent = q.question;
@@ -457,6 +504,9 @@
       </button>`).join("");
     el("optionsList").querySelectorAll("[data-opt]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (cbtFirstSelectMs[cbtIdx] === null) {
+          cbtFirstSelectMs[cbtIdx] = (cbtTimeMs[cbtIdx] || 0) + (!cbtPaused && cbtQStart ? Math.max(0, Date.now() - cbtQStart) : 0);
+        }
         cbtResponses[cbtIdx] = Number(btn.dataset.opt);
         renderCBTQuestion();
         renderCBTPalette();
@@ -465,6 +515,7 @@
     el("prevBtn").disabled = cbtIdx === 0;
     el("markBtn").textContent = cbtMarked[cbtIdx] ? "Unmark" : "Mark";
     el("saveNextBtn").textContent = cbtIdx === activeQuiz.questions.length - 1 ? "Submit Test" : "Save & Next";
+    updateQuestionStopwatch();
   }
 
   function renderCBTPalette() {
@@ -487,6 +538,7 @@
     if (idx < 0 || idx >= activeQuiz.questions.length) return;
     flushQuestionTime();
     cbtIdx = idx;
+    cbtVisits[idx] = (cbtVisits[idx] || 0) + 1;
     cbtQStart = Date.now();
     renderCBTQuestion();
     renderCBTPalette();
@@ -499,6 +551,8 @@
 
   function openSubmitDialog() {
     flushQuestionTime();
+    cbtPaused = true;
+    cbtQStart = 0;
     const ans = cbtResponses.filter((r) => r !== null).length;
     const mk = cbtMarked.filter(Boolean).length;
     el("subAnswered").textContent = String(ans);
@@ -620,19 +674,64 @@
       cta.textContent = `Reattempt ${lastMissedQuestions.length} Missed (Untimed)`;
     }
 
-    el("resReviewList").innerHTML = activeQuiz.questions.map((q, i) => {
-      const r = res.qPayload[i];
+    // Time & Pacing Breakdown KPIs
+    let timedN = 0, timeSum = 0, corrN = 0, corrSum = 0, wrongN = 0, wrongSum = 0;
+    let overtimeQs = 0, rushedWrong = 0;
+    res.qPayload.forEach((r) => {
+      if (r.status === "SKIPPED" || r.timeSec <= 0) return;
+      timedN++;
+      timeSum += r.timeSec;
+      if (r.timeSec > cbtPerQSec) overtimeQs++;
+      if (r.status === "CORRECT") { corrN++; corrSum += r.timeSec; }
+      else if (r.status === "INCORRECT") {
+        wrongN++; wrongSum += r.timeSec;
+        if (r.timeSec < 15) rushedWrong++;
+      }
+    });
+    const avgAll = timedN ? Math.round(timeSum / timedN) : 0;
+    const avgCorr = corrN ? Math.round(corrSum / corrN) : 0;
+    const avgWrong = wrongN ? Math.round(wrongSum / wrongN) : 0;
+    const savedSec = Math.max(0, cbtTotalSec - res.timeTakenSec);
+    if (el("resAvgSec")) el("resAvgSec").textContent = timedN ? `${avgAll}s` : "—";
+    if (el("resTimeSavedSub")) el("resTimeSavedSub").textContent = `Saved ${fmtMMSS(savedSec)} vs ${cbtPerQSec}s/Q`;
+    if (el("resAvgCorrSec")) el("resAvgCorrSec").textContent = corrN ? `${avgCorr}s` : "—";
+    if (el("resAvgWrongSec")) el("resAvgWrongSec").textContent = wrongN ? `${avgWrong}s` : "—";
+    if (el("resOvertimeQs")) el("resOvertimeQs").textContent = String(overtimeQs);
+    if (el("resRushedWrongSub")) el("resRushedWrongSub").textContent = `${rushedWrong} rushed wrong (<15s)`;
+
+    lastScorecardPayload = res.qPayload;
+    resReviewFilter = "all";
+    resSortSlowest = false;
+    document.querySelectorAll("[data-rev-filter]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.revFilter === "all");
+    });
+    renderScorecardReview();
+  }
+
+  function renderScorecardReview() {
+    if (!activeQuiz || !Array.isArray(lastScorecardPayload)) return;
+    let items = activeQuiz.questions.map((q, i) => ({ q, r: lastScorecardPayload[i], num: i + 1 }));
+    if (resReviewFilter === "incorrect") items = items.filter(({ r }) => r.status === "INCORRECT");
+    else if (resReviewFilter === "overtime") items = items.filter(({ r }) => r.timeSec > cbtPerQSec);
+    else if (resReviewFilter === "rushed") items = items.filter(({ r }) => r.status !== "SKIPPED" && r.timeSec > 0 && r.timeSec < 15);
+    if (resSortSlowest) items.sort((a, b) => (b.r.timeSec || 0) - (a.r.timeSec || 0));
+
+    el("resReviewList").innerHTML = items.map(({ q, r, num }) => {
       const pillCls = r.status === "CORRECT" ? "success" : (r.status === "INCORRECT" ? "error" : "");
+      const pace = paceBadgeMeta(r.timeSec, r.status);
       return `<article class="error-card">
         <div class="q-meta-row">
-          <span class="tonal-pill ${pillCls}">Q.${i + 1} • ${r.status}</span>
-          <span class="label-medium tabular" style="color:var(--md-sys-color-on-surface-variant);">${esc(q.subject)} • ${r.timeSec}s</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span class="tonal-pill ${pillCls}">Q.${num} • ${r.status}</span>
+            <span class="tonal-pill ${pace.cls} tabular">${r.timeSec}s • ${pace.label}</span>
+          </div>
+          <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(q.subject)}</span>
         </div>
         <div class="title-medium" style="margin-bottom:8px;">${esc(q.question)}</div>
         <div class="body-medium">Your answer: <strong>${esc(r.selectedLetter)}</strong> &nbsp;|&nbsp; Correct: <strong>${esc(r.correctLetter)}</strong></div>
         <div class="solution-box">${esc(q.solution || "No explanation added yet.")}</div>
       </article>`;
-    }).join("");
+    }).join("") || `<div class="empty-state">No questions match this filter.</div>`;
   }
 
   /* ---------- Error Lab (STRICTLY UNTIMED — ZERO TIMER, ZERO AUTO-SUBMIT) ---------- */
@@ -683,11 +782,17 @@
     wrap.innerHTML = errItems.map((it, idx) => {
       const isFixed = it.status === "ERROR_CORRECTED";
       const cls = it.status === "CORRECT" ? "success" : (isFixed ? "primary" : "error");
+      let origTimeHtml = "";
+      if (it.origTimeSec !== null && it.origTimeSec !== undefined && Number(it.origTimeSec) > 0) {
+        const pace = paceBadgeMeta(it.origTimeSec, "INCORRECT");
+        origTimeHtml = `<span class="tonal-pill ${pace.cls} tabular">Original: ${it.origTimeSec}s (${pace.label})</span>`;
+      }
       return `<article class="error-card">
         <div class="q-meta-row">
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span class="tonal-pill ${cls}">${it.status.replace("_", " ")}</span>
             <span class="tonal-pill untimed">Untimed</span>
+            ${origTimeHtml}
           </div>
           <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(it.subject)} &bull; ${esc(it.unit)}</span>
         </div>
@@ -787,15 +892,32 @@
       el("perfCoverage").textContent = `${fmtNum(s.bankCoverage)}%`;
       el("perfErrorsFixedSub").textContent = `${s.errorsFixed || 0} errors fixed`;
 
+      // Solving Speed & Time Efficiency
+      const hasTimed = Number(s.timedQs) > 0;
+      if (el("perfTimedCountPill")) el("perfTimedCountPill").textContent = `${s.timedQs || 0} Timed Qs`;
+      if (el("perfSpeedHint")) {
+        el("perfSpeedHint").textContent = hasTimed
+          ? `Measured strictly from timed CBT questions (Target: ${cbtPerQSec}s / Q). Unmeasured historical Form rows are excluded.`
+          : "Take a timed CBT to unlock solving speed & pace analytics.";
+      }
+      if (el("perfAvgSec")) el("perfAvgSec").textContent = hasTimed ? `${fmtNum(s.avgSecPerQ)}s` : "—";
+      if (el("perfAvgCorrSec")) el("perfAvgCorrSec").textContent = hasTimed && s.avgCorrectSec > 0 ? `${fmtNum(s.avgCorrectSec)}s` : "—";
+      if (el("perfAvgWrongSec")) el("perfAvgWrongSec").textContent = hasTimed && s.avgIncorrectSec > 0 ? `${fmtNum(s.avgIncorrectSec)}s` : "—";
+      if (el("perfOvertimePct")) el("perfOvertimePct").textContent = hasTimed ? `${fmtNum(s.overtimePct)}%` : "—";
+      if (el("perfOvertimeCountSub")) el("perfOvertimeCountSub").textContent = `${s.overtimeQs || 0} Qs > 60s`;
+      if (el("perfRushedWrong")) el("perfRushedWrong").textContent = hasTimed ? String(s.rushedWrongQs || 0) : "—";
+
       // Subject-wise ranking: Weakest -> Strongest
       const subjArr = Object.entries(s.subjectBreakdown || {}).map(([name, v]) => Object.assign({ name }, v))
         .sort((a, b) => a.accuracy - b.accuracy || b.incorrect - a.incorrect);
       el("perfSubjectBars").innerHTML = subjArr.length ? subjArr.map((v) => {
         const cls = v.accuracy >= 75 ? "success" : (v.accuracy >= 60 ? "warning" : "error");
+        const qLabel = v.quadrant && v.quadrant !== "No Timed Data Yet" ? `<span class="tonal-pill ${quadrantBadgeCls(v.quadrant)}">${esc(v.quadrant)}</span>` : "";
+        const avgLabel = v.timedQs > 0 ? ` &bull; Avg ${fmtNum(v.avgSec)}s/Q` : "";
         return `<div class="progress-row">
-          <div class="progress-meta">
-            <strong>${esc(v.name)}</strong>
-            <span class="tabular">${fmtNum(v.accuracy)}% Acc &bull; Net ${fmtNum(v.netMarks)}/${fmtNum(v.maxMarks)}</span>
+          <div class="progress-meta" style="flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><strong>${esc(v.name)}</strong>${qLabel}</div>
+            <span class="tabular">${fmtNum(v.accuracy)}% Acc &bull; Net ${fmtNum(v.netMarks)}/${fmtNum(v.maxMarks)}${avgLabel}</span>
           </div>
           <div class="progress-track"><div class="progress-fill ${cls}" style="width:${Math.max(0, Math.min(100, v.accuracy))}%;"></div></div>
         </div>`;
@@ -805,10 +927,12 @@
       const units = Array.isArray(s.unitBreakdown) ? s.unitBreakdown : [];
       el("perfUnitBars").innerHTML = units.length ? units.slice(0, 20).map((u) => {
         const cls = u.accuracy >= 75 ? "success" : (u.accuracy >= 60 ? "warning" : "error");
+        const qLabel = u.quadrant && u.quadrant !== "No Timed Data Yet" ? `<span class="tonal-pill ${quadrantBadgeCls(u.quadrant)}">${esc(u.quadrant)}</span>` : "";
+        const avgLabel = u.timedQs > 0 ? ` &bull; Avg ${fmtNum(u.avgSec)}s/Q` : "";
         return `<div class="progress-row">
-          <div class="progress-meta">
-            <span><strong>${esc(u.unit)}</strong> <span class="label-small" style="opacity:0.75;">(${esc(u.subject)})</span></span>
-            <span class="tabular">${fmtNum(u.accuracy)}% (${u.correct}R/${u.incorrect}W)</span>
+          <div class="progress-meta" style="flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span><strong>${esc(u.unit)}</strong> <span class="label-small" style="opacity:0.75;">(${esc(u.subject)})</span></span>${qLabel}</div>
+            <span class="tabular">${fmtNum(u.accuracy)}% (${u.correct}R/${u.incorrect}W)${avgLabel}</span>
           </div>
           <div class="progress-track"><div class="progress-fill ${cls}" style="width:${Math.max(0, Math.min(100, u.accuracy))}%;"></div></div>
         </div>`;
@@ -830,6 +954,9 @@
       const hist = Array.isArray(data.history) ? data.history : [];
       el("perfHistoryTbody").innerHTML = hist.map((h) => {
         const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
+        const timePace = (h.source === "Google Form" || !h.timeTakenSec)
+          ? "— (Untimed Form)"
+          : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? ` (${fmtNum(h.avgSecPerQ)}s/Q)` : ""}`;
         return `<tr>
           <td class="tabular">${esc(dt)}</td>
           <td><strong>${esc(h.title || h.mode)}</strong></td>
@@ -838,8 +965,41 @@
           <td class="tabular"><strong>${fmtNum(h.netMarks)}</strong> / ${fmtNum(h.maxMarks)}</td>
           <td class="tabular">${fmtNum(h.netScorePct)}%</td>
           <td class="tabular">${fmtNum(h.accuracy)}%</td>
+          <td class="tabular">${esc(timePace)}</td>
         </tr>`;
-      }).join("") || `<tr><td colspan="7" class="empty-state">No test history yet.</td></tr>`;
+      }).join("") || `<tr><td colspan="8" class="empty-state">No test history yet.</td></tr>`;
+
+      // Slowest Questions Radar (Top 10 Time Traps)
+      const slowWrap = el("perfSlowestList");
+      if (slowWrap) {
+        const slow = Array.isArray(data.slowestQuestions) ? data.slowestQuestions : [];
+        slowWrap.innerHTML = slow.length ? slow.map((sq) => {
+          const pace = paceBadgeMeta(sq.timeSec, sq.status);
+          const stCls = sq.status === "CORRECT" ? "success" : (sq.status === "INCORRECT" ? "error" : "primary");
+          return `<div class="slow-row">
+            <div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                <span class="tonal-pill ${pace.cls} tabular">${sq.timeSec}s • ${esc(sq.paceBand || pace.label)}</span>
+                <span class="tonal-pill ${stCls}">${esc(sq.status)}</span>
+              </div>
+              <div class="title-small">${esc(sq.subject)} &bull; ${esc(sq.unit || "General")}</div>
+              <div class="label-small" style="color:var(--md-sys-color-on-surface-variant);">ID: ${esc(sq.qId)}</div>
+            </div>
+            <button type="button" class="btn btn-tonal" data-jump-slow-subj="${esc(sq.subject)}">Review</button>
+          </div>`;
+        }).join("") : `<div class="empty-state">No timed questions recorded yet.</div>`;
+        slowWrap.querySelectorAll("[data-jump-slow-subj]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            errStatusFilter = "ALL";
+            document.querySelectorAll("[data-err-status]").forEach((x) => x.classList.toggle("active", x.dataset.errStatus === "ALL"));
+            switchTab("errors");
+            setTimeout(() => {
+              const sel = el("errSubjectFilter");
+              if (sel) { sel.value = btn.dataset.jumpSlowSubj; loadErrorLab(); }
+            }, 120);
+          });
+        });
+      }
     } catch (e) {
       showSnackbar(e.message || "Could not load performance.");
     }
@@ -924,8 +1084,36 @@
     });
     el("paletteCloseBtn").addEventListener("click", closePalette);
     el("paletteBackdrop").addEventListener("click", closePalette);
-    el("submitCancelBtn").addEventListener("click", () => el("submitDialog").classList.remove("show"));
+    el("submitCancelBtn").addEventListener("click", () => {
+      el("submitDialog").classList.remove("show");
+      if (!cbtSubmitted && activeQuiz) {
+        cbtPaused = false;
+        cbtQStart = Date.now();
+        syncTimersFromWallClock();
+      }
+    });
     el("submitConfirmBtn").addEventListener("click", finalizeTimedTest);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && activeQuiz && !cbtSubmitted) {
+        syncTimersFromWallClock();
+      }
+    });
+
+    // Scorecard review filters & slowest sort
+    document.querySelectorAll("[data-rev-filter]").forEach((btn) => btn.addEventListener("click", () => {
+      const f = btn.dataset.revFilter;
+      if (f === "slowest") {
+        resSortSlowest = !resSortSlowest;
+        btn.classList.toggle("active", resSortSlowest);
+      } else {
+        resReviewFilter = f;
+        document.querySelectorAll("[data-rev-filter]").forEach((x) => {
+          if (x.dataset.revFilter !== "slowest") x.classList.toggle("active", x === btn);
+        });
+      }
+      renderScorecardReview();
+    }));
 
     // Scorecard Actions
     el("resBackBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("performance"); });
