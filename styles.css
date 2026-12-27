@@ -1398,45 +1398,97 @@ html[data-theme="dark"] .mb-glow-2 {
   position: relative;
   width: 100%;
 }
+.line-chart-frame {
+  border-radius: 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  padding: 8px 4px 4px;
+  overflow: hidden;
+}
 .line-chart-scroll {
   width: 100%;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
 }
 .line-chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.lc-chip {
+  appearance: none;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--md-sys-shape-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  opacity: 0.52;
+  transition: opacity 180ms var(--md-sys-motion-easing),
+              background-color 180ms var(--md-sys-motion-easing),
+              border-color 180ms var(--md-sys-motion-easing);
+}
+.lc-chip.active {
+  opacity: 1;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
 }
 .lc-leg-dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  margin-right: 6px;
   vertical-align: -1px;
+}
+.lc-dot {
+  transition: r 180ms var(--md-sys-motion-easing);
+}
+.lc-halo {
+  transition: opacity 180ms var(--md-sys-motion-easing);
+}
+.lc-crosshair {
+  transition: opacity 160ms var(--md-sys-motion-easing);
+}
+.lc-hit-col {
+  cursor: crosshair;
 }
 .chart-tooltip {
   position: absolute;
   z-index: 20;
   pointer-events: none;
   display: none;
-  min-width: 180px;
-  max-width: 260px;
+  width: 216px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--md-sys-color-inverse-surface);
   color: var(--md-sys-color-inverse-on-surface);
   font-size: 12px;
   line-height: 1.45;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.30);
 }
 .chart-tooltip.show { display: block; }
-.lc-node {
-  cursor: pointer;
-  transition: r 150ms ease;
+.ct-title {
+  font-weight: 700;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+.ct-meta {
+  font-size: 11px;
+  opacity: 0.78;
+  margin-bottom: 6px;
+}
+.ct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
 }
