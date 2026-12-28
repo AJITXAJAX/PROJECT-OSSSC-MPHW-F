@@ -275,7 +275,7 @@
     const btn = el("themeToggleBtn");
     if (btn) btn.innerHTML = isDark ? ICON_SUN : ICON_MOON;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#111318" : "#F9F9FF");
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#14171D" : "#F9F9FF");
   }
 
   function showScreen(id) {

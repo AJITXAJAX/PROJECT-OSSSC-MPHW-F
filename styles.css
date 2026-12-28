@@ -1558,28 +1558,28 @@ select.search-input {
   display: inline-block;
   width: 10px;
   height: 0;
-  border-top: 2px dashed var(--md-sys-color-outline);
+  border-top: 2px dashed var(--chart-target-line);
 }
 .hb-pass-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--md-sys-color-success);
+  background: var(--chart-pass-fill);
 }
 .hb-warn-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--md-sys-color-warning);
+  background: var(--chart-warn-fill);
 }
 .hb-low-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--md-sys-color-error);
+  background: var(--chart-low-fill);
 }
 
 /* ==================== HORIZONTAL M3 LINEAR PROGRESS BAR CHART (ZERO TOOLTIPS) ==================== */
@@ -1663,9 +1663,9 @@ select.search-input {
   flex-shrink: 0;
   color: var(--md-sys-color-primary);
 }
-.hb-val.is-pass { color: var(--md-sys-color-success); }
-.hb-val.is-warn { color: var(--md-sys-color-warning); }
-.hb-val.is-low  { color: var(--md-sys-color-error); }
+.hb-val.is-pass { color: var(--chart-pass-text); }
+.hb-val.is-warn { color: var(--chart-warn-text); }
+.hb-val.is-low  { color: var(--chart-low-text); }
 
 /* M3 Linear Progress Track: active indicator + 4px gap + paired tonal inactive track + 4px stop dot */
 .hb-track-wrap {
@@ -1685,9 +1685,9 @@ select.search-input {
   transition: width 380ms var(--md-sys-motion-easing),
               background-color 180ms var(--md-sys-motion-easing);
 }
-.hb-fill.is-pass { background: var(--md-sys-color-success); }
-.hb-fill.is-warn { background: var(--md-sys-color-warning); }
-.hb-fill.is-low  { background: var(--md-sys-color-error); }
+.hb-fill.is-pass { background: var(--chart-pass-fill); }
+.hb-fill.is-warn { background: var(--chart-warn-fill); }
+.hb-fill.is-low  { background: var(--chart-low-fill); }
 
 .hb-inactive {
   position: relative;
@@ -1697,9 +1697,9 @@ select.search-input {
   border-radius: var(--md-sys-shape-full);
   background: var(--md-sys-color-secondary-container);
 }
-.hb-track-wrap.is-pass .hb-inactive { background: var(--md-sys-color-success-container); }
-.hb-track-wrap.is-warn .hb-inactive { background: var(--md-sys-color-warning-container); }
-.hb-track-wrap.is-low  .hb-inactive { background: var(--md-sys-color-error-container); }
+.hb-track-wrap.is-pass .hb-inactive { background: var(--chart-pass-track); }
+.hb-track-wrap.is-warn .hb-inactive { background: var(--chart-warn-track); }
+.hb-track-wrap.is-low  .hb-inactive { background: var(--chart-low-track); }
 .hb-inactive::after {
   content: "";
   position: absolute;
@@ -1711,9 +1711,9 @@ select.search-input {
   transform: translateY(-50%);
   background: var(--md-sys-color-primary);
 }
-.hb-track-wrap.is-pass .hb-inactive::after { background: var(--md-sys-color-success); }
-.hb-track-wrap.is-warn .hb-inactive::after { background: var(--md-sys-color-warning); }
-.hb-track-wrap.is-low  .hb-inactive::after { background: var(--md-sys-color-error); }
+.hb-track-wrap.is-pass .hb-inactive::after { background: var(--chart-pass-fill); }
+.hb-track-wrap.is-warn .hb-inactive::after { background: var(--chart-warn-fill); }
+.hb-track-wrap.is-low  .hb-inactive::after { background: var(--chart-low-fill); }
 .hb-track-wrap.is-full {
   gap: 0;
 }
@@ -1726,8 +1726,7 @@ select.search-input {
   top: -3px;
   bottom: -3px;
   width: 0;
-  border-left: 1.5px dashed var(--md-sys-color-outline);
-  opacity: 0.72;
+  border-left: 1.5px dashed var(--chart-target-line);
   pointer-events: none;
 }
 

@@ -27,8 +27,8 @@
   --md-sys-color-on-tertiary-container: #28132F;
 
   /* Text & Outlines */
-  --md-sys-color-on-surface: #191C20;
-  --md-sys-color-on-surface-variant: #44474E;
+  --md-sys-color-on-surface: #1F242D;
+  --md-sys-color-on-surface-variant: #525A6A;
   --md-sys-color-outline: #74777F;
   --md-sys-color-outline-variant: #C4C6D0;
 
@@ -55,6 +55,21 @@
 
   --md-sys-color-neutral-container: #E7E8EE;
   --md-sys-color-on-neutral-container: #44474E;
+
+  /* Dedicated Pastel Graph Palette (Light) */
+  --chart-pass-fill: #6BBF8E;
+  --chart-pass-track: #E6F5EC;
+  --chart-pass-text: #2E7A50;
+
+  --chart-warn-fill: #E3A864;
+  --chart-warn-track: #FCF0E1;
+  --chart-warn-text: #9A611E;
+
+  --chart-low-fill: #E28080;
+  --chart-low-track: #FCEAEA;
+  --chart-low-text: #B34848;
+
+  --chart-target-line: rgba(116, 119, 127, 0.55);
 
   /* Harmonized Medal Tonal Tokens (Light) */
   --medal-gold-bg: #FFF0CC;
@@ -110,79 +125,94 @@
 }
 
 html[data-theme="dark"] {
-  /* Dark Theme — Authentic M3 Tonal Dark */
-  --md-sys-color-surface: #111318;
-  --md-sys-color-surface-dim: #111318;
-  --md-sys-color-surface-bright: #37393E;
-  --md-sys-color-surface-container-lowest: #0C0E13;
-  --md-sys-color-surface-container-low: #191C20;
-  --md-sys-color-surface-container: #1D2024;
-  --md-sys-color-surface-container-high: #282A2F;
-  --md-sys-color-surface-container-highest: #33353A;
+  /* Dark Theme — Soft Low-Glare Android M3 Desaturated Tonal Dark */
+  --md-sys-color-surface: #14171D;
+  --md-sys-color-surface-dim: #101318;
+  --md-sys-color-surface-bright: #2B303B;
+  --md-sys-color-surface-container-lowest: #171B22;
+  --md-sys-color-surface-container-low: #1B2028;
+  --md-sys-color-surface-container: #20252F;
+  --md-sys-color-surface-container-high: #262C38;
+  --md-sys-color-surface-container-highest: #2F3644;
 
-  /* Dark Theme — Tonal 80 Accents + Tonal 30 Containers */
-  --md-sys-color-primary: #A9C7FF;
-  --md-sys-color-on-primary: #003063;
-  --md-sys-color-primary-container: #1B4684;
-  --md-sys-color-on-primary-container: #D6E3FF;
+  /* Dark Theme — Desaturated Pastel Key Color Roles */
+  --md-sys-color-primary: #A6C0EC;
+  --md-sys-color-on-primary: #13284A;
+  --md-sys-color-primary-container: #243754;
+  --md-sys-color-on-primary-container: #D3E1F7;
 
-  --md-sys-color-secondary: #BDC7DC;
-  --md-sys-color-on-secondary: #273141;
-  --md-sys-color-secondary-container: #3D4758;
-  --md-sys-color-on-secondary-container: #D9E3F8;
+  --md-sys-color-secondary: #B4C0D4;
+  --md-sys-color-on-secondary: #202B3D;
+  --md-sys-color-secondary-container: #2B3444;
+  --md-sys-color-on-secondary-container: #D5DFEE;
 
-  --md-sys-color-tertiary: #DCBCE1;
-  --md-sys-color-on-tertiary: #3F2845;
-  --md-sys-color-tertiary-container: #563E5C;
-  --md-sys-color-on-tertiary-container: #F9D8FD;
+  --md-sys-color-tertiary: #CFB8D9;
+  --md-sys-color-on-tertiary: #33223B;
+  --md-sys-color-tertiary-container: #3D2E46;
+  --md-sys-color-on-tertiary-container: #E9DCF0;
 
-  /* Text & Outlines */
-  --md-sys-color-on-surface: #E2E2E9;
-  --md-sys-color-on-surface-variant: #C4C6D0;
-  --md-sys-color-outline: #8E9099;
-  --md-sys-color-outline-variant: #44474E;
+  /* Soft Low-Glare Typography & Borders */
+  --md-sys-color-on-surface: #D8DCE6;
+  --md-sys-color-on-surface-variant: #9DA5B4;
+  --md-sys-color-outline: #6E7687;
+  --md-sys-color-outline-variant: #323947;
 
   /* Inverse (Snackbar) */
-  --md-sys-color-inverse-surface: #E2E2E9;
-  --md-sys-color-inverse-on-surface: #2E3036;
+  --md-sys-color-inverse-surface: #D8DCE6;
+  --md-sys-color-inverse-on-surface: #1B2028;
   --md-sys-color-inverse-primary: #365E9D;
 
-  /* Harmonized M3 Semantic Roles (Dark) */
-  --md-sys-color-success: #8DD8A9;
-  --md-sys-color-on-success: #00391D;
-  --md-sys-color-success-container: #00522C;
-  --md-sys-color-on-success-container: #C6F0D5;
+  /* Desaturated Pastel Semantic Roles (Dark) */
+  --md-sys-color-success: #92CBA8;
+  --md-sys-color-on-success: #11301E;
+  --md-sys-color-success-container: #1F3629;
+  --md-sys-color-on-success-container: #C4E6D1;
 
-  --md-sys-color-warning: #FFB86B;
-  --md-sys-color-on-warning: #4B2800;
-  --md-sys-color-warning-container: #6A3B00;
-  --md-sys-color-on-warning-container: #FFDCBC;
+  --md-sys-color-warning: #E0BA89;
+  --md-sys-color-on-warning: #38250B;
+  --md-sys-color-warning-container: #382E20;
+  --md-sys-color-on-warning-container: #F2DEC3;
 
-  --md-sys-color-error: #FFB4AB;
-  --md-sys-color-on-error: #690005;
-  --md-sys-color-error-container: #93000A;
-  --md-sys-color-on-error-container: #FFDAD6;
+  --md-sys-color-error: #E09B9B;
+  --md-sys-color-on-error: #3E1515;
+  --md-sys-color-error-container: #3B2426;
+  --md-sys-color-on-error-container: #F4CFCF;
 
-  --md-sys-color-neutral-container: #282A2F;
-  --md-sys-color-on-neutral-container: #C4C6D0;
+  --md-sys-color-neutral-container: #262C38;
+  --md-sys-color-on-neutral-container: #B4C0D4;
 
-  /* Harmonized Medal Tonal Tokens (Dark) */
-  --medal-gold-bg: #362908;
-  --medal-gold-border: #C49000;
-  --medal-gold-text: #FFE599;
-  --medal-gold-badge: #523E0E;
+  /* Dedicated Pastel Graph Palette (Dark) */
+  --chart-pass-fill: #8EC9A6;
+  --chart-pass-track: #203329;
+  --chart-pass-text: #A5D8BA;
 
-  --medal-silver-bg: #23262C;
-  --medal-silver-border: #8E9099;
-  --medal-silver-text: #E2E2E9;
-  --medal-silver-badge: #33353A;
+  --chart-warn-fill: #DFB885;
+  --chart-warn-track: #352C20;
+  --chart-warn-text: #E9CAA0;
 
-  --medal-bronze-bg: #331F16;
-  --medal-bronze-border: #B26A48;
-  --medal-bronze-text: #FCD5BF;
-  --medal-bronze-badge: #4D2F21;
+  --chart-low-fill: #DE9898;
+  --chart-low-track: #362426;
+  --chart-low-text: #E8B0B0;
 
-  --md-sys-color-scrim: rgba(0, 0, 0, 0.56);
+  --chart-target-line: rgba(168, 174, 188, 0.42);
+
+  /* Soft Pastel Medal Tonal Tokens (Dark) */
+  --medal-gold-bg: #2E291D;
+  --medal-gold-border: #9E8348;
+  --medal-gold-text: #E8D5A8;
+  --medal-gold-badge: #433A27;
+
+  --medal-silver-bg: #222936;
+  --medal-silver-border: #6E788A;
+  --medal-silver-text: #CFD6E3;
+  --medal-silver-badge: #2F384A;
+
+  --medal-bronze-bg: #302520;
+  --medal-bronze-border: #99705A;
+  --medal-bronze-text: #E6C8B8;
+  --medal-bronze-badge: #44342C;
+
+  --md-sys-color-scrim: rgba(10, 12, 16, 0.52);
 }
 
 /* Global Accessible Focus Ring */
