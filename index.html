@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=14" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="m3-tokens.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <!-- Motion.dev-Inspired Ambient Technical Backdrop (hidden during live CBT exam) -->
@@ -238,26 +238,46 @@
 
         <!-- ==================== TAB 3: PERSONAL PERFORMANCE ==================== -->
         <div id="tab-performance" class="tab-pane">
-          <div class="kpi-grid">
+          <div class="perf-kpi-grid" id="perfSummaryGrid">
             <div class="kpi-tile primary">
-              <span class="kpi-label">Net Marks</span>
+              <span class="kpi-label">Total Score (Net Marks)</span>
               <span class="kpi-value tabular" id="perfNetMarks">0</span>
-              <span class="kpi-sub tabular" id="perfMaxMarksSub">out of 0 max</span>
-            </div>
-            <div class="kpi-tile success">
-              <span class="kpi-label">Net Score %</span>
-              <span class="kpi-value tabular" id="perfNetScorePct">0%</span>
-              <span class="kpi-sub tabular" id="perfAccuracySub">Accuracy: 0%</span>
-            </div>
-            <div class="kpi-tile error">
-              <span class="kpi-label">Negative Marks Lost</span>
-              <span class="kpi-value tabular" id="perfNegLost">0</span>
-              <span class="kpi-sub tabular" id="perfIncorrectSub">0 incorrect</span>
+              <span class="kpi-sub tabular" id="perfMaxMarksSub">out of 0 max &bull; 0 tests</span>
             </div>
             <div class="kpi-tile">
-              <span class="kpi-label">Bank Coverage</span>
-              <span class="kpi-value tabular" id="perfCoverage">0%</span>
-              <span class="kpi-sub tabular" id="perfErrorsFixedSub">0 errors fixed</span>
+              <span class="kpi-label">Net Score %</span>
+              <span class="kpi-value tabular" id="perfNetScorePct">0%</span>
+              <span class="kpi-sub">Normalized (+1 / &minus;0.25)</span>
+            </div>
+            <div class="kpi-tile success">
+              <span class="kpi-label">Accuracy %</span>
+              <span class="kpi-value tabular" id="perfAccuracyPct">0%</span>
+              <span class="kpi-sub">Correct / Attempted</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-label">Total Attempted</span>
+              <span class="kpi-value tabular" id="perfAttempted">0</span>
+              <span class="kpi-sub tabular" id="perfAttemptedSub">0 right / 0 wrong</span>
+            </div>
+            <div class="kpi-tile success">
+              <span class="kpi-label">Correct (+1)</span>
+              <span class="kpi-value tabular" id="perfCorrect">0</span>
+              <span class="kpi-sub">Right answers</span>
+            </div>
+            <div class="kpi-tile error">
+              <span class="kpi-label">Incorrect / Neg. Lost</span>
+              <span class="kpi-value tabular" id="perfIncorrect">0</span>
+              <span class="kpi-sub tabular" id="perfNegLostSub">&minus;0 marks lost</span>
+            </div>
+            <div class="kpi-tile warning">
+              <span class="kpi-label">Skipped (In Tests)</span>
+              <span class="kpi-value tabular" id="perfSkipped">0</span>
+              <span class="kpi-sub">Left blank in tests</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-label">Unattempted (In Bank)</span>
+              <span class="kpi-value tabular" id="perfBankUnattempted">0</span>
+              <span class="kpi-sub tabular" id="perfCoverageSub">0% covered &bull; 0 fixed</span>
             </div>
           </div>
 
@@ -302,11 +322,13 @@
             <div class="card-header" style="margin-bottom:12px;">
               <div>
                 <h2 class="title-large">Subject-Wise Performance</h2>
-                <p class="body-medium">Accuracy % and Net Score % across all attempted subjects.</p>
+                <p class="body-medium">View Net Score % or Accuracy % across all attempted subjects.</p>
               </div>
-              <div class="view-toggle" data-view-target="subj" role="tablist" aria-label="Subject view mode">
-                <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
-                <button type="button" class="vt-btn" data-vt="table">Table</button>
+              <div class="perf-header-actions">
+                <div class="view-toggle" data-view-target="subj" role="tablist" aria-label="Subject view mode">
+                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
+                </div>
               </div>
             </div>
             <div id="perfSubjGraph" class="bar-chart-host"></div>
@@ -324,11 +346,11 @@
                 <h2 class="title-large">Unit-Wise Performance</h2>
                 <p class="body-medium">Filter by subject to inspect unit accuracy and pacing.</p>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <select id="perfUnitSubjFilter" class="search-input" style="min-height:40px; width:auto; min-width:170px;" aria-label="Filter units by subject"><option value="">All Subjects</option></select>
+              <div class="perf-header-actions">
+                <select id="perfUnitSubjFilter" class="search-input perf-filter-select" aria-label="Filter units by subject"><option value="">All Subjects</option></select>
                 <div class="view-toggle" data-view-target="unit" role="tablist" aria-label="Unit view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
-                  <button type="button" class="vt-btn" data-vt="table">Table</button>
+                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
                 </div>
               </div>
             </div>
@@ -347,12 +369,12 @@
                 <h2 class="title-large">Content-Wise Performance</h2>
                 <p class="body-medium">Drill down into individual syllabus topics.</p>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <select id="perfContSubjFilter" class="search-input" style="min-height:40px; width:auto; min-width:150px;" aria-label="Filter content by subject"><option value="">All Subjects</option></select>
-                <select id="perfContUnitFilter" class="search-input" style="min-height:40px; width:auto; min-width:150px;" aria-label="Filter content by unit"><option value="">All Units</option></select>
+              <div class="perf-header-actions">
+                <select id="perfContSubjFilter" class="search-input perf-filter-select" aria-label="Filter content by subject"><option value="">All Subjects</option></select>
+                <select id="perfContUnitFilter" class="search-input perf-filter-select" aria-label="Filter content by unit"><option value="">All Units</option></select>
                 <div class="view-toggle" data-view-target="cont" role="tablist" aria-label="Content view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
-                  <button type="button" class="vt-btn" data-vt="table">Table</button>
+                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
                 </div>
               </div>
             </div>
@@ -369,11 +391,13 @@
             <div class="card-header" style="margin-bottom:12px;">
               <div>
                 <h2 class="title-large">Chronological Test History</h2>
-                <p class="body-medium">Net Score % and Accuracy % trend over time.</p>
+                <p class="body-medium">Net Score % or Accuracy % trend over time.</p>
               </div>
-              <div class="view-toggle" data-view-target="hist" role="tablist" aria-label="History view mode">
-                <button type="button" class="vt-btn active" data-vt="graph">Bar Graph</button>
-                <button type="button" class="vt-btn" data-vt="table">Table</button>
+              <div class="perf-header-actions">
+                <div class="view-toggle" data-view-target="hist" role="tablist" aria-label="History view mode">
+                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
+                </div>
               </div>
             </div>
             <div id="perfHistGraph" class="bar-chart-host"></div>
@@ -655,7 +679,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=16"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

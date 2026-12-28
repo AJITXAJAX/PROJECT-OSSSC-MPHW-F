@@ -56,3 +56,12 @@ Whenever you add new rows to any `QB_*` tab (manually or via **OSSSC Portal Admi
 3. Click **Deploy → Manage deployments → Edit → New version → Deploy**.
 4. Reload the Google Sheet and run **OSSSC Portal Admin → 1. Initialize / Verify Database Schema & M3 Styling**.
 5. Push the updated frontend files (`index.html`, `app.js`, `styles.css`, `m3-tokens.css`, `config.js`, `sw.js`, `DATABASE_OPERATIONS_GUIDE.md`) to GitHub Pages.
+
+## Optional Speed Boost: Enable Google Sheets API Advanced Service (10 Seconds)
+To activate single-call `batchGet` / `batchUpdate` across all 9 `QB_*` sheets in `apps-script/Code.gs`:
+1. Open the Google Sheet → **Extensions → Apps Script**.
+2. In the left sidebar next to **Services**, click **`+`**.
+3. Select **Google Sheets API** (v4) and click **Add**.
+4. Save and re-deploy the Web App (`Deploy → Manage deployments → Edit → New version → Deploy`).
+
+If the service is not enabled, `Code.gs` automatically falls back to batched `SpreadsheetApp` `getValues()` / `setValues()` calls with zero errors.
