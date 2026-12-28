@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=27" />
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="m3-tokens.css?v=28" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -412,7 +412,12 @@
                 <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
               </div>
             </div>
-            <div class="perf-controls-grid perf-controls-1">
+            <div class="perf-controls-grid">
+              <select id="perfHistSourceFilter" class="search-input perf-filter-select" aria-label="Filter test history source">
+                <option value="all">Source: All Tests</option>
+                <option value="cbt">Source: Timed CBT</option>
+                <option value="form">Source: Google Form</option>
+              </select>
               <select id="perfHistSort" class="search-input perf-filter-select" aria-label="Sort test history">
                 <option value="newest">Sort: Newest First</option>
                 <option value="oldest">Sort: Oldest First</option>
@@ -489,10 +494,10 @@
       </div>
       <div class="topbar-right">
         <span class="timer-pill tabular" id="examTimerPill">00:00</span>
-        <button type="button" class="btn btn-outlined" id="paletteToggleBtn" style="min-height:40px; padding:0 12px;">
+        <button type="button" class="btn btn-outlined cbt-top-btn" id="paletteToggleBtn">
           <span class="tabular" id="paletteProgressText">0/0</span>
         </button>
-        <button type="button" class="btn btn-filled" id="topSubmitBtn" style="min-height:40px; padding:0 16px;">Submit</button>
+        <button type="button" class="btn btn-filled cbt-top-btn" id="topSubmitBtn">Submit</button>
       </div>
     </header>
 
@@ -526,15 +531,14 @@
       <div class="palette-backdrop" id="paletteBackdrop"></div>
       <aside class="palette-panel" id="palettePanel" aria-label="Question Palette">
         <div class="sheet-drag-handle" aria-hidden="true"></div>
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2 class="title-medium">Question Palette</h2>
+        <div class="palette-head">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <h2 class="title-medium">Question Palette</h2>
+            <span class="tonal-pill primary tabular" id="paletteAnsweredPill">0 / 0</span>
+          </div>
           <button type="button" class="btn btn-text" id="paletteCloseBtn">Close</button>
         </div>
-        <div class="palette-legend">
-          <span>Green: Answered</span>
-          <span>Purple: Marked</span>
-          <span>Rose: Not Answered</span>
-        </div>
+        <div class="palette-legend" id="paletteLegend"></div>
         <div class="palette-grid" id="paletteGrid"></div>
         <button type="button" class="btn btn-filled" id="paletteSubmitBtn" style="width:100%;">Submit Test</button>
       </aside>
@@ -586,9 +590,12 @@
         </div>
       </section>
 
-      <section class="surface-card">
+      <section class="surface-card" id="resPacingSection">
         <h2 class="title-large" style="margin-bottom:12px;">Time &amp; Pacing Breakdown</h2>
-        <div class="kpi-grid">
+        <div id="resPacingLegacyNote" class="tonal-card body-medium" style="display:none;">
+          Untimed Google Form attempt &mdash; per-question solving speed is tracked for Timed CBT tests only.
+        </div>
+        <div class="kpi-grid" id="resPacingGrid">
           <div class="kpi-tile">
             <span class="kpi-label">Avg Time / Q</span>
             <span class="kpi-value tabular" id="resAvgSec">—</span>
@@ -616,7 +623,9 @@
         <h2 class="title-large" style="margin-bottom:12px;">Solution Review</h2>
         <div class="chip-row" id="resReviewFilters" style="margin-bottom:14px;">
           <button type="button" class="filter-chip active" data-rev-filter="all">All</button>
+          <button type="button" class="filter-chip" data-rev-filter="correct" style="display:none;">Correct</button>
           <button type="button" class="filter-chip" data-rev-filter="incorrect">Incorrect</button>
+          <button type="button" class="filter-chip" data-rev-filter="skipped" style="display:none;">Skipped</button>
           <button type="button" class="filter-chip" data-rev-filter="overtime">Overtime (&gt;60s)</button>
           <button type="button" class="filter-chip" data-rev-filter="rushed">Rushed (&lt;15s)</button>
           <button type="button" class="filter-chip" data-rev-filter="slowest">Sort: Slowest First</button>
@@ -683,10 +692,12 @@
 
       <!-- VIEW A: Reattempt View (Default on every question load) -->
       <div id="untimedViewReattempt" class="ut-view active">
-        <div id="untimedMeta" class="label-medium" style="color:var(--md-sys-color-on-surface-variant);"></div>
-        <div id="untimedTitle" class="q-text" style="margin-bottom:4px;"></div>
-        <div id="untimedOptions" class="options-list"></div>
-        <div id="untimedResultBanner" class="ut-result-banner" role="status" style="display:none;"></div>
+        <div class="ut-scroll-body" id="untimedReattemptScroll">
+          <div id="untimedMeta" class="label-medium" style="color:var(--md-sys-color-on-surface-variant);"></div>
+          <div id="untimedTitle" class="q-text" style="margin-bottom:4px;"></div>
+          <div id="untimedOptions" class="options-list"></div>
+          <div id="untimedResultBanner" class="ut-result-banner" role="status" style="display:none;"></div>
+        </div>
         <div class="btn-row ut-footer">
           <button type="button" class="btn btn-outlined" id="untimedPrevBtn">&larr; Prev</button>
           <button type="button" class="btn btn-locked" id="untimedViewSolBtn" aria-disabled="true">
@@ -698,8 +709,10 @@
 
       <!-- VIEW B: Dedicated View Solution Page -->
       <div id="untimedViewSolution" class="ut-view">
-        <div class="ut-sol-recap" id="untimedSolRecap"></div>
-        <div id="untimedSolContent" class="solution-box" style="margin-top:0;"></div>
+        <div class="ut-scroll-body" id="untimedSolutionScroll">
+          <div class="ut-sol-recap" id="untimedSolRecap"></div>
+          <div id="untimedSolContent" class="solution-box" style="margin-top:0;"></div>
+        </div>
         <div class="btn-row ut-footer">
           <button type="button" class="btn btn-outlined" id="untimedBackToQBtn">&larr; Back to Question</button>
           <button type="button" class="btn btn-filled" id="untimedNextBtn">Next Question &rarr;</button>
@@ -727,7 +740,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=27"></script>
+  <script src="app.js?v=28"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

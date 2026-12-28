@@ -57,6 +57,9 @@
   let perfViewModes = { subj: "graph", unit: "graph", cont: "graph", hist: "graph" };
   let perfMetricModes = { subj: "net", unit: "net", cont: "net", hist: "net" };
   let perfSortModes = { subj: "low", unit: "low", cont: "low", hist: "newest" };
+  let perfHistSource = "all";
+  let perfHistExpanded = false;
+  let perfSlowExpanded = false;
 
   function cleanMixedLabel(val, fallback) {
     const s = String(val || "").trim();
@@ -869,6 +872,11 @@
     cbtRemainingSec = cbtTotalSec;
     cbtQStart = Date.now();
 
+    // Explicitly re-enable all CBT controls (fixes buttons stuck disabled after previous 00:00 auto-submit)
+    ["prevBtn", "markBtn", "clearBtn", "saveNextBtn", "topSubmitBtn", "paletteToggleBtn", "paletteSubmitBtn"].forEach((id) => {
+      if (el(id)) el(id).disabled = false;
+    });
+
     el("examTitleText").textContent = quiz.testTitle || "Timed CBT";
     showScreen("examScreen");
     renderCBTQuestion();
@@ -944,6 +952,12 @@
       });
     });
     el("prevBtn").disabled = cbtIdx === 0;
+    if (!cbtSubmitted) {
+      el("markBtn").disabled = false;
+      el("clearBtn").disabled = false;
+      el("saveNextBtn").disabled = false;
+      el("topSubmitBtn").disabled = false;
+    }
     el("markBtn").textContent = cbtMarked[cbtIdx] ? "Unmark" : "Mark";
     el("saveNextBtn").textContent = cbtIdx === activeQuiz.questions.length - 1 ? "Submit Test" : "Save & Next";
     updateQuestionStopwatch();
@@ -951,12 +965,29 @@
 
   function renderCBTPalette() {
     const n = activeQuiz.questions.length;
-    el("paletteProgressText").textContent = `${cbtResponses.filter((r) => r !== null).length}/${n}`;
+    let ansCnt = 0, mkCnt = 0, mkaCnt = 0, nAnsCnt = 0, nVisCnt = 0;
     el("paletteGrid").innerHTML = Array.from({ length: n }, (_, i) => {
       const a = cbtResponses[i] !== null, m = Boolean(cbtMarked[i]);
-      const st = a && m ? "marked-ans" : m ? "marked" : a ? "answered" : cbtVisited[i] ? "not-ans" : "";
+      let st = "";
+      if (a && m) { st = "marked-ans"; mkaCnt++; ansCnt++; }
+      else if (m) { st = "marked"; mkCnt++; }
+      else if (a) { st = "answered"; ansCnt++; }
+      else if (cbtVisited[i]) { st = "not-ans"; nAnsCnt++; }
+      else { nVisCnt++; }
       return `<button type="button" class="pal-tile ${st} ${i === cbtIdx ? "current" : ""}" data-pidx="${i}">${i + 1}</button>`;
     }).join("");
+    el("paletteProgressText").textContent = `${ansCnt}/${n}`;
+    if (el("paletteAnsweredPill")) el("paletteAnsweredPill").textContent = `${ansCnt} / ${n} Answered`;
+    const leg = el("paletteLegend");
+    if (leg) {
+      leg.innerHTML = [
+        `<span class="pal-leg-item"><span class="pal-dot ans"></span>Answered (${ansCnt})</span>`,
+        `<span class="pal-leg-item"><span class="pal-dot mk"></span>Marked (${mkCnt})</span>`,
+        mkaCnt > 0 ? `<span class="pal-leg-item"><span class="pal-dot mka"></span>Marked &amp; Ans (${mkaCnt})</span>` : "",
+        `<span class="pal-leg-item"><span class="pal-dot nans"></span>Not Answered (${nAnsCnt})</span>`,
+        `<span class="pal-leg-item"><span class="pal-dot nvis"></span>Not Visited (${nVisCnt})</span>`
+      ].filter(Boolean).join("");
+    }
     el("paletteGrid").querySelectorAll("[data-pidx]").forEach((b) => {
       b.addEventListener("click", () => {
         goToCBTQuestion(Number(b.dataset.pidx));
@@ -1116,6 +1147,7 @@
   }
 
   function renderScorecard(res) {
+    const isLegacy = Boolean(res.isLegacyForm);
     el("resTitle").textContent = activeQuiz.testTitle || "Test Scorecard";
     el("resMeta").textContent = `${currentStudent ? currentStudent.name : ""} • ${res.totalQs} Questions • Net Score ${fmtNum(res.netScorePct)}%`;
     el("resNetMarks").textContent = fmtNum(res.netMarks);
@@ -1125,7 +1157,7 @@
     el("resIncorrect").textContent = String(res.incorrect);
     el("resNegPenalty").textContent = `−${fmtNum(res.negPenalty)} penalty`;
     el("resUnattempted").textContent = String(res.skipped);
-    el("resTimeTaken").textContent = `${fmtMMSS(res.timeTakenSec)} / ${fmtMMSS(cbtTotalSec)}`;
+    el("resTimeTaken").textContent = isLegacy ? "Untimed Google Form" : `${fmtMMSS(res.timeTakenSec)} / ${fmtMMSS(cbtTotalSec)}`;
 
     const cta = el("resLaunchErrorLabBtn");
     if (cta) {
@@ -1133,56 +1165,73 @@
       cta.textContent = `Reattempt ${lastMissedQuestions.length} Missed (Untimed)`;
     }
 
-    // Time & Pacing Breakdown KPIs
-    let timedN = 0, timeSum = 0, corrN = 0, corrSum = 0, wrongN = 0, wrongSum = 0;
-    let overtimeQs = 0, rushedWrong = 0;
-    res.qPayload.forEach((r) => {
-      if (r.status === "SKIPPED" || r.timeSec <= 0) return;
-      timedN++;
-      timeSum += r.timeSec;
-      if (r.timeSec > cbtPerQSec) overtimeQs++;
-      if (r.status === "CORRECT") { corrN++; corrSum += r.timeSec; }
-      else if (r.status === "INCORRECT") {
-        wrongN++; wrongSum += r.timeSec;
-        if (r.timeSec < 15) rushedWrong++;
-      }
+    // Time & Pacing Breakdown KPIs vs Untimed Legacy Form note
+    if (el("resPacingLegacyNote")) el("resPacingLegacyNote").style.display = isLegacy ? "block" : "none";
+    if (el("resPacingGrid")) el("resPacingGrid").style.display = isLegacy ? "none" : "grid";
+
+    if (!isLegacy) {
+      let timedN = 0, timeSum = 0, corrN = 0, corrSum = 0, wrongN = 0, wrongSum = 0;
+      let overtimeQs = 0, rushedWrong = 0;
+      res.qPayload.forEach((r) => {
+        if (r.status === "SKIPPED" || r.timeSec <= 0) return;
+        timedN++;
+        timeSum += r.timeSec;
+        if (r.timeSec > cbtPerQSec) overtimeQs++;
+        if (r.status === "CORRECT") { corrN++; corrSum += r.timeSec; }
+        else if (r.status === "INCORRECT") {
+          wrongN++; wrongSum += r.timeSec;
+          if (r.timeSec < 15) rushedWrong++;
+        }
+      });
+      const avgAll = timedN ? Math.round(timeSum / timedN) : 0;
+      const avgCorr = corrN ? Math.round(corrSum / corrN) : 0;
+      const avgWrong = wrongN ? Math.round(wrongSum / wrongN) : 0;
+      const savedSec = Math.max(0, cbtTotalSec - res.timeTakenSec);
+      if (el("resAvgSec")) el("resAvgSec").textContent = timedN ? `${avgAll}s` : "—";
+      if (el("resTimeSavedSub")) el("resTimeSavedSub").textContent = `Saved ${fmtMMSS(savedSec)} vs ${cbtPerQSec}s/Q`;
+      if (el("resAvgCorrSec")) el("resAvgCorrSec").textContent = corrN ? `${avgCorr}s` : "—";
+      if (el("resAvgWrongSec")) el("resAvgWrongSec").textContent = wrongN ? `${avgWrong}s` : "—";
+      if (el("resOvertimeQs")) el("resOvertimeQs").textContent = String(overtimeQs);
+      if (el("resRushedWrongSub")) el("resRushedWrongSub").textContent = `${rushedWrong} rushed wrong (<15s)`;
+    }
+
+    // Toggle filter chips between timed CBT and untimed Google Form
+    document.querySelectorAll("[data-rev-filter]").forEach((b) => {
+      const f = b.dataset.revFilter;
+      if (f === "overtime" || f === "rushed" || f === "slowest") b.style.display = isLegacy ? "none" : "inline-flex";
+      if (f === "correct" || f === "skipped") b.style.display = isLegacy ? "inline-flex" : "none";
+      b.classList.toggle("active", f === "all");
     });
-    const avgAll = timedN ? Math.round(timeSum / timedN) : 0;
-    const avgCorr = corrN ? Math.round(corrSum / corrN) : 0;
-    const avgWrong = wrongN ? Math.round(wrongSum / wrongN) : 0;
-    const savedSec = Math.max(0, cbtTotalSec - res.timeTakenSec);
-    if (el("resAvgSec")) el("resAvgSec").textContent = timedN ? `${avgAll}s` : "—";
-    if (el("resTimeSavedSub")) el("resTimeSavedSub").textContent = `Saved ${fmtMMSS(savedSec)} vs ${cbtPerQSec}s/Q`;
-    if (el("resAvgCorrSec")) el("resAvgCorrSec").textContent = corrN ? `${avgCorr}s` : "—";
-    if (el("resAvgWrongSec")) el("resAvgWrongSec").textContent = wrongN ? `${avgWrong}s` : "—";
-    if (el("resOvertimeQs")) el("resOvertimeQs").textContent = String(overtimeQs);
-    if (el("resRushedWrongSub")) el("resRushedWrongSub").textContent = `${rushedWrong} rushed wrong (<15s)`;
 
     lastScorecardPayload = res.qPayload;
     resReviewFilter = "all";
     resSortSlowest = false;
-    document.querySelectorAll("[data-rev-filter]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.revFilter === "all");
-    });
     renderScorecardReview();
   }
 
   function renderScorecardReview() {
     if (!activeQuiz || !Array.isArray(lastScorecardPayload)) return;
+    const isLegacy = Boolean(currentAnalysisDetail && currentAnalysisDetail.isLegacyForm);
     let items = activeQuiz.questions.map((q, i) => ({ q, r: lastScorecardPayload[i], num: i + 1 }));
-    if (resReviewFilter === "incorrect") items = items.filter(({ r }) => r.status === "INCORRECT");
+    if (resReviewFilter === "correct") items = items.filter(({ r }) => r.status === "CORRECT");
+    else if (resReviewFilter === "incorrect") items = items.filter(({ r }) => r.status === "INCORRECT");
+    else if (resReviewFilter === "skipped") items = items.filter(({ r }) => r.status === "SKIPPED");
     else if (resReviewFilter === "overtime") items = items.filter(({ r }) => r.timeSec > cbtPerQSec);
     else if (resReviewFilter === "rushed") items = items.filter(({ r }) => r.status !== "SKIPPED" && r.timeSec > 0 && r.timeSec < 15);
-    if (resSortSlowest) items.sort((a, b) => (b.r.timeSec || 0) - (a.r.timeSec || 0));
+    if (resSortSlowest && !isLegacy) items.sort((a, b) => (b.r.timeSec || 0) - (a.r.timeSec || 0));
 
     el("resReviewList").innerHTML = items.map(({ q, r, num }) => {
       const pillCls = r.status === "CORRECT" ? "success" : (r.status === "INCORRECT" ? "error" : "");
-      const pace = paceBadgeMeta(r.timeSec, r.status);
+      const pacePill = isLegacy || q.isUntimed
+        ? `<span class="tonal-pill">Untimed Form</span>`
+        : (() => { const pace = paceBadgeMeta(r.timeSec, r.status); return `<span class="tonal-pill ${pace.cls} tabular">${r.timeSec}s • ${pace.label}</span>`; })();
+      const fixedLaterPill = q.wasFixedInErrorLab ? `<span class="tonal-pill success">Fixed Later</span>` : "";
       return `<article class="error-card">
         <div class="q-meta-row">
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             <span class="tonal-pill ${pillCls}">Q.${num} • ${r.status}</span>
-            <span class="tonal-pill ${pace.cls} tabular">${r.timeSec}s • ${pace.label}</span>
+            ${pacePill}
+            ${fixedLaterPill}
           </div>
           <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(q.subject)}</span>
         </div>
@@ -1606,6 +1655,11 @@
     errTimerInterval = setInterval(updatePill, 250);
   }
 
+  function syncBodyModalLock() {
+    const anyOpen = ["untimedDialog", "signInDialog", "submitDialog"].some((id) => el(id)?.classList.contains("show"));
+    document.body.classList.toggle("modal-open", anyOpen);
+  }
+
   function openUntimedWorkspace(queue, startIdx) {
     if (!queue || !queue.length) {
       showSnackbar("No missed questions to reattempt.");
@@ -1614,6 +1668,7 @@
     untimedQueue = queue.slice();
     untimedIdx = Math.max(0, Math.min(startIdx || 0, untimedQueue.length - 1));
     el("untimedDialog").classList.add("show");
+    syncBodyModalLock();
     renderUntimedItem();
   }
 
@@ -1623,6 +1678,10 @@
     el("untimedViewSolution")?.classList.toggle("active", isSol);
     el("utStep1Pill")?.classList.toggle("active", !isSol);
     el("utStep2Pill")?.classList.toggle("active", isSol);
+    const reScroll = el("untimedReattemptScroll");
+    const solScroll = el("untimedSolutionScroll");
+    if (reScroll) reScroll.scrollTop = 0;
+    if (solScroll) solScroll.scrollTop = 0;
   }
 
   function resetUntimedSolutionLock() {
@@ -1832,30 +1891,39 @@
     const cutoff = getCutoffPct();
     let activeMetric = perfMetricModes[metricKey] === "acc" ? "acc" : "net";
 
-    const renderRowsHtml = (metric) => sortPerfPoints(points, metricKey).map((p) => {
-      const val = clampVal(Number(metric === "acc" ? p.acc : p.net) || 0, 0, 100);
-      const tier = cutoffTierCls(val, cutoff);
-      const isFull = val >= 95;
-      const deskMeta = p.metaDesk || p.subLabel || "";
-      const mobMeta = p.metaMob || deskMeta;
-      const metaHtml = (deskMeta || mobMeta)
-        ? `<div class="hb-sub"><span class="hb-inline-desk">${esc(deskMeta)}</span><span class="hb-inline-mob">${esc(mobMeta)}</span></div>`
-        : "";
-      return `<div class="hb-row">
-        <div class="hb-head">
-          <div class="hb-label-col">
-            <div class="hb-label">${esc(p.label)}</div>
-            ${metaHtml}
+    const renderRowsHtml = (metric) => {
+      const sorted = sortPerfPoints(points, metricKey);
+      const limit = Number(opts && opts.displayLimit) || 0;
+      const visible = limit > 0 ? sorted.slice(0, limit) : sorted;
+      return visible.map((p) => {
+        const val = clampVal(Number(metric === "acc" ? p.acc : p.net) || 0, 0, 100);
+        const tier = cutoffTierCls(val, cutoff);
+        const isFull = val >= 95;
+        const isZero = val <= 0.1;
+        const deskMeta = p.metaDesk || p.subLabel || "";
+        const mobMeta = p.metaMob || deskMeta;
+        const metaHtml = (deskMeta || mobMeta)
+          ? `<div class="hb-sub"><span class="hb-inline-desk">${esc(deskMeta)}</span><span class="hb-inline-mob">${esc(mobMeta)}</span></div>`
+          : "";
+        const clickAttrs = p.attemptId ? ` role="button" tabindex="0" data-hb-attempt="${esc(p.attemptId)}"` : "";
+        const titleCls = p.attemptId ? "hb-label hb-hist-title" : "hb-label";
+        const chevHtml = p.attemptId ? `<span class="hb-chev" aria-hidden="true">&rsaquo;</span>` : "";
+        return `<div class="hb-row${p.attemptId ? " is-clickable" : ""}"${clickAttrs}>
+          <div class="hb-head">
+            <div class="hb-label-col">
+              <div class="${titleCls}">${esc(p.label)}</div>
+              ${metaHtml}
+            </div>
+            <span class="hb-val-wrap"><span class="hb-val tabular ${tier}">${fmtNum(val)}%</span>${chevHtml}</span>
           </div>
-          <span class="hb-val tabular ${tier}">${fmtNum(val)}%</span>
-        </div>
-        <div class="hb-track-wrap ${tier} ${isFull ? "is-full" : ""}" role="progressbar" aria-label="${esc(p.label)} ${metric === "acc" ? "Accuracy" : "Net Score"}" aria-valuenow="${val.toFixed(1)}" aria-valuemin="0" aria-valuemax="100">
-          <div class="hb-fill ${tier}" data-target-w="${val.toFixed(2)}%" style="width:0%;"></div>
-          <div class="hb-inactive" aria-hidden="true"></div>
-          <span class="hb-target-line" style="left:${cutoff}%;" aria-hidden="true"></span>
-        </div>
-      </div>`;
-    }).join("");
+          <div class="hb-track-wrap ${tier} ${isFull ? "is-full" : ""} ${isZero ? "is-zero" : ""}" role="progressbar" aria-label="${esc(p.label)} ${metric === "acc" ? "Accuracy" : "Net Score"}" aria-valuenow="${val.toFixed(1)}" aria-valuemin="0" aria-valuemax="100">
+            <div class="hb-fill ${tier}" data-target-w="${val.toFixed(2)}%" style="width:0%;"></div>
+            <div class="hb-inactive" aria-hidden="true"></div>
+            <span class="hb-target-line" style="left:${cutoff}%;" aria-hidden="true"></span>
+          </div>
+        </div>`;
+      }).join("");
+    };
 
     host.innerHTML = `
       <div class="metric-seg-bar">
@@ -1876,6 +1944,17 @@
         </div>
       </div>`;
 
+    const wireClickRows = () => {
+      if (typeof opts?.onRowClick !== "function") return;
+      host.querySelectorAll("[data-hb-attempt]").forEach((row) => {
+        const id = row.dataset.hbAttempt;
+        row.addEventListener("click", () => opts.onRowClick(id));
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onRowClick(id); }
+        });
+      });
+    };
+
     const animateFills = () => {
       const fills = host.querySelectorAll(".hb-fill");
       if (prefersReducedMotion()) {
@@ -1886,6 +1965,7 @@
         });
       }
     };
+    wireClickRows();
     animateFills();
 
     host.querySelectorAll(".metric-seg-btn").forEach((btn) => {
@@ -1903,6 +1983,7 @@
         const scrollBox = host.querySelector(".hb-scroll");
         if (scrollBox) {
           scrollBox.innerHTML = renderRowsHtml(activeMetric);
+          wireClickRows();
           animateFills();
         }
       });
@@ -2124,11 +2205,12 @@
       return;
     }
     const rawHist = (perfCache && Array.isArray(perfCache.history)) ? perfCache.history : [];
+    const maxRecent = window.innerWidth < 600 ? 3 : 5;
     const latest = rawHist.slice().sort((a, b) => {
       const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
       const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
       return tb - ta;
-    }).slice(0, 5);
+    }).slice(0, maxRecent);
     if (!latest.length) {
       wrap.innerHTML = `<div class="empty-state">No tests taken yet. Start a Timed CBT above to build your history.</div>`;
       return;
@@ -2206,11 +2288,12 @@
         netScorePct: att.netScorePct || 0,
         accuracy: att.accuracy || 0,
         timeTakenSec: att.timeTakenSec || 0,
+        isLegacyForm: Boolean(data.isLegacyForm),
         qPayload
       });
 
-      if (data.isLegacyForm || !qs.length) {
-        el("resReviewList").innerHTML = `<div class="empty-state">Per-question breakdown is available for Timed CBT tests only.</div>`;
+      if (!qs.length) {
+        el("resReviewList").innerHTML = `<div class="empty-state">No individual questions were linked to this legacy Google Form record in the question bank.</div>`;
       }
     } catch (e) {
       if (syncEl) { syncEl.className = "tonal-pill error"; syncEl.textContent = "Error"; }
@@ -2278,7 +2361,12 @@
     const rawHist = Array.isArray(perfCache.history) ? perfCache.history : [];
     const activeMetric = perfMetricModes.hist === "acc" ? "acc" : "net";
     const sortMode = perfSortModes.hist || "newest";
-    const hist = rawHist.slice().sort((a, b) => {
+    const filtered = rawHist.filter((h) => {
+      if (perfHistSource === "cbt") return h.source !== "Google Form";
+      if (perfHistSource === "form") return h.source === "Google Form";
+      return true;
+    });
+    const hist = filtered.slice().sort((a, b) => {
       const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
       const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
       const va = Number(activeMetric === "acc" ? a.accuracy : a.netScorePct) || 0;
@@ -2289,22 +2377,43 @@
       return tb - ta;
     });
 
+    const limit = perfHistExpanded ? 0 : 6;
     const histPts = hist.map((h) => {
       const ts = h.timestamp ? new Date(h.timestamp).getTime() : 0;
       const dt = ts ? new Date(ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
-      const title = cleanMixedLabel(h.title || h.mode, "Test");
+      const rawTitle = cleanMixedLabel(h.title || h.mode, "Test")
+        .replace(/^\s*\d{1,2}\s+[A-Za-z]{3,9}\s*[—–-]\s*/, "")
+        .replace(/\s*\(\d+Q\)\s*/i, " ")
+        .trim();
+      const shortSrc = h.source === "Google Form" ? "Form" : "CBT";
       const att = (Number(h.correct) || 0) + (Number(h.incorrect) || 0);
       return {
-        label: `${dt} — ${title}`,
-        metaDesk: `${h.source} • ${att} attempted • ${h.correct} / ${h.incorrect} • ${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)} marks${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
-        metaMob: `${h.source} • ${att} att • ${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}`,
+        attemptId: h.attemptId || "",
+        label: rawTitle || "Test",
+        metaDesk: `${dt} • ${shortSrc} • ${att} attempted • ${h.correct}/${h.incorrect} • ${fmtNum(h.netMarks)}/${fmtNum(h.maxMarks)} marks${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
+        metaMob: `${dt} • ${shortSrc} • ${att} att • ${fmtNum(h.netMarks)}/${fmtNum(h.maxMarks)}`,
         sortTs: ts,
         attempted: att,
         acc: h.accuracy || 0,
         net: h.netScorePct || 0
       };
     });
-    renderBarChart(el("perfHistGraph"), histPts, { metricKey: "hist", emptyText: "No test history yet.", onMetricChange: renderPerfHistory });
+    const graphHost = el("perfHistGraph");
+    renderBarChart(graphHost, histPts, {
+      metricKey: "hist",
+      emptyText: "No test history matches this filter.",
+      displayLimit: limit,
+      onMetricChange: renderPerfHistory,
+      onRowClick: (id) => openAttemptAnalysis(id)
+    });
+    if (graphHost && hist.length > 6) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "btn btn-outlined hb-show-more-btn";
+      moreBtn.textContent = perfHistExpanded ? "Show Less" : `Show More Tests (${hist.length - 6} more)`;
+      moreBtn.addEventListener("click", () => { perfHistExpanded = !perfHistExpanded; renderPerfHistory(); });
+      graphHost.appendChild(moreBtn);
+    }
     applyPerfViewMode("hist");
     const tbody = el("perfHistoryTbody");
     if (tbody) {
@@ -2337,7 +2446,16 @@
     }
     const mList = el("perfHistMobileList");
     if (mList) {
-      mList.innerHTML = hist.map(histCardHtml).join("") || `<div class="empty-state">No test history yet.</div>`;
+      const mShown = perfHistExpanded ? hist : hist.slice(0, 6);
+      mList.innerHTML = mShown.map(histCardHtml).join("") || `<div class="empty-state">No test history yet.</div>`;
+      if (hist.length > 6) {
+        const moreMob = document.createElement("button");
+        moreMob.type = "button";
+        moreMob.className = "btn btn-outlined hb-show-more-btn";
+        moreMob.textContent = perfHistExpanded ? "Show Less" : `Show More Tests (${hist.length - 6} more)`;
+        moreMob.addEventListener("click", () => { perfHistExpanded = !perfHistExpanded; renderPerfHistory(); });
+        mList.appendChild(moreMob);
+      }
       wireHistoryActionButtons(mList);
     }
   }
@@ -2402,35 +2520,66 @@
     renderPerfContents();
     renderPerfHistory();
 
-    // Slowest Questions Radar (Top 10 Time Traps)
+    // Slowest Questions Radar (Top 10 Time Traps — Clean M3 Mobile Cards)
     const slowWrap = el("perfSlowestList");
     if (slowWrap) {
       const slow = Array.isArray(data.slowestQuestions) ? data.slowestQuestions : [];
-      slowWrap.innerHTML = slow.length ? slow.map((sq) => {
-        const pace = paceBadgeMeta(sq.timeSec, sq.status);
-        const stCls = sq.status === "CORRECT" ? "success" : (sq.status === "INCORRECT" ? "error" : "primary");
-        return `<div class="slow-row">
-          <div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-              <span class="tonal-pill ${pace.cls} tabular">${sq.timeSec}s • ${esc(sq.paceBand || pace.label)}</span>
-              <span class="tonal-pill ${stCls}">${esc(sq.status)}</span>
+      const renderSlowList = () => {
+        if (!slow.length) {
+          slowWrap.innerHTML = `<div class="empty-state">No timed questions recorded yet.</div>`;
+          return;
+        }
+        const shown = perfSlowExpanded ? slow : slow.slice(0, 5);
+        slowWrap.innerHTML = shown.map((sq, idx) => {
+          const pace = paceBadgeMeta(sq.timeSec, sq.status);
+          const cleanPace = String(sq.paceBand || pace.label).replace(/\s*\([^)]*\)\s*/g, "").trim();
+          const stRaw = String(sq.status || "").toUpperCase();
+          const stCls = stRaw === "CORRECT" ? "success" : (stRaw === "INCORRECT" ? "error" : "primary");
+          const stLabel = stRaw === "CORRECT" ? "Correct" : (stRaw === "INCORRECT" ? "Incorrect" : (stRaw === "SKIPPED" ? "Skipped" : stRaw));
+          return `<article class="slow-card">
+            <div class="slow-top-row">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span class="slow-rank">#${idx + 1}</span>
+                <span class="tonal-pill ${pace.cls} tabular">${sq.timeSec}s &bull; ${esc(cleanPace)}</span>
+              </div>
+              <span class="tonal-pill ${stCls}">${esc(stLabel)}</span>
             </div>
-            <div class="title-small">${esc(sq.subject)} &bull; ${esc(sq.unit || "General")}</div>
-            <div class="label-small" style="color:var(--md-sys-color-on-surface-variant);">ID: ${esc(sq.qId)}</div>
-          </div>
-          <button type="button" class="btn btn-tonal" data-jump-slow-subj="${esc(sq.subject)}">Review</button>
-        </div>`;
-      }).join("") : `<div class="empty-state">No timed questions recorded yet.</div>`;
-      slowWrap.querySelectorAll("[data-jump-slow-subj]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          errStatusFilter = "ALL";
-          switchTab("errors");
-          setTimeout(() => {
-            const sel = el("errSubjectFilter");
-            if (sel) { sel.value = btn.dataset.jumpSlowSubj; filterErrorLabLocal(); }
-          }, 120);
+            <div class="title-small">${esc(sq.subject)}</div>
+            <div class="slow-foot-row">
+              <span class="label-small" style="color:var(--md-sys-color-on-surface-variant); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(sq.unit || "General")} &bull; ID: ${esc(sq.qId)}</span>
+              <button type="button" class="btn btn-tonal slow-review-btn" data-jump-slow-subj="${esc(sq.subject)}" data-jump-slow-qid="${esc(sq.qId)}" data-jump-slow-status="${esc(stRaw)}">Review &rarr;</button>
+            </div>
+          </article>`;
+        }).join("") + (slow.length > 5
+          ? `<button type="button" class="btn btn-outlined hb-show-more-btn" id="slowToggleBtn">${perfSlowExpanded ? "Show Top 5" : `Show all ${slow.length} time traps`}</button>`
+          : "");
+        el("slowToggleBtn")?.addEventListener("click", () => { perfSlowExpanded = !perfSlowExpanded; renderSlowList(); });
+        slowWrap.querySelectorAll("[data-jump-slow-subj]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetBucket = btn.dataset.jumpSlowStatus === "INCORRECT" ? "UNSOLVED" : errActiveBucket;
+            errActiveBucket = targetBucket;
+            document.querySelectorAll("[data-err-bucket]").forEach((b) => {
+              const active = b.dataset.errBucket === errActiveBucket;
+              b.classList.toggle("active", active);
+              b.setAttribute("aria-selected", String(active));
+            });
+            switchTab("errors");
+            setTimeout(() => {
+              const sel = el("errSubjectFilter");
+              const srch = el("errSearchInput");
+              if (sel) sel.value = btn.dataset.jumpSlowSubj;
+              if (srch) srch.value = btn.dataset.jumpSlowQid || "";
+              filterErrorLabLocal();
+              // Fallback to subject-only if specific Q_ID yields 0 matches in active bucket
+              if (!errItems.length && srch && srch.value) {
+                srch.value = "";
+                filterErrorLabLocal();
+              }
+            }, 120);
+          });
         });
-      });
+      };
+      renderSlowList();
     }
   }
 
@@ -2652,12 +2801,14 @@
     el("perfContSubjFilter")?.addEventListener("change", renderPerfContents);
     el("perfContUnitFilter")?.addEventListener("change", renderPerfContents);
     el("perfContSort")?.addEventListener("change", (e) => { perfSortModes.cont = e.target.value; renderPerfContents(); });
+    el("perfHistSourceFilter")?.addEventListener("change", (e) => { perfHistSource = e.target.value; perfHistExpanded = false; renderPerfHistory(); });
     el("perfHistSort")?.addEventListener("change", (e) => { perfSortModes.hist = e.target.value; renderPerfHistory(); });
     el("openUntimedSessionBtn").addEventListener("click", () => openUntimedWorkspace(errItems, 0));
     el("untimedCloseBtn").addEventListener("click", () => {
       stopErrorStopwatch();
       resetUntimedSolutionLock();
       el("untimedDialog").classList.remove("show");
+      syncBodyModalLock();
       flushErrorBatch(false);
     });
     el("untimedViewSolBtn")?.addEventListener("click", openUntimedSolutionView);
@@ -2669,7 +2820,7 @@
     el("untimedNextBtn").addEventListener("click", () => {
       stopErrorStopwatch();
       if (untimedIdx < untimedQueue.length - 1) { untimedIdx++; renderUntimedItem(); }
-      else { resetUntimedSolutionLock(); el("untimedDialog").classList.remove("show"); flushErrorBatch(false); }
+      else { resetUntimedSolutionLock(); el("untimedDialog").classList.remove("show"); syncBodyModalLock(); flushErrorBatch(false); }
     });
 
     document.querySelectorAll("[data-lb-sort]").forEach((btn) => btn.addEventListener("click", () => {
