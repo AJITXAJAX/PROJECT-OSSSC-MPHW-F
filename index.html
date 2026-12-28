@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=26" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="m3-tokens.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -180,6 +180,17 @@
               <button type="button" class="btn btn-filled" id="launchTestBtn">Start Timed CBT</button>
             </div>
             <div id="launcherError" class="form-error" style="margin-top:12px;"></div>
+          </section>
+
+          <section class="surface-card" id="recentTestHistoryCard">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="title-large">Recent Test History</h2>
+                <p class="body-medium">Open full analysis or reattempt any previous CBT test.</p>
+              </div>
+              <button type="button" class="btn btn-text" id="viewAllHistoryBtn">View All History &rarr;</button>
+            </div>
+            <div id="recentHistoryList"></div>
           </section>
         </div>
 
@@ -410,13 +421,16 @@
               </select>
             </div>
             <div id="perfHistGraph" class="bar-chart-host"></div>
-            <div id="perfHistTableWrap" class="table-wrap" style="display:none;">
-              <table class="m3-table">
-                <thead>
-                  <tr><th>Date</th><th>Test</th><th>Source</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th><th>Time / Pace</th></tr>
-                </thead>
-                <tbody id="perfHistoryTbody"></tbody>
-              </table>
+            <div id="perfHistTableWrap" style="display:none;">
+              <div class="table-wrap hist-table-wrap">
+                <table class="m3-table">
+                  <thead>
+                    <tr><th>Date</th><th>Test</th><th>Source</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th><th>Time / Pace</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody id="perfHistoryTbody"></tbody>
+                </table>
+              </div>
+              <div id="perfHistMobileList" class="hist-mobile-list"></div>
             </div>
           </section>
 
@@ -566,8 +580,9 @@
           </div>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-filled" id="resLaunchErrorLabBtn" style="display:none;">Reattempt Missed Questions (Untimed)</button>
-          <button type="button" class="btn btn-tonal" id="resNewTestBtn">New Timed Test</button>
+          <button type="button" class="btn btn-filled" id="resReattemptTestBtn" style="display:none;">Reattempt This Test</button>
+          <button type="button" class="btn btn-tonal" id="resLaunchErrorLabBtn" style="display:none;">Reattempt Missed (Untimed)</button>
+          <button type="button" class="btn btn-outlined" id="resNewTestBtn">New Timed Test</button>
         </div>
       </section>
 
@@ -712,7 +727,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

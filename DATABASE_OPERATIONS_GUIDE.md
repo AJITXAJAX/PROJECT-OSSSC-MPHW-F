@@ -59,6 +59,13 @@ Whenever you add new rows to any `QB_*` tab (manually or via **OSSSC Portal Admi
 4. Reload the Google Sheet and run **OSSSC Portal Admin → 1. Initialize / Verify Database Schema & M3 Styling**.
 5. Push the updated frontend files (`index.html`, `app.js`, `styles.css`, `m3-tokens.css`, `config.js`, `sw.js`, `DATABASE_OPERATIONS_GUIDE.md`) to GitHub Pages.
 
+## 5. Past Test Analysis & Reattempt Flow (`getAttemptDetail`)
+
+- Every submitted Timed CBT test is appended with a unique `attemptId` to `ATTEMPT-LOG` and its per-question durations/statuses to `QUESTION-TIME-LOG`.
+- Calling `action=getAttemptDetail` with `{ rollNo, attemptId }` returns the attempt summary, full hydrated `QB_*` question objects (including Odia solutions from Column `M`), `canReattempt`, and `isLegacyForm`.
+- Historical Google Form rows with no per-question rows in `QUESTION-TIME-LOG` return gracefully with `canReattempt: false, isLegacyForm: true`.
+- Reattempting a past test creates a **new** `attemptId` row in `ATTEMPT-LOG` and `QUESTION-TIME-LOG`—never overwriting the original attempt.
+
 ## Optional Speed Boost: Enable Google Sheets API Advanced Service (10 Seconds)
 To activate single-call `batchGet` / `batchUpdate` across all 9 `QB_*` sheets in `apps-script/Code.gs`:
 1. Open the Google Sheet → **Extensions → Apps Script**.

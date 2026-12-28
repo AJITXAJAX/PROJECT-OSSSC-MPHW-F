@@ -39,6 +39,8 @@
 
   let currentStudent = null; // { rollNo, name }
   let activeTab = "tests";
+  let lastPortalTab = "tests";
+  let currentAnalysisDetail = null; // { attempt, questions, canReattempt, isLegacyForm }
   let catalog = { totals: { total: 0, unattempted: 0, incorrect: 0, fixed: 0 }, blueprint: { "ANM Syllabus Theory": 60, "Practical Skills": 25, "Arithmetic (HSC Standard)": 10, "English (HSC Standard)": 5 }, sections: [] };
   let syllabusTree = [];
 
@@ -652,16 +654,19 @@
   }
 
   function applyHomeStatsFromSummary(_s) {
-    // Top 6-stat strip moved exclusively to Performance tab; Hero card renders in Tests tab.
+    // Top 6-stat strip moved exclusively to Performance tab; Hero card + Recent Test History render in Tests tab.
     updateTestsHero();
+    renderRecentTestHistory();
   }
 
   function renderHomeStatsEmpty() {
     updateTestsHero();
+    renderRecentTestHistory();
   }
 
   async function loadHomeStudentStats() {
     updateTestsHero();
+    renderRecentTestHistory();
   }
 
   function allSubjects() {
@@ -1073,6 +1078,24 @@
       syncEl.className = "tonal-pill";
       syncEl.innerHTML = `${spinnerSvg(14)}<span>Saving to sheet...</span>`;
     }
+    const reattBtn = el("resReattemptTestBtn");
+    if (reattBtn) {
+      reattBtn.style.display = "inline-flex";
+      reattBtn.dataset.attemptId = submitPayload.attemptId;
+    }
+    currentAnalysisDetail = {
+      attempt: {
+        attemptId: submitPayload.attemptId,
+        mode: activeQuiz.mode,
+        testTitle: activeQuiz.testTitle,
+        subject: activeQuiz.subject || "",
+        unit: activeQuiz.unit || "",
+        content: activeQuiz.content || ""
+      },
+      questions: activeQuiz.questions.slice(),
+      canReattempt: true,
+      isLegacyForm: false
+    };
     try {
       const res = await apiPost(submitPayload);
       if (syncEl) { syncEl.className = "tonal-pill success"; syncEl.textContent = "Synced ✓"; }
@@ -2050,8 +2073,208 @@
     applyPerfViewMode("cont");
   }
 
+  /* ---------- Recent Test History (Tests Tab), Past Test Analysis & Direct Reattempt ---------- */
+  function histCardHtml(h) {
+    const isForm = h.source === "Google Form";
+    const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
+    const pace = (isForm || !h.timeTakenSec) ? "Untimed Form" : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? " (" + fmtNum(h.avgSecPerQ) + "s/Q)" : ""}`;
+    const attId = esc(h.attemptId || "");
+    const reattDisabled = isForm || !h.attemptId;
+    return `<article class="hist-card">
+      <div class="hist-card-top">
+        <div style="min-width:0;">
+          <div class="title-small">${esc(h.title || h.mode || "Test")}</div>
+          <div class="label-small" style="color:var(--md-sys-color-on-surface-variant);">${esc(dt)} &bull; ${esc(h.source || "CBT")} &bull; ${esc(pace)}</div>
+        </div>
+        <span class="tonal-pill primary tabular">${fmtNum(h.netScorePct)}%</span>
+      </div>
+      <div class="hist-card-metrics">
+        <span>Marks: <strong>${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}</strong></span>
+        <span>R/W: <strong>${h.correct} / ${h.incorrect}</strong></span>
+        <span>Acc: <strong>${fmtNum(h.accuracy)}%</strong></span>
+      </div>
+      <div class="hist-actions">
+        <button type="button" class="btn btn-tonal btn-compact" data-hist-analysis="${attId}" ${!h.attemptId ? "disabled" : ""}>Analysis</button>
+        <button type="button" class="btn btn-outlined btn-compact" data-hist-reattempt="${attId}" ${reattDisabled ? 'disabled title="Untimed Form"' : ""}>Reattempt</button>
+      </div>
+    </article>`;
+  }
+
+  function wireHistoryActionButtons(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-hist-analysis]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.histAnalysis;
+        if (id) openAttemptAnalysis(id);
+      });
+    });
+    root.querySelectorAll("[data-hist-reattempt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.histReattempt;
+        if (id) reattemptPastTest(id);
+      });
+    });
+  }
+
+  function renderRecentTestHistory() {
+    const wrap = el("recentHistoryList");
+    if (!wrap) return;
+    if (!currentStudent) {
+      wrap.innerHTML = `<div class="empty-state">Sign in to view your recent tests, analysis, and reattempts.</div>`;
+      return;
+    }
+    const rawHist = (perfCache && Array.isArray(perfCache.history)) ? perfCache.history : [];
+    const latest = rawHist.slice().sort((a, b) => {
+      const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+      const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      return tb - ta;
+    }).slice(0, 5);
+    if (!latest.length) {
+      wrap.innerHTML = `<div class="empty-state">No tests taken yet. Start a Timed CBT above to build your history.</div>`;
+      return;
+    }
+    wrap.className = "recent-history-list";
+    wrap.innerHTML = latest.map(histCardHtml).join("");
+    wireHistoryActionButtons(wrap);
+  }
+
+  async function openAttemptAnalysis(attemptId) {
+    if (!currentStudent || !attemptId) return;
+    lastPortalTab = activeTab;
+    currentAnalysisDetail = null;
+    showScreen("resultScreen");
+    el("resTitle").textContent = "Loading analysis...";
+    el("resMeta").textContent = "";
+    const syncEl = el("resSyncStatus");
+    if (syncEl) {
+      syncEl.className = "tonal-pill";
+      syncEl.innerHTML = `${spinnerSvg(14)}<span>Loading...</span>`;
+    }
+    if (el("resReattemptTestBtn")) el("resReattemptTestBtn").style.display = "none";
+    if (el("resLaunchErrorLabBtn")) el("resLaunchErrorLabBtn").style.display = "none";
+    el("resReviewList").innerHTML = skeletonErrorCardsHtml(3);
+
+    try {
+      const data = await apiPost({ action: "getAttemptDetail", rollNo: currentStudent.rollNo, attemptId });
+      const att = data.attempt || {};
+      const qs = Array.isArray(data.questions) ? data.questions : [];
+      currentAnalysisDetail = { attempt: att, questions: qs, canReattempt: Boolean(data.canReattempt), isLegacyForm: Boolean(data.isLegacyForm) };
+
+      const dtStr = att.timestamp
+        ? new Date(att.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+        : "";
+      if (syncEl) {
+        syncEl.className = "tonal-pill primary";
+        syncEl.textContent = dtStr ? `Taken ${dtStr}` : (att.source || "Past Attempt");
+      }
+
+      const reattBtn = el("resReattemptTestBtn");
+      if (reattBtn) {
+        reattBtn.style.display = data.canReattempt ? "inline-flex" : "none";
+        reattBtn.dataset.attemptId = att.attemptId || attemptId;
+      }
+
+      // Reuse activeQuiz / lastScorecardPayload so existing filter chips & solution review work seamlessly
+      cbtPerQSec = runtimeCfg.DEFAULT_TIME_PER_Q_SEC || 60;
+      cbtTotalSec = Number(att.timeLimitSec) > 0 ? Number(att.timeLimitSec) : (qs.length * cbtPerQSec);
+      activeQuiz = {
+        mode: att.mode || "subject_wise",
+        testTitle: att.testTitle || att.mode || "Past Test",
+        subject: att.subject || "",
+        unit: att.unit || "",
+        content: att.content || "",
+        questions: qs
+      };
+      lastMissedQuestions = qs.filter((q) => q.status === "INCORRECT");
+
+      const qPayload = qs.map((q) => ({
+        qId: q.qId,
+        status: q.status,
+        selectedLetter: q.selectedLetter || "—",
+        correctLetter: q.correctLetter || "—",
+        timeSec: Number(q.timeSec) || 0
+      }));
+
+      renderScorecard({
+        totalQs: att.totalQuestions || qs.length,
+        correct: att.correct || 0,
+        incorrect: att.incorrect || 0,
+        skipped: att.skipped || 0,
+        negPenalty: att.negPenalty || 0,
+        netMarks: att.netMarks || 0,
+        maxMarks: att.maxMarks || 0,
+        netScorePct: att.netScorePct || 0,
+        accuracy: att.accuracy || 0,
+        timeTakenSec: att.timeTakenSec || 0,
+        qPayload
+      });
+
+      if (data.isLegacyForm || !qs.length) {
+        el("resReviewList").innerHTML = `<div class="empty-state">Per-question breakdown is available for Timed CBT tests only.</div>`;
+      }
+    } catch (e) {
+      if (syncEl) { syncEl.className = "tonal-pill error"; syncEl.textContent = "Error"; }
+      el("resTitle").textContent = "Could not load test analysis";
+      el("resReviewList").innerHTML = `<div class="empty-state">${esc(e.message || "Failed to load attempt details.")}</div>`;
+    }
+  }
+
+  async function reattemptPastTest(attemptId) {
+    if (!currentStudent) {
+      openSignInDialog("Please sign in before reattempting a test.");
+      return;
+    }
+    let detail = (currentAnalysisDetail && currentAnalysisDetail.attempt && currentAnalysisDetail.attempt.attemptId === attemptId && currentAnalysisDetail.questions.length)
+      ? currentAnalysisDetail
+      : null;
+
+    if (!detail) {
+      openTestPrepOverlay("Loading past test questions...");
+      try {
+        const data = await apiPost({ action: "getAttemptDetail", rollNo: currentStudent.rollNo, attemptId });
+        if (!data.canReattempt || !Array.isArray(data.questions) || !data.questions.length) {
+          throw new Error("This historical Form attempt has no CBT question set to reattempt.");
+        }
+        detail = { attempt: data.attempt || {}, questions: data.questions };
+      } catch (e) {
+        closeTestPrepOverlay();
+        showSnackbar(e.message || "Could not load test for reattempt.");
+        return;
+      } finally {
+        closeTestPrepOverlay();
+      }
+    }
+
+    const att = detail.attempt || {};
+    const perQ = runtimeCfg.DEFAULT_TIME_PER_Q_SEC || 60;
+    const qs = detail.questions.map((q) => ({
+      qId: q.qId,
+      sheetName: q.sheetName,
+      section: q.section,
+      subject: q.subject,
+      unit: q.unit,
+      content: q.content,
+      difficulty: q.difficulty,
+      question: q.question,
+      options: q.options,
+      correctLetter: q.correctLetter,
+      solution: q.solution
+    }));
+    startTimedSession({
+      mode: att.mode || "subject_wise",
+      testTitle: (att.testTitle || att.mode || "Test") + " (Reattempt)",
+      subject: att.subject || "",
+      unit: att.unit || "",
+      content: att.content || "",
+      timePerQuestionSec: perQ,
+      durationSec: qs.length * perQ,
+      questions: qs
+    });
+  }
+
   function renderPerfHistory() {
     if (!perfCache) return;
+    renderRecentTestHistory();
     const rawHist = Array.isArray(perfCache.history) ? perfCache.history : [];
     const activeMetric = perfMetricModes.hist === "acc" ? "acc" : "net";
     const sortMode = perfSortModes.hist || "newest";
@@ -2083,22 +2306,40 @@
     });
     renderBarChart(el("perfHistGraph"), histPts, { metricKey: "hist", emptyText: "No test history yet.", onMetricChange: renderPerfHistory });
     applyPerfViewMode("hist");
-    el("perfHistoryTbody").innerHTML = hist.map((h) => {
-      const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
-      const timePace = (h.source === "Google Form" || !h.timeTakenSec)
-        ? "— (Untimed Form)"
-        : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? ` (${fmtNum(h.avgSecPerQ)}s/Q)` : ""}`;
-      return `<tr>
-        <td class="tabular">${esc(dt)}</td>
-        <td><strong>${esc(h.title || h.mode)}</strong></td>
-        <td>${esc(h.source)}</td>
-        <td class="tabular">${h.correct} / ${h.incorrect}</td>
-        <td class="tabular"><strong>${fmtNum(h.netMarks)}</strong> / ${fmtNum(h.maxMarks)}</td>
-        <td class="tabular">${fmtNum(h.netScorePct)}%</td>
-        <td class="tabular">${fmtNum(h.accuracy)}%</td>
-        <td class="tabular">${esc(timePace)}</td>
-      </tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty-state">No test history yet.</td></tr>`;
+    const tbody = el("perfHistoryTbody");
+    if (tbody) {
+      tbody.innerHTML = hist.map((h) => {
+        const isForm = h.source === "Google Form";
+        const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
+        const timePace = (isForm || !h.timeTakenSec)
+          ? "— (Untimed Form)"
+          : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? ` (${fmtNum(h.avgSecPerQ)}s/Q)` : ""}`;
+        const attId = esc(h.attemptId || "");
+        const reattDisabled = isForm || !h.attemptId;
+        return `<tr>
+          <td class="tabular">${esc(dt)}</td>
+          <td><strong>${esc(h.title || h.mode)}</strong></td>
+          <td>${esc(h.source)}</td>
+          <td class="tabular">${h.correct} / ${h.incorrect}</td>
+          <td class="tabular"><strong>${fmtNum(h.netMarks)}</strong> / ${fmtNum(h.maxMarks)}</td>
+          <td class="tabular">${fmtNum(h.netScorePct)}%</td>
+          <td class="tabular">${fmtNum(h.accuracy)}%</td>
+          <td class="tabular">${esc(timePace)}</td>
+          <td>
+            <div class="hist-actions-desk">
+              <button type="button" class="btn btn-tonal btn-compact" data-hist-analysis="${attId}" ${!h.attemptId ? "disabled" : ""}>Analysis</button>
+              <button type="button" class="btn btn-outlined btn-compact" data-hist-reattempt="${attId}" ${reattDisabled ? 'disabled title="Untimed Form"' : ""}>Reattempt</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="9" class="empty-state">No test history yet.</td></tr>`;
+      wireHistoryActionButtons(tbody);
+    }
+    const mList = el("perfHistMobileList");
+    if (mList) {
+      mList.innerHTML = hist.map(histCardHtml).join("") || `<div class="empty-state">No test history yet.</div>`;
+      wireHistoryActionButtons(mList);
+    }
   }
 
   /* ---------- Performance Analytics ---------- */
@@ -2359,9 +2600,19 @@
     }));
 
     // Scorecard Actions
-    el("resBackBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("performance"); });
+    el("resBackBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab(lastPortalTab || "performance"); });
     el("resNewTestBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("tests"); });
     el("resLaunchErrorLabBtn").addEventListener("click", () => openUntimedWorkspace(lastMissedQuestions, 0));
+    el("resReattemptTestBtn")?.addEventListener("click", () => {
+      const id = el("resReattemptTestBtn").dataset.attemptId || (currentAnalysisDetail && currentAnalysisDetail.attempt && currentAnalysisDetail.attempt.attemptId);
+      if (id) reattemptPastTest(id);
+    });
+    el("viewAllHistoryBtn")?.addEventListener("click", () => {
+      switchTab("performance");
+      setTimeout(() => {
+        el("perfHistGraph")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 160);
+    });
 
     // Error Lab Two-Section Switcher (Unsolved Errors / Solved Errors)
     document.querySelectorAll("[data-err-bucket]").forEach((btn) => {
