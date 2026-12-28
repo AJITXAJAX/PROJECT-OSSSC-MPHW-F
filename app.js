@@ -1095,9 +1095,16 @@
   }
 
   /* ---------- Odia-Only (Inline English Keywords) Solution Parser & Renderer ---------- */
+  function isFormulaErrorText(raw) {
+    const s = String(raw || "").trim().toUpperCase();
+    return s === "#ERROR!" || s === "#NAME?" || s === "#VALUE!" || s === "#REF!" || s === "#N/A" || s === "#NUM!";
+  }
+
   function hasStructuredOdiaSolution(raw) {
-    const s = String(raw || "");
-    return s.includes("=== ମୂଳ ଧାରଣା ===") ||
+    const s = String(raw || "").trim();
+    if (!s || isFormulaErrorText(s)) return false;
+    return s.includes("## ମୂଳ ଧାରଣା") ||
+           s.includes("=== ମୂଳ ଧାରଣା ===") ||
            (s.includes("=== CORE CONCEPT ===") && s.includes("=== CORE CONCEPT (ODIA) ===")) ||
            s.includes("=== ODIA EXPLANATION ===");
   }
@@ -1105,6 +1112,10 @@
   function parseStructuredSolution(raw) {
     const s = String(raw || "").trim();
     const allTags = [
+      "## ମୂଳ ଧାରଣା",
+      "## ସଠିକ୍ ଉତ୍ତର",
+      "## ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍",
+      "## ମନେରଖନ୍ତୁ",
       "=== ମୂଳ ଧାରଣା ===",
       "=== ସଠିକ୍ ଉତ୍ତର ===",
       "=== ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍ ===",
@@ -1128,17 +1139,17 @@
       });
       return s.slice(from, to).trim();
     };
-    const core = grab("=== ମୂଳ ଧାରଣା ===") || grab("=== CORE CONCEPT (ODIA) ===") || grab("=== ODIA EXPLANATION ===");
-    const corr = grab("=== ସଠିକ୍ ଉତ୍ତର ===") || grab("=== WHY CORRECT (ODIA) ===");
-    const wrongBlock = grab("=== ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍ ===") || grab("=== WHY OTHERS ARE WRONG ===");
+    const core = grab("## ମୂଳ ଧାରଣା") || grab("=== ମୂଳ ଧାରଣା ===") || grab("=== CORE CONCEPT (ODIA) ===") || grab("=== ODIA EXPLANATION ===");
+    const corr = grab("## ସଠିକ୍ ଉତ୍ତର") || grab("=== ସଠିକ୍ ଉତ୍ତର ===") || grab("=== WHY CORRECT (ODIA) ===");
+    const wrongBlock = grab("## ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍") || grab("=== ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍ ===") || grab("=== WHY OTHERS ARE WRONG ===");
     const wrongLines = wrongBlock.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^none specified\.?$/i.test(l));
-    const takeaway = grab("=== ମନେରଖନ୍ତୁ ===") || grab("=== EXAM TAKEAWAY ===");
+    const takeaway = grab("## ମନେରଖନ୍ତୁ") || grab("=== ମନେରଖନ୍ତୁ ===") || grab("=== EXAM TAKEAWAY ===");
     return { core, corr, wrongLines, takeaway };
   }
 
   function formatSolutionHtml(raw, correctLetter) {
     const txt = String(raw || "").trim();
-    if (!txt) return `<div>No explanation added yet.</div>`;
+    if (!txt || isFormulaErrorText(txt)) return `<div>No explanation added yet.</div>`;
     if (!hasStructuredOdiaSolution(txt)) {
       return `<div class="sol-odia-plain">${esc(txt)}</div>`;
     }
