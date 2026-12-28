@@ -12,11 +12,12 @@ This portal is strictly focused on **3 core student capabilities**:
 ### Core Tabs
 | Tab Name | Columns | Purpose |
 | --- | --- | --- |
-| `STUDENTS` | `A:E` Roster (`Roll No`, `Student Name`, `Linked Emails`, `Status`, `Added On`) + `G:H` Config (`Key`, `Value`) | Canonical student roster (merges multiple emails per student) & portal config (`PORTAL_TITLE`, `DEFAULT_TIME_PER_Q_SEC = 60`, `MARKS_RIGHT = 1`, `MARKS_WRONG = -0.25`, `ERROR_REATTEMPT_TIMED = FALSE`, `REQUIRE_ROSTER_AUTH = TRUE`) |
+| `STUDENTS` | `A:E` Roster (`Roll No`, `Student Name`, `Linked Emails`, `Status`, `Added On`) + `G:H` Config (`Key`, `Value`) | Canonical student roster (merges multiple emails per student) & portal config (`PORTAL_TITLE`, `DEFAULT_TIME_PER_Q_SEC = 60`, `TARGET_CUTOFF_PCT = 75`, `MARKS_RIGHT = 1`, `MARKS_WRONG = -0.25`, `ERROR_REATTEMPT_TIMED = FALSE`, `REQUIRE_ROSTER_AUTH = TRUE`). Changing `TARGET_CUTOFF_PCT` (1–100) dynamically moves the Performance target line and shifts bar colors (`>= cutoff` green, `cutoff-15` to `< cutoff` amber, below red). |
 | `SYLLABUS-TRACKER` | `A:E` Canonical Hierarchy + `F:M` Stats | Single source of truth for the official syllabus plus auto-calculated bank counts, accuracy, net score %, and weakness priority |
 | `ATTEMPT-LOG` | `A:AA` | Append-only timed CBT & migrated Google Form submission log (includes `Avg Sec / Q`, `Avg Sec (Correct)`, `Avg Sec (Wrong)`, `Overtime Qs (>60s)`, `Rushed Wrong (<15s)`) |
 | `PERFORMANCE-SUMMARY` | `A:Y` | Pre-aggregated per-student KPIs, Subject/Unit Breakdown JSON (with pace quadrants), and timed-only speed metrics (excludes unmeasured historical Form rows) |
 | `QUESTION-TIME-LOG` | `A:N` | Append-only per-question timing & `Pace Band` log (`Skipped`, `Rushed (<15s)`, `Fast (15–45s)`, `On Pace (46–60s)`, `Overtime (>60s)`) |
+| `ERROR-REATTEMPT-LOG` | `A:M` | Append-only Error Lab retry history (`Timestamp`, `Reattempt ID` = `reattempt-01`, `reattempt-02`, ..., `Roll No`, `Student Name`, `Q_ID`, `Sheet Name`, `Subject`, `Unit`, `Selected Option`, `Correct Option`, `Result`, `Time Taken (sec)`, `Original Exam Time (sec)`). Never alters timed CBT scores in `ATTEMPT-LOG` or `PERFORMANCE-SUMMARY`. |
 
 ### 9 Subject Question Bank Tabs (`QB_*`)
 `QB_COMMUNITY_HEALTH`, `QB_HEALTH_PROMOTION`, `QB_PRIMARY_HEALTH_CARE`, `QB_CHILD_HEALTH`, `QB_MIDWIFERY`, `QB_HEALTH_CENTRE_MGMT`, `QB_PRACTICAL_SKILLS`, `QB_ARITHMETIC`, `QB_ENGLISH`.

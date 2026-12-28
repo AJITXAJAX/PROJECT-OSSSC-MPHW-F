@@ -28,9 +28,10 @@
 
   const el = (id) => document.getElementById(id);
 
-  // Runtime config (overridden by bootstrap from STUDENTS G:H)
+  // Runtime config (overridden by bootstrap/initPortal from STUDENTS G:H)
   let runtimeCfg = {
     DEFAULT_TIME_PER_Q_SEC: Number(CFG.DEFAULT_TIME_PER_Q_SEC) || 60,
+    TARGET_CUTOFF_PCT: Math.max(1, Math.min(100, Number(CFG.TARGET_CUTOFF_PCT) || 75)),
     MARKS_RIGHT: Number(CFG.MARKS_RIGHT) || 1,
     MARKS_WRONG: Math.abs(Number(CFG.MARKS_WRONG) || 0.25),
     REQUIRE_ROSTER_AUTH: true
@@ -53,6 +54,7 @@
   let perfLoadedAt = 0;
   let perfViewModes = { subj: "graph", unit: "graph", cont: "graph", hist: "graph" };
   let perfMetricModes = { subj: "net", unit: "net", cont: "net", hist: "net" };
+  let perfSortModes = { subj: "low", unit: "low", cont: "low", hist: "newest" };
 
   function cleanMixedLabel(val, fallback) {
     const s = String(val || "").trim();
@@ -105,6 +107,7 @@
   let errLoadedAt = 0;
   let untimedQueue = [];
   let untimedIdx = 0;
+  let untimedSessionAttempt = null; // { chosenLetter, corrLetter, isCorrect, reattemptTimeSec, item }
   let errSearchTimer = null;
   let errQStartEpochMs = 0;
   let errTimerInterval = null;
@@ -403,7 +406,15 @@
   function updateProfileUI() {
     const chip = el("studentProfileChip");
     if (!chip) return;
-    chip.textContent = currentStudent ? (currentStudent.name || currentStudent.rollNo) : "Sign In";
+    if (currentStudent) {
+      const fullName = String(currentStudent.name || currentStudent.rollNo || "").trim();
+      const firstName = fullName.split(/\s+/)[0] || fullName;
+      chip.innerHTML = `<span class="chip-avatar" aria-hidden="true">${esc(getInitials(fullName))}</span><span class="chip-name">${esc(firstName)}</span>`;
+      chip.setAttribute("aria-label", `Profile: ${fullName}`);
+    } else {
+      chip.innerHTML = `<span class="chip-name">Sign In</span>`;
+      chip.setAttribute("aria-label", "Student sign in");
+    }
     if (el("signOutBtn")) el("signOutBtn").style.display = currentStudent ? "inline-flex" : "none";
   }
 
@@ -436,13 +447,19 @@
   function applyPortalPayload(data, opts) {
     if (!data || typeof data !== "object") return;
     if (data.config) {
+      const rawCutoff = Number(data.config.TARGET_CUTOFF_PCT);
       runtimeCfg = {
         DEFAULT_TIME_PER_Q_SEC: Number(data.config.DEFAULT_TIME_PER_Q_SEC) || 60,
+        TARGET_CUTOFF_PCT: (isFinite(rawCutoff) && rawCutoff > 0) ? Math.max(1, Math.min(100, rawCutoff)) : runtimeCfg.TARGET_CUTOFF_PCT,
         MARKS_RIGHT: Math.abs(Number(data.config.MARKS_RIGHT)) || 1,
         MARKS_WRONG: Math.abs(Number(data.config.MARKS_WRONG)) || 0.25,
         REQUIRE_ROSTER_AUTH: data.config.REQUIRE_ROSTER_AUTH !== false
       };
-      if (data.config.PORTAL_TITLE && el("portalTitle")) el("portalTitle").textContent = data.config.PORTAL_TITLE;
+      if (data.config.PORTAL_TITLE && el("portalTitle")) {
+        const full = el("portalTitle").querySelector(".bt-full");
+        if (full) full.textContent = data.config.PORTAL_TITLE;
+        else el("portalTitle").textContent = data.config.PORTAL_TITLE;
+      }
     }
     if (Array.isArray(data.syllabusTree) && data.syllabusTree.length) {
       syllabusTree = data.syllabusTree;
@@ -1434,6 +1451,18 @@
     }
   }
 
+  const LOCK_ICON_SVG = `<svg class="ut-lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const UNLOCK_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
+  const ARROW_RIGHT_SVG = `<svg class="err-flow-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+
+  function nudgeLockedBtn(btn) {
+    if (!btn) return;
+    btn.classList.remove("shake");
+    void btn.offsetWidth;
+    btn.classList.add("shake");
+    showSnackbar("Reattempt this question first to unlock the solution");
+  }
+
   function renderErrorLabList() {
     const wrap = el("errorLabList");
     updateErrorCountPill();
@@ -1447,6 +1476,7 @@
         const pace = paceBadgeMeta(it.origTimeSec, "INCORRECT");
         origTimeHtml = `<span class="tonal-pill ${pace.cls} tabular">Original: ${it.origTimeSec}s (${pace.label})</span>`;
       }
+      const retryTagHtml = it.lastReattemptTag ? `<span class="tonal-pill tabular">${esc(it.lastReattemptTag)}</span>` : "";
       const retryHtml = it.lastRetrySec ? `<span class="tonal-pill tabular">Last retry: ${it.lastRetrySec}s</span>` : "";
       const subj = cleanMixedLabel(it.subject, "Mixed");
       const unit = cleanMixedLabel(it.unit, "Mixed");
@@ -1456,14 +1486,19 @@
             <span class="tonal-pill error">Unsolved Error</span>
             <span class="tonal-pill untimed">No Limit</span>
             ${origTimeHtml}
+            ${retryTagHtml}
             ${retryHtml}
           </div>
           <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(subj)} &bull; ${esc(unit)}</span>
         </div>
         <div class="title-medium" style="margin-bottom:8px;">${esc(it.question)}</div>
         <div class="body-medium">Your previous wrong answer: <strong>${esc(it.studentSelectedText || "Skipped")}</strong></div>
-        <div class="btn-row" style="margin-top:10px;">
+        <div class="err-action-flow" aria-label="Reattempt first to unlock solution">
           <button type="button" class="btn btn-tonal" data-sheet="${esc(it.sheetName)}" data-qid="${esc(it.qId)}">Reattempt (No Time Limit)</button>
+          ${ARROW_RIGHT_SVG}
+          <button type="button" class="btn btn-locked" data-locked-sol="1" aria-label="View Solution locked until reattempted">
+            ${LOCK_ICON_SVG}<span>View Solution</span>
+          </button>
         </div>
       </article>`;
     }).join("");
@@ -1472,6 +1507,9 @@
         const liveIdx = errItems.findIndex((x) => x.sheetName === btn.dataset.sheet && x.qId === btn.dataset.qid);
         if (liveIdx >= 0) openUntimedWorkspace(errItems, liveIdx);
       });
+    });
+    wrap.querySelectorAll("[data-locked-sol]").forEach((btn) => {
+      btn.addEventListener("click", () => nudgeLockedBtn(btn));
     });
     if (!prefersReducedMotion()) {
       getMotion().then((m) => {
@@ -1540,16 +1578,63 @@
     renderUntimedItem();
   }
 
+  function setUntimedView(view) {
+    const isSol = view === "solution";
+    el("untimedViewReattempt")?.classList.toggle("active", !isSol);
+    el("untimedViewSolution")?.classList.toggle("active", isSol);
+    el("utStep1Pill")?.classList.toggle("active", !isSol);
+    el("utStep2Pill")?.classList.toggle("active", isSol);
+  }
+
+  function resetUntimedSolutionLock() {
+    untimedSessionAttempt = null;
+    if (el("untimedSolContent")) el("untimedSolContent").innerHTML = "";
+    if (el("untimedSolRecap")) el("untimedSolRecap").innerHTML = "";
+    const banner = el("untimedResultBanner");
+    if (banner) { banner.style.display = "none"; banner.className = "ut-result-banner"; banner.textContent = ""; }
+    const vBtn = el("untimedViewSolBtn");
+    if (vBtn) {
+      vBtn.className = "btn btn-locked";
+      vBtn.setAttribute("aria-disabled", "true");
+      vBtn.innerHTML = `${LOCK_ICON_SVG}<span id="untimedViewSolLabel">View Solution</span>`;
+    }
+    setUntimedView("reattempt");
+  }
+
+  function openUntimedSolutionView() {
+    if (!untimedSessionAttempt) {
+      nudgeLockedBtn(el("untimedViewSolBtn"));
+      return;
+    }
+    const { item, chosenLetter, corrLetter, isCorrect, reattemptTimeSec } = untimedSessionAttempt;
+    const statusPill = isCorrect
+      ? `<span class="tonal-pill success">Solved in ${reattemptTimeSec}s</span>`
+      : `<span class="tonal-pill error">Still Unsolved &mdash; Retry Later</span>`;
+    if (el("untimedSolRecap")) {
+      el("untimedSolRecap").innerHTML = `
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          ${statusPill}
+          <span class="tonal-pill tabular">Your Answer: <strong>${esc(chosenLetter)}</strong></span>
+          <span class="tonal-pill success tabular">Correct: <strong>${esc(corrLetter)}</strong></span>
+        </div>
+        <div class="title-small">${esc(item.question)}</div>`;
+    }
+    if (el("untimedSolContent")) {
+      el("untimedSolContent").innerHTML = formatSolutionHtml(item.solution, corrLetter);
+    }
+    el("untimedNextBtn").textContent = untimedIdx < untimedQueue.length - 1 ? "Next Question →" : "Finish";
+    setUntimedView("solution");
+  }
+
   function renderUntimedItem() {
     const item = untimedQueue[untimedIdx];
     if (!item) return;
+    // Mandatory re-lock & clear zero-spoiler solution DOM on every question load
+    resetUntimedSolutionLock();
     el("untimedProgress").textContent = `${untimedIdx + 1} / ${untimedQueue.length}`;
-    el("untimedMeta").textContent = `${item.subject} • ${item.unit || "General"}`;
+    el("untimedMeta").textContent = `${item.subject} • ${item.unit || "General"}${item.lastReattemptTag ? " • " + item.lastReattemptTag : ""}`;
     el("untimedTitle").textContent = item.question;
-    el("untimedFeedback").innerHTML = "";
-    el("untimedFeedback").style.display = "none";
     el("untimedPrevBtn").disabled = untimedIdx <= 0;
-    el("untimedNextBtn").textContent = untimedIdx < untimedQueue.length - 1 ? "Next →" : "Done";
     startErrorStopwatch();
 
     const corrLetter = String(item.correctLetter || "").toUpperCase();
@@ -1561,7 +1646,7 @@
       </button>`).join("");
 
     wrap.querySelectorAll("[data-uopt]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         const reattemptTimeSec = stopErrorStopwatch();
         const chosenLetter = LETTERS[Number(btn.dataset.uopt)];
         const isCorrect = chosenLetter === corrLetter;
@@ -1569,12 +1654,17 @@
 
         if (isCorrect) {
           btn.classList.add("is-correct");
-          // Immediately remove from pending Error Questions list & decrement live counter
           removeSolvedErrorLive(item.sheetName, item.qId);
         } else {
           btn.classList.add("is-wrong");
           const corrIdx = LETTERS.indexOf(corrLetter);
           if (corrIdx >= 0) wrap.querySelector(`[data-uopt="${corrIdx}"]`)?.classList.add("is-correct");
+          const nextNum = (Number(item.reattemptCount) || 0) + 1;
+          item.reattemptCount = nextNum;
+          item.lastReattemptTag = `reattempt-${String(nextNum).padStart(2, "0")}`;
+          item.studentSelected = chosenLetter;
+          item.studentSelectedText = `${chosenLetter}) ${(item.options && item.options[Number(btn.dataset.uopt)]) || ""}`;
+          renderErrorLabList();
         }
 
         const syncPill = el("untimedSyncPill");
@@ -1587,23 +1677,36 @@
           queueErrorReattempt({
             sheetName: item.sheetName,
             qId: item.qId,
+            selectedLetter: chosenLetter,
             isCorrect,
             reattemptTimeSec,
             rowHint: item.rowNum || 0
           });
           if (isCorrect) {
-            showSnackbar(`Fixed in ${reattemptTimeSec}s! Error count updated.`);
             item.status = "ERROR_CORRECTED";
           }
           item.lastRetrySec = reattemptTimeSec;
         }
 
-        const origNote = (item.origTimeSec !== null && item.origTimeSec !== undefined && Number(item.origTimeSec) > 0)
-          ? ` (Original exam time: ${item.origTimeSec}s)`
-          : "";
-        const fb = el("untimedFeedback");
-        fb.innerHTML = `<div style="margin-bottom:8px;"><strong>${isCorrect ? "Solved in " + reattemptTimeSec + "s" + origNote + "!" : "Reviewed in " + reattemptTimeSec + "s" + origNote + " • Correct Answer: " + esc(corrLetter)}</strong></div>${formatSolutionHtml(item.solution, corrLetter)}`;
-        fb.style.display = "block";
+        untimedSessionAttempt = { item, chosenLetter, corrLetter, isCorrect, reattemptTimeSec };
+
+        // Compact status banner ONLY (no inline solution dump on View A)
+        const banner = el("untimedResultBanner");
+        if (banner) {
+          banner.className = "ut-result-banner " + (isCorrect ? "is-correct" : "is-wrong");
+          banner.textContent = isCorrect
+            ? `Solved independently in ${reattemptTimeSec}s! Unsolved Error cleared.`
+            : `Incorrect (${reattemptTimeSec}s). Unsolved Error remains active — view the solution to understand why.`;
+          banner.style.display = "block";
+        }
+
+        // Unlock View Solution button smoothly
+        const vBtn = el("untimedViewSolBtn");
+        if (vBtn) {
+          vBtn.className = "btn btn-filled ut-unlocked";
+          vBtn.setAttribute("aria-disabled", "false");
+          vBtn.innerHTML = `${UNLOCK_ICON_SVG}<span>View Solution &rarr;</span>`;
+        }
       });
     });
   }
@@ -1647,8 +1750,37 @@
     return [s.slice(0, 13), s.slice(13, 25)];
   }
 
-  /* ---------- Horizontal Single-Metric M3 Linear Progress Bar Graph ---------- */
+  /* ---------- Horizontal Single-Metric M3 Linear Progress Bar Graph (Zero Tooltips, Dynamic Cutoff) ---------- */
   const CHECK_ICON_SVG = `<svg class="ms-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+  function getCutoffPct() {
+    const raw = Number(runtimeCfg.TARGET_CUTOFF_PCT);
+    return (isFinite(raw) && raw > 0) ? clampVal(raw, 1, 100) : 75;
+  }
+
+  function cutoffTierCls(val, cutoff) {
+    if (val >= cutoff) return "is-pass";
+    if (val >= Math.max(0, cutoff - 15)) return "is-warn";
+    return "is-low";
+  }
+
+  function sortPerfPoints(points, metricKey) {
+    const activeMetric = perfMetricModes[metricKey] === "acc" ? "acc" : "net";
+    const sortMode = perfSortModes[metricKey] || (metricKey === "hist" ? "newest" : "low");
+    const metricVal = (p) => Number(activeMetric === "acc" ? p.acc : p.net) || 0;
+    return points.slice().sort((a, b) => {
+      if (metricKey === "hist") {
+        if (sortMode === "oldest") return (a.sortTs || 0) - (b.sortTs || 0);
+        if (sortMode === "high") return metricVal(b) - metricVal(a);
+        if (sortMode === "low") return metricVal(a) - metricVal(b);
+        return (b.sortTs || 0) - (a.sortTs || 0);
+      }
+      if (sortMode === "high") return metricVal(b) - metricVal(a);
+      if (sortMode === "att") return (Number(b.attempted) || 0) - (Number(a.attempted) || 0);
+      if (sortMode === "name") return String(a.label || "").localeCompare(String(b.label || ""));
+      return metricVal(a) - metricVal(b);
+    });
+  }
 
   function renderBarChart(host, points, opts) {
     if (!host) return;
@@ -1657,25 +1789,30 @@
       return;
     }
     const metricKey = (opts && opts.metricKey) || "subj";
+    const cutoff = getCutoffPct();
     let activeMetric = perfMetricModes[metricKey] === "acc" ? "acc" : "net";
 
-    const renderRowsHtml = (metric) => points.map((p, i) => {
+    const renderRowsHtml = (metric) => sortPerfPoints(points, metricKey).map((p) => {
       const val = clampVal(Number(metric === "acc" ? p.acc : p.net) || 0, 0, 100);
-      const isAcc = metric === "acc";
-      const isFull = val >= 99.5;
-      const metaLine = p.subLabel ? `<div class="hb-sub">${esc(p.subLabel)}</div>` : "";
-      return `<div class="hb-row" data-hb-idx="${i}">
+      const tier = cutoffTierCls(val, cutoff);
+      const isFull = val >= 95;
+      const deskMeta = p.metaDesk || p.subLabel || "";
+      const mobMeta = p.metaMob || deskMeta;
+      const metaHtml = (deskMeta || mobMeta)
+        ? `<div class="hb-sub"><span class="hb-inline-desk">${esc(deskMeta)}</span><span class="hb-inline-mob">${esc(mobMeta)}</span></div>`
+        : "";
+      return `<div class="hb-row">
         <div class="hb-head">
           <div class="hb-label-col">
             <div class="hb-label">${esc(p.label)}</div>
-            ${metaLine}
+            ${metaHtml}
           </div>
-          <span class="hb-val tabular ${isAcc ? "acc" : ""}">${fmtNum(val)}%</span>
+          <span class="hb-val tabular ${tier}">${fmtNum(val)}%</span>
         </div>
-        <div class="hb-track-wrap ${isAcc ? "is-acc" : ""} ${isFull ? "is-full" : ""}" role="progressbar" aria-label="${esc(p.label)} ${isAcc ? "Accuracy" : "Net Score"}" aria-valuenow="${val.toFixed(1)}" aria-valuemin="0" aria-valuemax="100">
-          <div class="hb-fill ${isAcc ? "acc" : ""}" data-target-w="${val.toFixed(2)}%" style="width:0%;"></div>
+        <div class="hb-track-wrap ${tier} ${isFull ? "is-full" : ""}" role="progressbar" aria-label="${esc(p.label)} ${metric === "acc" ? "Accuracy" : "Net Score"}" aria-valuenow="${val.toFixed(1)}" aria-valuemin="0" aria-valuemax="100">
+          <div class="hb-fill ${tier}" data-target-w="${val.toFixed(2)}%" style="width:0%;"></div>
           <div class="hb-inactive" aria-hidden="true"></div>
-          <span class="hb-target-line" aria-hidden="true"></span>
+          <span class="hb-target-line" style="left:${cutoff}%;" aria-hidden="true"></span>
         </div>
       </div>`;
     }).join("");
@@ -1686,14 +1823,16 @@
           <button type="button" class="metric-seg-btn ${activeMetric === "net" ? "active" : ""}" data-metric="net" role="tab" aria-selected="${activeMetric === "net"}">${CHECK_ICON_SVG}<span>Net Score %</span></button>
           <button type="button" class="metric-seg-btn ${activeMetric === "acc" ? "active" : ""}" data-metric="acc" role="tab" aria-selected="${activeMetric === "acc"}">${CHECK_ICON_SVG}<span>Accuracy %</span></button>
         </div>
-        <span class="hb-target-chip"><span class="hb-target-swatch" aria-hidden="true"></span>75% Target</span>
+        <div class="hb-legend-inline">
+          <span class="hb-target-chip"><span class="hb-target-swatch" aria-hidden="true"></span>${fmtNum(cutoff)}% Target</span>
+          <span class="hb-target-chip"><span class="hb-pass-dot" aria-hidden="true"></span>&ge; ${fmtNum(cutoff)}%</span>
+        </div>
       </div>
       <div class="hb-frame">
         <div class="hb-scroll">
           ${renderRowsHtml(activeMetric)}
         </div>
-      </div>
-      <div class="chart-tooltip" role="tooltip"></div>`;
+      </div>`;
 
     const animateFills = () => {
       const fills = host.querySelectorAll(".hb-fill");
@@ -1707,70 +1846,25 @@
     };
     animateFills();
 
-    const tip = host.querySelector(".chart-tooltip");
-    const hideTip = () => {
-      tip?.classList.remove("show");
-      host.querySelectorAll(".hb-row").forEach((r) => r.classList.remove("is-active"));
-    };
-
-    const wireRowEvents = () => {
-      const showRowTip = (idx, rowEl) => {
-        const p = points[idx];
-        if (!p || !tip) return;
-        host.querySelectorAll(".hb-row").forEach((r) => r.classList.toggle("is-active", r === rowEl));
-        const isAcc = activeMetric === "acc";
-        const primaryVal = isAcc ? fmtNum(p.acc) : fmtNum(p.net);
-        const secondaryVal = isAcc ? fmtNum(p.net) : fmtNum(p.acc);
-        tip.innerHTML = `
-          <div class="ct-title">${esc(p.label)}</div>
-          ${p.meta ? `<div class="ct-meta">${esc(p.meta)}</div>` : ""}
-          <div class="ct-row"><span><span class="bc-leg-dot" style="background:var(${isAcc ? "--md-sys-color-success" : "--md-sys-color-primary"});"></span>${isAcc ? "Accuracy" : "Net Score"}</span><strong class="tabular">${primaryVal}%</strong></div>
-          <div class="ct-row"><span>${isAcc ? "Net Score" : "Accuracy"}</span><span class="tabular">${secondaryVal}%</span></div>
-          ${p.attempted !== undefined ? `<div class="ct-row"><span>Attempted</span><span class="tabular">${p.attempted}</span></div>` : ""}
-          ${p.rw ? `<div class="ct-row"><span>Right / Wrong</span><span class="tabular">${esc(p.rw)}</span></div>` : ""}
-          ${p.marks ? `<div class="ct-row"><span>Net Marks</span><strong class="tabular">${esc(p.marks)}</strong></div>` : ""}`;
-        tip.classList.add("show");
-        const hostRect = host.getBoundingClientRect();
-        const rowRect = rowEl.getBoundingClientRect();
-        const tipW = 224;
-        const relTop = rowRect.bottom - hostRect.top + 6;
-        const maxTop = Math.max(8, host.clientHeight - 130);
-        tip.style.top = `${clampVal(relTop, 8, maxTop)}px`;
-        tip.style.right = `12px`;
-        tip.style.left = `${clampVal(host.clientWidth - tipW - 12, 8, Math.max(8, host.clientWidth - tipW - 8))}px`;
-      };
-
-      host.querySelectorAll(".hb-row").forEach((row) => {
-        const idx = Number(row.dataset.hbIdx);
-        row.addEventListener("mouseenter", () => showRowTip(idx, row));
-        row.addEventListener("click", (e) => { e.stopPropagation(); showRowTip(idx, row); });
-      });
-    };
-    wireRowEvents();
-
     host.querySelectorAll(".metric-seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const nextMetric = btn.dataset.metric === "acc" ? "acc" : "net";
         if (nextMetric === activeMetric) return;
         activeMetric = nextMetric;
         perfMetricModes[metricKey] = nextMetric;
+        if (typeof opts?.onMetricChange === "function") opts.onMetricChange(nextMetric);
         host.querySelectorAll(".metric-seg-btn").forEach((b) => {
           const on = b.dataset.metric === activeMetric;
           b.classList.toggle("active", on);
           b.setAttribute("aria-selected", String(on));
         });
-        hideTip();
         const scrollBox = host.querySelector(".hb-scroll");
         if (scrollBox) {
           scrollBox.innerHTML = renderRowsHtml(activeMetric);
-          wireRowEvents();
           animateFills();
         }
       });
     });
-
-    host.addEventListener("mouseleave", hideTip);
-    host.addEventListener("click", hideTip);
   }
 
   function applyPerfViewMode(target) {
@@ -1794,23 +1888,38 @@
     return (obj && obj.maxMarks > 0) ? +((Number(obj.netMarks) / Number(obj.maxMarks)) * 100).toFixed(2) : 0;
   }
 
+  function sortPerfObjects(arr, metricKey) {
+    const activeMetric = perfMetricModes[metricKey] === "acc" ? "acc" : "net";
+    const sortMode = perfSortModes[metricKey] || "low";
+    const val = (x) => Number(activeMetric === "acc" ? x.accuracy : x.netScorePct) || 0;
+    return arr.slice().sort((a, b) => {
+      if (sortMode === "high") return val(b) - val(a);
+      if (sortMode === "att") return (Number(b.attempted) || 0) - (Number(a.attempted) || 0);
+      if (sortMode === "name") return String(a.sortName || a.name || "").localeCompare(String(b.sortName || b.name || ""));
+      return val(a) - val(b);
+    });
+  }
+
   function renderPerfSubjects() {
     if (!perfCache) return;
     const s = perfCache.summary || {};
-    const subjArr = Object.entries(s.subjectBreakdown || {})
-      .map(([name, v]) => Object.assign({ name: cleanMixedLabel(name, "Mixed") }, v, { netScorePct: calcNetScorePct(v) }))
-      .sort((a, b) => (a.name === "Mixed" ? 1 : b.name === "Mixed" ? -1 : a.accuracy - b.accuracy));
+    const subjArr = sortPerfObjects(
+      Object.entries(s.subjectBreakdown || {}).map(([name, v]) => {
+        const nm = cleanMixedLabel(name, "Mixed");
+        return Object.assign({ name: nm, sortName: nm }, v, { netScorePct: calcNetScorePct(v) });
+      }),
+      "subj"
+    );
 
     const pts = subjArr.map((v) => ({
       label: v.name,
-      subLabel: `${v.attempted || 0} attempted`,
+      metaDesk: `${v.attempted || 0} attempted • ${v.correct || 0} / ${v.incorrect || 0} • ${fmtNum(v.netMarks)} / ${fmtNum(v.maxMarks)} marks`,
+      metaMob: `${v.attempted || 0} att • ${fmtNum(v.netMarks)} / ${fmtNum(v.maxMarks)}`,
       attempted: v.attempted || 0,
       acc: v.accuracy || 0,
-      net: v.netScorePct || 0,
-      rw: `${v.correct || 0} / ${v.incorrect || 0}`,
-      marks: `${fmtNum(v.netMarks)} / ${fmtNum(v.maxMarks)}`
+      net: v.netScorePct || 0
     }));
-    renderBarChart(el("perfSubjGraph"), pts, { metricKey: "subj", emptyText: "No subject attempts yet." });
+    renderBarChart(el("perfSubjGraph"), pts, { metricKey: "subj", emptyText: "No subject attempts yet.", onMetricChange: renderPerfSubjects });
 
     const tb = el("perfSubjTbody");
     if (tb) {
@@ -1833,34 +1942,41 @@
     if (!perfCache) return;
     const allUnits = Array.isArray(perfCache.summary?.unitBreakdown) ? perfCache.summary.unitBreakdown : [];
     const subjFilter = el("perfUnitSubjFilter")?.value || "";
-    const filtered = allUnits.filter((u) => {
-      const unitLbl = cleanMixedLabel(u.unit, "Mixed");
-      if (unitLbl === "Mixed" && !subjFilter) return false;
-      return !subjFilter || cleanMixedLabel(u.subject, "Mixed") === subjFilter;
-    });
+    const filtered = sortPerfObjects(
+      allUnits
+        .filter((u) => {
+          const unitLbl = cleanMixedLabel(u.unit, "Mixed");
+          if (unitLbl === "Mixed" && !subjFilter) return false;
+          return !subjFilter || cleanMixedLabel(u.subject, "Mixed") === subjFilter;
+        })
+        .map((u) => Object.assign({}, u, { sortName: cleanMixedLabel(u.unit, "Mixed"), netScorePct: calcNetScorePct(u) })),
+      "unit"
+    );
 
-    const pts = filtered.map((u) => ({
-      label: cleanMixedLabel(u.unit, "Mixed"),
-      subLabel: `${cleanMixedLabel(u.subject, "Mixed")} • ${u.attempted || 0} attempted`,
-      attempted: u.attempted || 0,
-      acc: u.accuracy || 0,
-      net: calcNetScorePct(u),
-      rw: `${u.correct || 0} / ${u.incorrect || 0}`,
-      marks: `${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}`
-    }));
-    renderBarChart(el("perfUnitGraph"), pts, { metricKey: "unit", emptyText: "No unit-level attempts match this filter." });
+    const pts = filtered.map((u) => {
+      const sub = cleanMixedLabel(u.subject, "Mixed");
+      return {
+        label: u.sortName,
+        metaDesk: `${sub} • ${u.attempted || 0} attempted • ${u.correct || 0} / ${u.incorrect || 0} • ${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)} marks`,
+        metaMob: `${sub} • ${u.attempted || 0} att • ${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}`,
+        attempted: u.attempted || 0,
+        acc: u.accuracy || 0,
+        net: u.netScorePct || 0
+      };
+    });
+    renderBarChart(el("perfUnitGraph"), pts, { metricKey: "unit", emptyText: "No unit-level attempts match this filter.", onMetricChange: renderPerfUnits });
 
     const tb = el("perfUnitTbody");
     if (tb) {
       tb.innerHTML = filtered.map((u) => `
         <tr>
           <td>${esc(cleanMixedLabel(u.subject, "Mixed"))}</td>
-          <td><strong>${esc(cleanMixedLabel(u.unit, "Mixed"))}</strong></td>
+          <td><strong>${esc(u.sortName)}</strong></td>
           <td class="tabular">${u.attempted || 0}</td>
           <td class="tabular">${u.correct || 0}</td>
           <td class="tabular">${u.incorrect || 0}</td>
           <td class="tabular">${fmtNum(u.netMarks)} / ${fmtNum(u.maxMarks)}</td>
-          <td class="tabular">${fmtNum(calcNetScorePct(u))}%</td>
+          <td class="tabular">${fmtNum(u.netScorePct)}%</td>
           <td class="tabular"><strong>${fmtNum(u.accuracy)}%</strong></td>
           <td class="tabular">${u.timedQs > 0 ? fmtNum(u.avgSec) + "s/Q" : "Untimed"}</td>
         </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No unit attempts match this filter.</td></tr>`;
@@ -1873,22 +1989,29 @@
     const allCont = Array.isArray(perfCache.contentBreakdown) ? perfCache.contentBreakdown : [];
     const subjFilter = el("perfContSubjFilter")?.value || "";
     const unitFilter = el("perfContUnitFilter")?.value || "";
-    const filtered = allCont.filter((c) => {
-      if (subjFilter && cleanMixedLabel(c.subject, "Mixed") !== subjFilter) return false;
-      if (unitFilter && cleanMixedLabel(c.unit, "Mixed") !== unitFilter) return false;
-      return true;
-    });
+    const filtered = sortPerfObjects(
+      allCont
+        .filter((c) => {
+          if (subjFilter && cleanMixedLabel(c.subject, "Mixed") !== subjFilter) return false;
+          if (unitFilter && cleanMixedLabel(c.unit, "Mixed") !== unitFilter) return false;
+          return true;
+        })
+        .map((c) => Object.assign({}, c, { sortName: cleanMixedLabel(c.content, "Mixed"), netScorePct: calcNetScorePct(c) })),
+      "cont"
+    );
 
-    const pts = filtered.map((c) => ({
-      label: cleanMixedLabel(c.content, "Mixed"),
-      subLabel: `${cleanMixedLabel(c.unit, "Mixed")} • ${c.attempted || 0} attempted`,
-      attempted: c.attempted || 0,
-      acc: c.accuracy || 0,
-      net: calcNetScorePct(c),
-      rw: `${c.correct || 0} / ${c.incorrect || 0}`,
-      marks: `${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)}`
-    }));
-    renderBarChart(el("perfContGraph"), pts, { metricKey: "cont", emptyText: "No topic-level attempts yet for this filter." });
+    const pts = filtered.map((c) => {
+      const un = cleanMixedLabel(c.unit, "Mixed");
+      return {
+        label: c.sortName,
+        metaDesk: `${un} • ${c.attempted || 0} attempted • ${c.correct || 0} / ${c.incorrect || 0} • ${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)} marks`,
+        metaMob: `${un} • ${c.attempted || 0} att • ${fmtNum(c.netMarks)} / ${fmtNum(c.maxMarks)}`,
+        attempted: c.attempted || 0,
+        acc: c.accuracy || 0,
+        net: c.netScorePct || 0
+      };
+    });
+    renderBarChart(el("perfContGraph"), pts, { metricKey: "cont", emptyText: "No topic-level attempts yet for this filter.", onMetricChange: renderPerfContents });
 
     const tb = el("perfContTbody");
     if (tb) {
@@ -1896,7 +2019,7 @@
         <tr>
           <td>${esc(cleanMixedLabel(c.subject, "Mixed"))}</td>
           <td>${esc(cleanMixedLabel(c.unit, "Mixed"))}</td>
-          <td><strong>${esc(cleanMixedLabel(c.content, "Mixed"))}</strong></td>
+          <td><strong>${esc(c.sortName)}</strong></td>
           <td class="tabular">${c.attempted || 0}</td>
           <td class="tabular">${c.correct || 0}</td>
           <td class="tabular">${c.incorrect || 0}</td>
@@ -1906,6 +2029,57 @@
         </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No topic attempts match this filter.</td></tr>`;
     }
     applyPerfViewMode("cont");
+  }
+
+  function renderPerfHistory() {
+    if (!perfCache) return;
+    const rawHist = Array.isArray(perfCache.history) ? perfCache.history : [];
+    const activeMetric = perfMetricModes.hist === "acc" ? "acc" : "net";
+    const sortMode = perfSortModes.hist || "newest";
+    const hist = rawHist.slice().sort((a, b) => {
+      const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+      const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      const va = Number(activeMetric === "acc" ? a.accuracy : a.netScorePct) || 0;
+      const vb = Number(activeMetric === "acc" ? b.accuracy : b.netScorePct) || 0;
+      if (sortMode === "oldest") return ta - tb;
+      if (sortMode === "high") return vb - va;
+      if (sortMode === "low") return va - vb;
+      return tb - ta;
+    });
+
+    const histPts = hist.map((h) => {
+      const ts = h.timestamp ? new Date(h.timestamp).getTime() : 0;
+      const dt = ts ? new Date(ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
+      const title = cleanMixedLabel(h.title || h.mode, "Test");
+      const att = (Number(h.correct) || 0) + (Number(h.incorrect) || 0);
+      return {
+        label: `${dt} — ${title}`,
+        metaDesk: `${h.source} • ${att} attempted • ${h.correct} / ${h.incorrect} • ${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)} marks${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
+        metaMob: `${h.source} • ${att} att • ${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}`,
+        sortTs: ts,
+        attempted: att,
+        acc: h.accuracy || 0,
+        net: h.netScorePct || 0
+      };
+    });
+    renderBarChart(el("perfHistGraph"), histPts, { metricKey: "hist", emptyText: "No test history yet.", onMetricChange: renderPerfHistory });
+    applyPerfViewMode("hist");
+    el("perfHistoryTbody").innerHTML = hist.map((h) => {
+      const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
+      const timePace = (h.source === "Google Form" || !h.timeTakenSec)
+        ? "— (Untimed Form)"
+        : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? ` (${fmtNum(h.avgSecPerQ)}s/Q)` : ""}`;
+      return `<tr>
+        <td class="tabular">${esc(dt)}</td>
+        <td><strong>${esc(h.title || h.mode)}</strong></td>
+        <td>${esc(h.source)}</td>
+        <td class="tabular">${h.correct} / ${h.incorrect}</td>
+        <td class="tabular"><strong>${fmtNum(h.netMarks)}</strong> / ${fmtNum(h.maxMarks)}</td>
+        <td class="tabular">${fmtNum(h.netScorePct)}%</td>
+        <td class="tabular">${fmtNum(h.accuracy)}%</td>
+        <td class="tabular">${esc(timePace)}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="8" class="empty-state">No test history yet.</td></tr>`;
   }
 
   /* ---------- Performance Analytics ---------- */
@@ -1966,42 +2140,7 @@
     renderPerfSubjects();
     renderPerfUnits();
     renderPerfContents();
-
-    // Chronological History: oldest -> newest for Bar Graph, newest -> oldest for Table
-    const hist = Array.isArray(data.history) ? data.history : [];
-    const histOldest = hist.slice().reverse();
-    const histPts = histOldest.map((h) => {
-      const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
-      const title = cleanMixedLabel(h.title || h.mode, "Test");
-      return {
-        label: `${dt} — ${title}`,
-        subLabel: `${h.source}${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
-        meta: `${dt} • ${h.source}${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
-        attempted: (Number(h.correct) || 0) + (Number(h.incorrect) || 0),
-        acc: h.accuracy || 0,
-        net: h.netScorePct || 0,
-        rw: `${h.correct} / ${h.incorrect}`,
-        marks: `${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}`
-      };
-    });
-    renderBarChart(el("perfHistGraph"), histPts, { metricKey: "hist", emptyText: "No test history yet." });
-    applyPerfViewMode("hist");
-    el("perfHistoryTbody").innerHTML = hist.map((h) => {
-      const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
-      const timePace = (h.source === "Google Form" || !h.timeTakenSec)
-        ? "— (Untimed Form)"
-        : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? ` (${fmtNum(h.avgSecPerQ)}s/Q)` : ""}`;
-      return `<tr>
-        <td class="tabular">${esc(dt)}</td>
-        <td><strong>${esc(h.title || h.mode)}</strong></td>
-        <td>${esc(h.source)}</td>
-        <td class="tabular">${h.correct} / ${h.incorrect}</td>
-        <td class="tabular"><strong>${fmtNum(h.netMarks)}</strong> / ${fmtNum(h.maxMarks)}</td>
-        <td class="tabular">${fmtNum(h.netScorePct)}%</td>
-        <td class="tabular">${fmtNum(h.accuracy)}%</td>
-        <td class="tabular">${esc(timePace)}</td>
-      </tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty-state">No test history yet.</td></tr>`;
+    renderPerfHistory();
 
     // Slowest Questions Radar (Top 10 Time Traps)
     const slowWrap = el("perfSlowestList");
@@ -2240,15 +2379,22 @@
         });
       });
     });
+    el("perfSubjSort")?.addEventListener("change", (e) => { perfSortModes.subj = e.target.value; renderPerfSubjects(); });
     el("perfUnitSubjFilter")?.addEventListener("change", renderPerfUnits);
+    el("perfUnitSort")?.addEventListener("change", (e) => { perfSortModes.unit = e.target.value; renderPerfUnits(); });
     el("perfContSubjFilter")?.addEventListener("change", renderPerfContents);
     el("perfContUnitFilter")?.addEventListener("change", renderPerfContents);
+    el("perfContSort")?.addEventListener("change", (e) => { perfSortModes.cont = e.target.value; renderPerfContents(); });
+    el("perfHistSort")?.addEventListener("change", (e) => { perfSortModes.hist = e.target.value; renderPerfHistory(); });
     el("openUntimedSessionBtn").addEventListener("click", () => openUntimedWorkspace(errItems, 0));
     el("untimedCloseBtn").addEventListener("click", () => {
       stopErrorStopwatch();
+      resetUntimedSolutionLock();
       el("untimedDialog").classList.remove("show");
       flushErrorBatch(false);
     });
+    el("untimedViewSolBtn")?.addEventListener("click", openUntimedSolutionView);
+    el("untimedBackToQBtn")?.addEventListener("click", () => setUntimedView("reattempt"));
     el("untimedPrevBtn").addEventListener("click", () => {
       stopErrorStopwatch();
       if (untimedIdx > 0) { untimedIdx--; renderUntimedItem(); }
@@ -2256,7 +2402,7 @@
     el("untimedNextBtn").addEventListener("click", () => {
       stopErrorStopwatch();
       if (untimedIdx < untimedQueue.length - 1) { untimedIdx++; renderUntimedItem(); }
-      else { el("untimedDialog").classList.remove("show"); flushErrorBatch(false); }
+      else { resetUntimedSolutionLock(); el("untimedDialog").classList.remove("show"); flushErrorBatch(false); }
     });
 
     document.querySelectorAll("[data-lb-sort]").forEach((btn) => btn.addEventListener("click", () => {

@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=21" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="m3-tokens.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <!-- Motion.dev-Inspired Ambient Technical Backdrop (hidden during live CBT exam) -->
@@ -35,11 +35,14 @@
             <path d="M8 12l2.5 2.5L16 9" />
           </svg>
         </span>
-        <span class="brand-title" id="portalTitle">OSSSC MPHW(F) Practice Portal</span>
+        <span class="brand-title" id="portalTitle">
+          <span class="bt-full">OSSSC MPHW(F) Practice Portal</span>
+          <span class="bt-short">OSSSC MPHW(F)</span>
+        </span>
       </div>
       <div class="topbar-right">
         <button type="button" class="profile-chip" id="studentProfileChip" aria-label="Student sign in">Sign In</button>
-        <button type="button" class="btn-icon" id="themeToggleBtn" aria-label="Toggle light or dark theme"></button>
+        <button type="button" class="btn-icon btn-icon-plain" id="themeToggleBtn" aria-label="Toggle light or dark theme"></button>
       </div>
       <div class="m3-linear-loader" id="homeLinearLoader" aria-hidden="true"><span></span></div>
     </header>
@@ -322,17 +325,23 @@
           </section>
 
           <section class="surface-card">
-            <div class="card-header" style="margin-bottom:12px;">
+            <div class="perf-card-head">
               <div>
                 <h2 class="title-large">Subject-Wise Performance</h2>
-                <p class="body-medium">View Net Score % or Accuracy % across all attempted subjects.</p>
+                <p class="body-medium">Net Score % or Accuracy % across attempted subjects.</p>
               </div>
-              <div class="perf-header-actions">
-                <div class="view-toggle" data-view-target="subj" role="tablist" aria-label="Subject view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
-                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
-                </div>
+              <div class="view-toggle" data-view-target="subj" role="tablist" aria-label="Subject view mode">
+                <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
               </div>
+            </div>
+            <div class="perf-controls-grid perf-controls-1">
+              <select id="perfSubjSort" class="search-input perf-filter-select" aria-label="Sort subjects">
+                <option value="low">Sort: Lowest % First</option>
+                <option value="high">Sort: Highest % First</option>
+                <option value="att">Sort: Most Attempted</option>
+                <option value="name">Sort: Name (A&ndash;Z)</option>
+              </select>
             </div>
             <div id="perfSubjGraph" class="bar-chart-host"></div>
             <div id="perfSubjTableWrap" class="table-wrap" style="display:none;">
@@ -344,18 +353,24 @@
           </section>
 
           <section class="surface-card">
-            <div class="card-header" style="margin-bottom:12px;">
+            <div class="perf-card-head">
               <div>
                 <h2 class="title-large">Unit-Wise Performance</h2>
                 <p class="body-medium">Filter by subject to inspect unit accuracy and pacing.</p>
               </div>
-              <div class="perf-header-actions">
-                <select id="perfUnitSubjFilter" class="search-input perf-filter-select" aria-label="Filter units by subject"><option value="">All Subjects</option></select>
-                <div class="view-toggle" data-view-target="unit" role="tablist" aria-label="Unit view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
-                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
-                </div>
+              <div class="view-toggle" data-view-target="unit" role="tablist" aria-label="Unit view mode">
+                <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
               </div>
+            </div>
+            <div class="perf-controls-grid">
+              <select id="perfUnitSubjFilter" class="search-input perf-filter-select" aria-label="Filter units by subject"><option value="">All Subjects</option></select>
+              <select id="perfUnitSort" class="search-input perf-filter-select" aria-label="Sort units">
+                <option value="low">Sort: Lowest % First</option>
+                <option value="high">Sort: Highest % First</option>
+                <option value="att">Sort: Most Attempted</option>
+                <option value="name">Sort: Name (A&ndash;Z)</option>
+              </select>
             </div>
             <div id="perfUnitGraph" class="bar-chart-host"></div>
             <div id="perfUnitTableWrap" class="table-wrap" style="display:none;">
@@ -367,19 +382,25 @@
           </section>
 
           <section class="surface-card">
-            <div class="card-header" style="margin-bottom:12px;">
+            <div class="perf-card-head">
               <div>
                 <h2 class="title-large">Content-Wise Performance</h2>
                 <p class="body-medium">Drill down into individual syllabus topics.</p>
               </div>
-              <div class="perf-header-actions">
-                <select id="perfContSubjFilter" class="search-input perf-filter-select" aria-label="Filter content by subject"><option value="">All Subjects</option></select>
-                <select id="perfContUnitFilter" class="search-input perf-filter-select" aria-label="Filter content by unit"><option value="">All Units</option></select>
-                <div class="view-toggle" data-view-target="cont" role="tablist" aria-label="Content view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
-                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
-                </div>
+              <div class="view-toggle" data-view-target="cont" role="tablist" aria-label="Content view mode">
+                <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
               </div>
+            </div>
+            <div class="perf-controls-grid perf-controls-3">
+              <select id="perfContSubjFilter" class="search-input perf-filter-select" aria-label="Filter content by subject"><option value="">All Subjects</option></select>
+              <select id="perfContUnitFilter" class="search-input perf-filter-select" aria-label="Filter content by unit"><option value="">All Units</option></select>
+              <select id="perfContSort" class="search-input perf-filter-select" aria-label="Sort topics">
+                <option value="low">Sort: Lowest % First</option>
+                <option value="high">Sort: Highest % First</option>
+                <option value="att">Sort: Most Attempted</option>
+                <option value="name">Sort: Name (A&ndash;Z)</option>
+              </select>
             </div>
             <div id="perfContGraph" class="bar-chart-host"></div>
             <div id="perfContTableWrap" class="table-wrap" style="display:none;">
@@ -391,17 +412,23 @@
           </section>
 
           <section class="surface-card">
-            <div class="card-header" style="margin-bottom:12px;">
+            <div class="perf-card-head">
               <div>
                 <h2 class="title-large">Chronological Test History</h2>
                 <p class="body-medium">Net Score % or Accuracy % trend over time.</p>
               </div>
-              <div class="perf-header-actions">
-                <div class="view-toggle" data-view-target="hist" role="tablist" aria-label="History view mode">
-                  <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
-                  <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
-                </div>
+              <div class="view-toggle" data-view-target="hist" role="tablist" aria-label="History view mode">
+                <button type="button" class="vt-btn active" data-vt="graph" role="tab" aria-selected="true">Graph</button>
+                <button type="button" class="vt-btn" data-vt="table" role="tab" aria-selected="false">Table</button>
               </div>
+            </div>
+            <div class="perf-controls-grid perf-controls-1">
+              <select id="perfHistSort" class="search-input perf-filter-select" aria-label="Sort test history">
+                <option value="newest">Sort: Newest First</option>
+                <option value="oldest">Sort: Oldest First</option>
+                <option value="high">Sort: Highest % First</option>
+                <option value="low">Sort: Lowest % First</option>
+              </select>
             </div>
             <div id="perfHistGraph" class="bar-chart-host"></div>
             <div id="perfHistTableWrap" class="table-wrap" style="display:none;">
@@ -641,9 +668,9 @@
     </div>
   </div>
 
-  <!-- ==================== M3 DIALOG: UNTIMED ERROR LAB WORKSPACE ==================== -->
+  <!-- ==================== M3 DIALOG: UNTIMED ERROR LAB WORKSPACE (2-STEP FLOW) ==================== -->
   <div id="untimedDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="untimedTitle">
-    <div class="dialog-card" style="max-width:680px;">
+    <div class="dialog-card untimed-card" style="max-width:680px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="tonal-pill tabular" id="untimedElapsedPill">No Limit &bull; Elapsed 00:00</span>
@@ -652,13 +679,36 @@
         </div>
         <button type="button" class="btn btn-text" id="untimedCloseBtn">Close</button>
       </div>
-      <div id="untimedMeta" class="label-medium" style="color:var(--md-sys-color-on-surface-variant);"></div>
-      <div id="untimedTitle" class="q-text" style="margin-bottom:4px;"></div>
-      <div id="untimedOptions" class="options-list"></div>
-      <div id="untimedFeedback" class="solution-box" style="display:none;"></div>
-      <div class="btn-row" style="justify-content:space-between; margin-top:8px;">
-        <button type="button" class="btn btn-outlined" id="untimedPrevBtn">&larr; Prev</button>
-        <button type="button" class="btn btn-filled" id="untimedNextBtn">Next &rarr;</button>
+
+      <div class="ut-step-bar" id="utStepBar" aria-label="Reattempt steps">
+        <span class="ut-step-pill active" id="utStep1Pill">1. Reattempt</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        <span class="ut-step-pill" id="utStep2Pill">2. View Solution</span>
+      </div>
+
+      <!-- VIEW A: Reattempt View (Default on every question load) -->
+      <div id="untimedViewReattempt" class="ut-view active">
+        <div id="untimedMeta" class="label-medium" style="color:var(--md-sys-color-on-surface-variant);"></div>
+        <div id="untimedTitle" class="q-text" style="margin-bottom:4px;"></div>
+        <div id="untimedOptions" class="options-list"></div>
+        <div id="untimedResultBanner" class="ut-result-banner" role="status" style="display:none;"></div>
+        <div class="btn-row ut-footer">
+          <button type="button" class="btn btn-outlined" id="untimedPrevBtn">&larr; Prev</button>
+          <button type="button" class="btn btn-locked" id="untimedViewSolBtn" aria-disabled="true">
+            <svg class="ut-lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="untimedViewSolLabel">View Solution</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW B: Dedicated View Solution Page -->
+      <div id="untimedViewSolution" class="ut-view">
+        <div class="ut-sol-recap" id="untimedSolRecap"></div>
+        <div id="untimedSolContent" class="solution-box" style="margin-top:0;"></div>
+        <div class="btn-row ut-footer">
+          <button type="button" class="btn btn-outlined" id="untimedBackToQBtn">&larr; Back to Question</button>
+          <button type="button" class="btn btn-filled" id="untimedNextBtn">Next Question &rarr;</button>
+        </div>
       </div>
     </div>
   </div>
@@ -708,7 +758,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=23"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
