@@ -99,15 +99,91 @@
     requestAnimationFrame(tick);
   }
 
-  // Error Lab State (Forward-counting stopwatch, NO time limit, NO auto-submit)
-  let errStatusFilter = "INCORRECT";
+  // Daily OSSSC MPHW(F) / ANM Aspirant Quotes (32 curated, rotated deterministically by day of year)
+  const DAILY_QUOTES = [
+    "Consistency beats intensity. 20 focused questions every day build an unshakeable rank.",
+    "Every error you understand today is a mark you protect on exam day.",
+    "Calm minds read questions accurately. Practice steady, think clear.",
+    "Your service as an MPHW(F) starts with the discipline you show at your study desk.",
+    "Revision turns hesitation into confidence—revisit your tough topics one by one.",
+    "Do not fear wrong answers in practice; they are your clearest roadmap to selection.",
+    "Strong fundamentals in Community Health and Midwifery carry half the battle.",
+    "A minute per question is plenty when your concepts are crisp and calm.",
+    "Small daily improvements compound into remarkable OSSSC exam scores.",
+    "Read every option carefully—distractors are designed to catch hurried readers.",
+    "Your future patients deserve a knowledgeable, compassionate health worker. Keep learning.",
+    "Treat every mock test like the real exam, and the real exam will feel familiar.",
+    "Master the syllabus unit by unit; big goals shrink when broken into daily steps.",
+    "Accuracy protects you from negative marking. Skip wisely, guess never.",
+    "Progress is quiet—keep showing up even on the days you feel tired.",
+    "Turning a weak unit into a strong one gives the fastest jump in net score.",
+    "Focus on understanding the 'why' behind every answer, not just memorizing letters.",
+    "Discipline today creates the appointment letter tomorrow.",
+    "Every immunization schedule, dosage, and guideline learned well saves lives and marks.",
+    "Stay hydrated, rest well, and keep your study sessions sharp and distraction-free.",
+    "Compare yourself only to your score from yesterday.",
+    "Speed follows clarity. First get it right, then get it fast.",
+    "Honest reattempts build real memory—always try before unlocking the solution.",
+    "Arithmetic and English are quick bonus marks when practiced regularly.",
+    "Your Error Lab is your personal goldmine—polish every mistake into a strength.",
+    "One more topic revised today means one less doubt inside the exam hall.",
+    "Believe in your preparation and let your practice logs prove your readiness.",
+    "Great nurses stay composed under pressure—train that same composure in timed CBTs.",
+    "Never skip the fundamentals; the simplest questions often decide the cutoff.",
+    "Keep your notes crisp, your mind calm, and your effort unwavering.",
+    "Hard days build strong aspirants. Finish today's set with pride.",
+    "You are closer to your goal than you were yesterday—keep moving forward."
+  ];
+
+  let heroClockTimer = null;
+
+  function updateTestsHero() {
+    const now = new Date();
+    const hr = now.getHours();
+    const tod = hr < 12 ? "Good Morning" : (hr < 17 ? "Good Afternoon" : "Good Evening");
+    const firstName = currentStudent
+      ? String(currentStudent.name || currentStudent.rollNo || "").trim().split(/\s+/)[0]
+      : "";
+    if (el("heroGreeting")) {
+      el("heroGreeting").textContent = firstName ? `${tod}, ${firstName}` : "Welcome, Aspirant";
+    }
+    if (el("heroDateLine")) {
+      el("heroDateLine").textContent = new Intl.DateTimeFormat("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(now);
+    }
+    if (el("heroClockPill")) {
+      el("heroClockPill").textContent = new Intl.DateTimeFormat("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      }).format(now).toUpperCase();
+    }
+    if (el("heroQuoteText")) {
+      const startOfYear = new Date(now.getFullYear(), 0, 0);
+      const dayOfYear = Math.floor((now - startOfYear) / 86400000);
+      el("heroQuoteText").textContent = DAILY_QUOTES[dayOfYear % DAILY_QUOTES.length];
+    }
+  }
+
+  function startHeroClock() {
+    updateTestsHero();
+    if (heroClockTimer) clearInterval(heroClockTimer);
+    heroClockTimer = setInterval(updateTestsHero, 15000);
+  }
+
+  // Error Lab State (Two sections: UNSOLVED / SOLVED, forward-counting stopwatch, NO time limit)
+  let errActiveBucket = "UNSOLVED";
   let errAllItems = [];
   let errItems = [];
   let errTotalCount = 0;
   let errLoadedAt = 0;
   let untimedQueue = [];
   let untimedIdx = 0;
-  let untimedSessionAttempt = null; // { chosenLetter, corrLetter, isCorrect, reattemptTimeSec, item }
+  let untimedSessionAttempt = null; // { chosenLetter, corrLetter, isCorrect, reattemptTimeSec, item, sourceSection }
   let errSearchTimer = null;
   let errQStartEpochMs = 0;
   let errTimerInterval = null;
@@ -198,6 +274,8 @@
     try { localStorage.setItem(STORAGE.theme, isDark ? "1" : "0"); } catch (_) {}
     const btn = el("themeToggleBtn");
     if (btn) btn.innerHTML = isDark ? ICON_SUN : ICON_MOON;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#111318" : "#F9F9FF");
   }
 
   function showScreen(id) {
@@ -416,6 +494,7 @@
       chip.setAttribute("aria-label", "Student sign in");
     }
     if (el("signOutBtn")) el("signOutBtn").style.display = currentStudent ? "inline-flex" : "none";
+    updateTestsHero();
   }
 
   function openSignInDialog(msg) {
@@ -572,37 +651,17 @@
     updatePreviewPill();
   }
 
+  function applyHomeStatsFromSummary(_s) {
+    // Top 6-stat strip moved exclusively to Performance tab; Hero card renders in Tests tab.
+    updateTestsHero();
+  }
+
   function renderHomeStatsEmpty() {
-    ["hsAttempted", "hsCorrect", "hsIncorrect", "hsUnattempted", "hsTotalScore", "hsAccuracy"].forEach((id) => {
-      if (el(id)) el(id).textContent = "—";
-    });
-    if (el("hsAttemptedSub")) el("hsAttemptedSub").textContent = "Sign in to view";
-    if (el("hsMaxMarksSub")) el("hsMaxMarksSub").textContent = "out of — max";
-    if (el("hsNetPctSub")) el("hsNetPctSub").textContent = "Net Score —";
+    updateTestsHero();
   }
 
   async function loadHomeStudentStats() {
-    if (!currentStudent) { renderHomeStatsEmpty(); return; }
-    const strip = el("homeStudentStats");
-    strip?.querySelectorAll(".kpi-tile").forEach((t) => t.classList.add("is-loading"));
-    try {
-      const data = await apiPost({ action: "getStudentPerformance", rollNo: currentStudent.rollNo });
-      perfCache = data;
-      const s = data.summary || {};
-      animateCountUp(el("hsAttempted"), s.attempted || 0, "", 0.55);
-      animateCountUp(el("hsCorrect"), s.correct || 0, "", 0.55);
-      animateCountUp(el("hsIncorrect"), s.incorrect || 0, "", 0.55);
-      animateCountUp(el("hsUnattempted"), s.unattempted || 0, "", 0.55);
-      animateCountUp(el("hsTotalScore"), s.netMarks || 0, "", 0.6);
-      animateCountUp(el("hsAccuracy"), s.accuracy || 0, "%", 0.6);
-      if (el("hsAttemptedSub")) el("hsAttemptedSub").textContent = `${s.testsTaken || 0} tests taken`;
-      if (el("hsMaxMarksSub")) el("hsMaxMarksSub").textContent = `out of ${fmtNum(s.maxMarks || 0)} max`;
-      if (el("hsNetPctSub")) el("hsNetPctSub").textContent = `Net Score ${fmtNum(s.netScorePct || 0)}%`;
-    } catch (_) {
-      renderHomeStatsEmpty();
-    } finally {
-      strip?.querySelectorAll(".kpi-tile").forEach((t) => t.classList.remove("is-loading"));
-    }
+    updateTestsHero();
   }
 
   function allSubjects() {
@@ -1193,115 +1252,35 @@
     </div>`;
   }
 
-  /* ---------- Web Portal Export Errors for Gemini ---------- */
-  function buildGeminiExportPrompt(items) {
-    return [
-      "You are an expert OSSSC MPHW(F) (ANM) nursing exam educator fluent in Odia (ଓଡ଼ିଆ).",
-      "For every question in the JSON array below, generate a deeply teaching, self-contained solution written STRICTLY in Odia (ଓଡ଼ିଆ) with English key terms preserved inline.",
-      "STRICT OUTPUT RULES:",
-      "1. Return ONLY a valid JSON array (no intro, no markdown prose outside JSON). Preserve the exact qId and sheetName for every item.",
-      "2. Write STRICTLY in natural, simple Odia (ଓଡ଼ିଆ) while keeping all important technical, clinical, medical, anatomical, mathematical, vaccine, drug, and exam keywords in English inline inside the Odia sentences. Do NOT write separate English paragraphs or duplicate translations.",
-      "3. Explain so clearly that a student reading ONLY the solution immediately understands the core essence of the question, why the correct option is right, and why every distractor option is wrong.",
-      "4. Omit the correct option key from whyOthersWrong (only include the 3 incorrect options).",
-      "5. Use exact keys: qId, sheetName, coreConcept, whyCorrect, whyOthersWrong (only the 3 wrong options), examTakeaway.",
-      "",
-      "INPUT QUESTIONS JSON:",
-      JSON.stringify(items, null, 2)
-    ].join("\n");
+  /* ---------- Two-Section Error Lab (Unsolved Errors / Solved Errors, Non-Merged Attempt History) ---------- */
+  function getErrorBucketCounts() {
+    let unsolved = 0, solved = 0;
+    errAllItems.forEach((it) => {
+      if ((it.bucket || (it.status === "ERROR_CORRECTED" ? "SOLVED" : "UNSOLVED")) === "SOLVED") solved++;
+      else unsolved++;
+    });
+    return { unsolved, solved };
   }
 
-  const EXPORT_BATCH_LIMIT = 20;
-  const CHECK_DRAW_SVG = `<svg class="m3-check-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>`;
-  const expBtnTimers = {};
-
-  function getPendingErrorsWithoutSolution() {
-    const base = errAllItems.length ? errAllItems : errItems;
-    return base.filter((it) => !hasStructuredOdiaSolution(it.solution));
-  }
-
-  function updateExportPendingCard() {
-    const pending = getPendingErrorsWithoutSolution();
-    const card = el("expKpiCard");
-    if (el("expPendingNum")) el("expPendingNum").textContent = String(pending.length);
-    if (card) card.classList.toggle("is-done", pending.length === 0);
-    if (el("expPendingLbl")) el("expPendingLbl").textContent = pending.length === 0 ? "0 Pending" : "Pending Error Questions";
-    if (el("expPendingSub")) {
-      el("expPendingSub").textContent = pending.length === 0
-        ? "All error questions have solutions attached"
-        : "Unsolved errors without detailed solution attached";
-    }
-  }
-
-  function resetExpBtn(id, baseCls, label, disabled) {
-    if (expBtnTimers[id]) { clearTimeout(expBtnTimers[id]); expBtnTimers[id] = null; }
-    const b = el(id);
-    if (!b) return;
-    b.className = "btn " + baseCls;
-    b.textContent = label;
-    b.disabled = Boolean(disabled);
-  }
-
-  function flashExpBtn(id, baseCls, idleLabel, stateCls, flashLabel) {
-    if (expBtnTimers[id]) clearTimeout(expBtnTimers[id]);
-    const b = el(id);
-    if (!b) return;
-    b.className = `btn ${baseCls} ${stateCls}`;
-    b.innerHTML = `${CHECK_DRAW_SVG}<span>${esc(flashLabel)}</span>`;
-    b.disabled = false;
-    expBtnTimers[id] = setTimeout(() => {
-      const keepDisabled = id === "expCopyBtn" && !(el("expOutputArea")?.value);
-      resetExpBtn(id, baseCls, idleLabel, keepDisabled);
-    }, 2500);
-  }
-
-  function generateExportErrorsPrompt() {
-    const pending = getPendingErrorsWithoutSolution();
-    const out = el("expOutputArea");
-    const chip = el("expStatusChip");
-    if (!pending.length) {
-      if (out) out.value = "";
-      if (chip) { chip.className = "tonal-pill success"; chip.textContent = "0 pending errors"; }
-      resetExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", true);
-      return;
-    }
-    const items = pending.slice(0, EXPORT_BATCH_LIMIT).map((it) => ({
-      qId: it.qId,
-      sheetName: it.sheetName,
-      subject: cleanMixedLabel(it.subject, "Mixed"),
-      unit: cleanMixedLabel(it.unit, "General"),
-      content: cleanMixedLabel(it.content, "General"),
-      question: it.question,
-      options: {
-        A: (it.options && it.options[0]) || "",
-        B: (it.options && it.options[1]) || "",
-        C: (it.options && it.options[2]) || "",
-        D: (it.options && it.options[3]) || ""
-      },
-      correctOption: String(it.correctLetter || "").toUpperCase()
-    }));
-    if (out) out.value = buildGeminiExportPrompt(items);
-    if (chip) {
-      chip.className = "tonal-pill success tabular";
-      chip.textContent = pending.length > items.length
-        ? `Generated ${items.length} of ${pending.length} pending (max 20/run for best quality)`
-        : `Generated all ${items.length} remaining pending`;
-    }
-    resetExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", false);
-    flashExpBtn("expGenBtn", "btn-filled", "Generate Prompt + JSON", "is-state-ok-c", `Generated (${items.length} Qs)`);
-  }
-
-  function clearExportErrorsDialog() {
-    if (el("expOutputArea")) el("expOutputArea").value = "";
-    const chip = el("expStatusChip");
-    if (chip) { chip.className = "tonal-pill tabular"; chip.textContent = "Waiting to generate"; }
-    resetExpBtn("expGenBtn", "btn-filled", "Generate Prompt + JSON", false);
-    resetExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", true);
-  }
-
-  /* ---------- Streamlined Error Lab (Only Unsolved Errors, 0ms Local Filtering, Batched Sync) ---------- */
   function updateErrorCountPill() {
+    const { unsolved, solved } = getErrorBucketCounts();
+    if (el("errUnsolvedCount")) el("errUnsolvedCount").textContent = `(${unsolved})`;
+    if (el("errSolvedCount")) el("errSolvedCount").textContent = `(${solved})`;
     const pill = el("errCountPill");
-    if (pill) pill.textContent = `Error Questions (${errTotalCount})`;
+    if (pill) {
+      if (errActiveBucket === "SOLVED") {
+        pill.className = "tonal-pill success tabular";
+        pill.textContent = `Solved Errors (${solved})`;
+      } else {
+        pill.className = "tonal-pill error tabular";
+        pill.textContent = `Unsolved Errors (${unsolved})`;
+      }
+    }
+    const cta = el("openUntimedSessionBtn");
+    if (cta) {
+      cta.textContent = errActiveBucket === "SOLVED" ? "Reattempt All Solved" : "Reattempt All Unsolved";
+    }
+    errTotalCount = errActiveBucket === "SOLVED" ? solved : unsolved;
   }
 
   function populateErrorSubjectsFromAll() {
@@ -1320,6 +1299,8 @@
     const q = String(el("errSearchInput")?.value || "").trim().toLowerCase();
 
     errItems = errAllItems.filter((it) => {
+      const bkt = it.bucket || (it.status === "ERROR_CORRECTED" ? "SOLVED" : "UNSOLVED");
+      if (bkt !== errActiveBucket) return false;
       if (subj && cleanMixedLabel(it.subject, "Mixed") !== subj) return false;
       if (!isAllDiff && String(it.difficulty || "").trim().toLowerCase() !== rawDiff) return false;
       if (q) {
@@ -1328,7 +1309,6 @@
       }
       return true;
     });
-    errTotalCount = errAllItems.length;
     updateErrorCountPill();
     renderErrorLabList();
   }
@@ -1420,18 +1400,18 @@
     }
     wrap.innerHTML = skeletonErrorCardsHtml(3);
     const pill = el("errCountPill");
-    if (pill) pill.innerHTML = `<span class="pulse-dot"></span><span>Error Questions (...)</span>`;
+    if (pill) pill.innerHTML = `<span class="pulse-dot"></span><span>${errActiveBucket === "SOLVED" ? "Solved Errors" : "Unsolved Errors"} (...)</span>`;
     let loadedOk = false;
     try {
       const data = await apiPost({
         action: "getErrorLab",
         rollNo: currentStudent.rollNo,
-        status: "INCORRECT",
+        status: "ALL",
         subject: "",
         difficulty: "all",
         search: "",
         page: 1,
-        pageSize: 1000
+        pageSize: 2000
       });
       errAllItems = Array.isArray(data.items) ? data.items : [];
       errLoadedAt = Date.now();
@@ -1463,36 +1443,50 @@
     showSnackbar("Reattempt this question first to unlock the solution");
   }
 
+  function renderAttemptTrailHtml(it) {
+    const origLtr = String(it.originalWrongLetter || it.studentSelected || "-").toUpperCase();
+    const chips = [`<span class="attempt-chip wrong">Exam: ${esc(origLtr)} (Wrong)</span>`];
+    const list = Array.isArray(it.reattempts) ? it.reattempts : [];
+    list.forEach((ra) => {
+      const cls = ra.isCorrect ? "right" : "wrong";
+      const lbl = ra.isCorrect ? "Correct" : "Wrong";
+      chips.push(`<span class="attempt-arrow" aria-hidden="true">&rarr;</span>`);
+      chips.push(`<span class="attempt-chip ${cls}">${esc(ra.tag)}: ${esc(ra.selectedLetter || "-")} (${lbl})</span>`);
+    });
+    return `<div class="attempt-trail" aria-label="Attempt history">${chips.join("")}</div>`;
+  }
+
   function renderErrorLabList() {
     const wrap = el("errorLabList");
     updateErrorCountPill();
     if (!errItems.length) {
-      wrap.innerHTML = `<div class="empty-state">No unsolved errors in this filter. Great work!</div>`;
+      const emptyMsg = errActiveBucket === "SOLVED"
+        ? "No solved errors yet. Solve an unsolved error to add it to your Exam Revision Bank."
+        : "No unsolved errors in this filter. Great work!";
+      wrap.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
       return;
     }
     wrap.innerHTML = errItems.map((it) => {
+      const isSolved = (it.bucket || (it.status === "ERROR_CORRECTED" ? "SOLVED" : "UNSOLVED")) === "SOLVED";
       let origTimeHtml = "";
       if (it.origTimeSec !== null && it.origTimeSec !== undefined && Number(it.origTimeSec) > 0) {
         const pace = paceBadgeMeta(it.origTimeSec, "INCORRECT");
         origTimeHtml = `<span class="tonal-pill ${pace.cls} tabular">Original: ${it.origTimeSec}s (${pace.label})</span>`;
       }
-      const retryTagHtml = it.lastReattemptTag ? `<span class="tonal-pill tabular">${esc(it.lastReattemptTag)}</span>` : "";
-      const retryHtml = it.lastRetrySec ? `<span class="tonal-pill tabular">Last retry: ${it.lastRetrySec}s</span>` : "";
       const subj = cleanMixedLabel(it.subject, "Mixed");
       const unit = cleanMixedLabel(it.unit, "Mixed");
       return `<article class="error-card" data-err-key="${esc(it.sheetName + "::" + it.qId)}">
         <div class="q-meta-row">
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <span class="tonal-pill error">Unsolved Error</span>
-            <span class="tonal-pill untimed">No Limit</span>
+            ${isSolved
+              ? `<span class="tonal-pill success">Solved Error</span><span class="tonal-pill primary">Revision</span>`
+              : `<span class="tonal-pill error">Unsolved Error</span><span class="tonal-pill untimed">No Limit</span>`}
             ${origTimeHtml}
-            ${retryTagHtml}
-            ${retryHtml}
           </div>
           <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">${esc(subj)} &bull; ${esc(unit)}</span>
         </div>
-        <div class="title-medium" style="margin-bottom:8px;">${esc(it.question)}</div>
-        <div class="body-medium">Your previous wrong answer: <strong>${esc(it.studentSelectedText || "Skipped")}</strong></div>
+        <div class="title-medium" style="margin-bottom:4px;">${esc(it.question)}</div>
+        ${renderAttemptTrailHtml(it)}
         <div class="err-action-flow" aria-label="Reattempt first to unlock solution">
           <button type="button" class="btn btn-tonal" data-sheet="${esc(it.sheetName)}" data-qid="${esc(it.qId)}">Reattempt (No Time Limit)</button>
           ${ARROW_RIGHT_SVG}
@@ -1522,11 +1516,33 @@
     }
   }
 
+  function recordLocalReattempt(item, chosenLetter, isCorrect, reattemptTimeSec, sourceSection) {
+    if (!Array.isArray(item.reattempts)) item.reattempts = [];
+    const nextNum = item.reattempts.length + 1;
+    const tag = `reattempt-${String(nextNum).padStart(2, "0")}`;
+    item.reattempts.push({
+      tag,
+      selectedLetter: chosenLetter,
+      isCorrect,
+      timeSec: reattemptTimeSec,
+      sourceSection,
+      timestamp: new Date().toISOString()
+    });
+    item.reattemptCount = nextNum;
+    item.lastReattemptTag = tag;
+    item.lastRetrySec = reattemptTimeSec;
+    if (isCorrect) {
+      // Move permanently into SOLVED bucket (never delete from history!)
+      item.bucket = "SOLVED";
+      item.status = "ERROR_CORRECTED";
+    }
+    return { tag, nextNum };
+  }
+
   function removeSolvedErrorLive(sheetName, qId) {
+    // Kept as a smooth UI transition when an UNSOLVED item moves into SOLVED bucket
     const key = sheetName + "::" + qId;
-    errAllItems = errAllItems.filter((it) => (it.sheetName + "::" + it.qId) !== key);
     errItems = errItems.filter((it) => (it.sheetName + "::" + it.qId) !== key);
-    errTotalCount = errAllItems.length;
     updateErrorCountPill();
     const card = el("errorLabList")?.querySelector(`[data-err-key="${CSS.escape ? CSS.escape(key) : key}"]`);
     if (card) {
@@ -1652,18 +1668,18 @@
         const isCorrect = chosenLetter === corrLetter;
         wrap.querySelectorAll("button").forEach((b) => { b.disabled = true; });
 
+        const sourceSection = (item.bucket === "SOLVED") ? "SOLVED_REVISION" : "UNSOLVED";
+        const wasUnsolved = sourceSection === "UNSOLVED";
+        recordLocalReattempt(item, chosenLetter, isCorrect, reattemptTimeSec, sourceSection);
+
         if (isCorrect) {
           btn.classList.add("is-correct");
-          removeSolvedErrorLive(item.sheetName, item.qId);
+          if (wasUnsolved) removeSolvedErrorLive(item.sheetName, item.qId);
+          else renderErrorLabList();
         } else {
           btn.classList.add("is-wrong");
           const corrIdx = LETTERS.indexOf(corrLetter);
           if (corrIdx >= 0) wrap.querySelector(`[data-uopt="${corrIdx}"]`)?.classList.add("is-correct");
-          const nextNum = (Number(item.reattemptCount) || 0) + 1;
-          item.reattemptCount = nextNum;
-          item.lastReattemptTag = `reattempt-${String(nextNum).padStart(2, "0")}`;
-          item.studentSelected = chosenLetter;
-          item.studentSelectedText = `${chosenLetter}) ${(item.options && item.options[Number(btn.dataset.uopt)]) || ""}`;
           renderErrorLabList();
         }
 
@@ -1677,26 +1693,27 @@
           queueErrorReattempt({
             sheetName: item.sheetName,
             qId: item.qId,
+            sourceSection,
             selectedLetter: chosenLetter,
             isCorrect,
             reattemptTimeSec,
             rowHint: item.rowNum || 0
           });
-          if (isCorrect) {
-            item.status = "ERROR_CORRECTED";
-          }
-          item.lastRetrySec = reattemptTimeSec;
         }
 
-        untimedSessionAttempt = { item, chosenLetter, corrLetter, isCorrect, reattemptTimeSec };
+        untimedSessionAttempt = { item, chosenLetter, corrLetter, isCorrect, reattemptTimeSec, sourceSection };
 
         // Compact status banner ONLY (no inline solution dump on View A)
         const banner = el("untimedResultBanner");
         if (banner) {
           banner.className = "ut-result-banner " + (isCorrect ? "is-correct" : "is-wrong");
           banner.textContent = isCorrect
-            ? `Solved independently in ${reattemptTimeSec}s! Unsolved Error cleared.`
-            : `Incorrect (${reattemptTimeSec}s). Unsolved Error remains active — view the solution to understand why.`;
+            ? (wasUnsolved
+                ? `Solved independently in ${reattemptTimeSec}s! Moved to Solved Errors.`
+                : `Correct again in ${reattemptTimeSec}s! Logged as ${item.lastReattemptTag}.`)
+            : (wasUnsolved
+                ? `Incorrect (${reattemptTimeSec}s). Unsolved Error remains active — view the solution to understand why.`
+                : `Incorrect (${reattemptTimeSec}s). Logged as ${item.lastReattemptTag} — review the solution carefully.`);
           banner.style.display = "block";
         }
 
@@ -1826,6 +1843,8 @@
         <div class="hb-legend-inline">
           <span class="hb-target-chip"><span class="hb-target-swatch" aria-hidden="true"></span>${fmtNum(cutoff)}% Target</span>
           <span class="hb-target-chip"><span class="hb-pass-dot" aria-hidden="true"></span>&ge; ${fmtNum(cutoff)}%</span>
+          <span class="hb-target-chip"><span class="hb-warn-dot" aria-hidden="true"></span>${fmtNum(Math.max(0, cutoff - 15))}&ndash;${fmtNum(Math.max(0, cutoff - 1))}%</span>
+          <span class="hb-target-chip"><span class="hb-low-dot" aria-hidden="true"></span>&lt; ${fmtNum(Math.max(0, cutoff - 15))}%</span>
         </div>
       </div>
       <div class="hb-frame">
@@ -2344,20 +2363,17 @@
     el("resNewTestBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("tests"); });
     el("resLaunchErrorLabBtn").addEventListener("click", () => openUntimedWorkspace(lastMissedQuestions, 0));
 
-    // Error Lab Export Errors for Gemini (Minimal M3, Zero Filters, Stateful Animated Buttons)
-    el("exportErrorsBtn")?.addEventListener("click", () => {
-      updateExportPendingCard();
-      clearExportErrorsDialog();
-      el("exportErrorsDialog")?.classList.add("show");
-    });
-    el("exportErrorsCloseBtn")?.addEventListener("click", () => el("exportErrorsDialog")?.classList.remove("show"));
-    el("expGenBtn")?.addEventListener("click", generateExportErrorsPrompt);
-    el("expClearBtn")?.addEventListener("click", clearExportErrorsDialog);
-    el("expCopyBtn")?.addEventListener("click", async () => {
-      const txt = el("expOutputArea")?.value || "";
-      if (!txt) return;
-      try { await navigator.clipboard.writeText(txt); } catch (_) { el("expOutputArea").select(); document.execCommand("copy"); }
-      flashExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", "is-state-ok-s", "Copied!");
+    // Error Lab Two-Section Switcher (Unsolved Errors / Solved Errors)
+    document.querySelectorAll("[data-err-bucket]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        errActiveBucket = btn.dataset.errBucket === "SOLVED" ? "SOLVED" : "UNSOLVED";
+        document.querySelectorAll("[data-err-bucket]").forEach((b) => {
+          const active = b.dataset.errBucket === errActiveBucket;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        filterErrorLabLocal();
+      });
     });
 
     // Error Lab Controls (0ms in-memory filtering; zero network calls per change/keystroke)
@@ -2417,6 +2433,10 @@
     }));
 
     window.addEventListener("online", flushPendingQueue);
+    window.addEventListener("scroll", () => {
+      const scrolled = window.scrollY > 4;
+      document.querySelectorAll(".top-app-bar").forEach((bar) => bar.classList.toggle("is-scrolled", scrolled));
+    }, { passive: true });
   }
 
   function moveLbSegmentIndicator() {
@@ -2635,6 +2655,7 @@
     currentStudent = readJson(STORAGE.student, null);
     pendingErrorBatch = readJson(STORAGE.errorBatch, []);
     if (!Array.isArray(pendingErrorBatch)) pendingErrorBatch = [];
+    startHeroClock();
     updateProfileUI();
     bindEvents();
     renderPendingBanner();

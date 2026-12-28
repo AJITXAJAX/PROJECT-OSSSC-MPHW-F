@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2f5bd3" />
+  <meta name="theme-color" content="#365E9D" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>OSSSC MPHW(F) Practice Portal</title>
   <link rel="manifest" href="manifest.json" />
@@ -14,17 +14,10 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=23" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="m3-tokens.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
-  <!-- Motion.dev-Inspired Ambient Technical Backdrop (hidden during live CBT exam) -->
-  <div class="motion-backdrop" aria-hidden="true">
-    <div class="mb-dot-grid"></div>
-    <div class="mb-glow mb-glow-1"></div>
-    <div class="mb-glow mb-glow-2"></div>
-  </div>
-
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
   <section id="homeScreen" class="screen active">
     <header class="top-app-bar">
@@ -85,38 +78,18 @@
 
         <!-- ==================== TAB 1: TIMED CBT TESTS (60s/Q) ==================== -->
         <div id="tab-tests" class="tab-pane active">
-          <div class="student-stats-6" id="homeStudentStats" aria-label="Your overall exam statistics">
-            <div class="kpi-tile">
-              <span class="kpi-label">Attempted</span>
-              <span class="kpi-value tabular" id="hsAttempted">&mdash;</span>
-              <span class="kpi-sub" id="hsAttemptedSub">Sign in to view</span>
+          <section class="tests-hero-card" id="testsHeroCard" aria-label="Student welcome and daily motivation">
+            <div class="hero-top-row">
+              <div>
+                <h1 class="headline-small" id="heroGreeting">Welcome, Aspirant</h1>
+                <p class="body-medium" id="heroDateLine" style="margin:2px 0 0;"></p>
+              </div>
+              <span class="tonal-pill primary tabular hero-clock-pill" id="heroClockPill">--:--</span>
             </div>
-            <div class="kpi-tile success">
-              <span class="kpi-label">Correct</span>
-              <span class="kpi-value tabular" id="hsCorrect">&mdash;</span>
-              <span class="kpi-sub">+1 mark each</span>
-            </div>
-            <div class="kpi-tile error">
-              <span class="kpi-label">Incorrect</span>
-              <span class="kpi-value tabular" id="hsIncorrect">&mdash;</span>
-              <span class="kpi-sub">&minus;0.25 mark each</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Unattempted</span>
-              <span class="kpi-value tabular" id="hsUnattempted">&mdash;</span>
-              <span class="kpi-sub">0 marks</span>
-            </div>
-            <div class="kpi-tile primary">
-              <span class="kpi-label">Total Score</span>
-              <span class="kpi-value tabular" id="hsTotalScore">&mdash;</span>
-              <span class="kpi-sub tabular" id="hsMaxMarksSub">out of &mdash; max</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Accuracy %</span>
-              <span class="kpi-value tabular" id="hsAccuracy">&mdash;</span>
-              <span class="kpi-sub tabular" id="hsNetPctSub">Net Score &mdash;</span>
-            </div>
-          </div>
+            <blockquote class="hero-quote-box" id="heroQuoteBox">
+              <p id="heroQuoteText"></p>
+            </blockquote>
+          </section>
 
           <section class="surface-card">
             <div class="card-header">
@@ -210,21 +183,27 @@
           </section>
         </div>
 
-        <!-- ==================== TAB 2: STREAMLINED ERROR LAB ==================== -->
+        <!-- ==================== TAB 2: TWO-SECTION ERROR LAB (UNSOLVED / SOLVED) ==================== -->
         <div id="tab-errors" class="tab-pane">
           <section class="surface-card">
             <div class="card-header">
               <div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
                   <h1 class="headline-small">Error Lab</h1>
-                  <span class="tonal-pill error tabular" id="errCountPill">Error Questions (0)</span>
+                  <span class="tonal-pill error tabular" id="errCountPill">Unsolved Errors (0)</span>
                 </div>
-                <p class="body-medium">Reattempt your unsolved wrong questions calmly with zero time limit. Solving one removes it immediately without altering your original timed exam score.</p>
+                <p class="body-medium">Every question missed in an exam stays tracked here permanently. Solve unsolved errors calmly with zero time limit and revise solved errors anytime.</p>
               </div>
-              <div class="btn-row">
-                <button type="button" class="btn btn-outlined" id="exportErrorsBtn">Export Errors JSON (for Gemini)</button>
-                <button type="button" class="btn btn-filled" id="openUntimedSessionBtn">Reattempt All Errors</button>
-              </div>
+              <button type="button" class="btn btn-filled" id="openUntimedSessionBtn">Reattempt All Unsolved</button>
+            </div>
+
+            <div class="err-seg" role="tablist" aria-label="Error Lab sections">
+              <button type="button" class="err-seg-btn active" id="errTabUnsolved" data-err-bucket="UNSOLVED" role="tab" aria-selected="true">
+                <span>Unsolved Errors</span> <span class="tabular" id="errUnsolvedCount">(0)</span>
+              </button>
+              <button type="button" class="err-seg-btn" id="errTabSolved" data-err-bucket="SOLVED" role="tab" aria-selected="false">
+                <span>Solved Errors</span> <span class="tabular" id="errSolvedCount">(0)</span>
+              </button>
             </div>
 
             <div class="grid-3" style="margin-bottom:14px;">
@@ -532,6 +511,7 @@
 
       <div class="palette-backdrop" id="paletteBackdrop"></div>
       <aside class="palette-panel" id="palettePanel" aria-label="Question Palette">
+        <div class="sheet-drag-handle" aria-hidden="true"></div>
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h2 class="title-medium">Question Palette</h2>
           <button type="button" class="btn btn-text" id="paletteCloseBtn">Close</button>
@@ -713,32 +693,6 @@
     </div>
   </div>
 
-  <!-- ==================== M3 DIALOG: EXPORT ERRORS FOR GEMINI ==================== -->
-  <div id="exportErrorsDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="exportErrorsTitle">
-    <div class="dialog-card" style="max-width:600px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <h2 id="exportErrorsTitle" class="title-large">Export Errors for Gemini</h2>
-        <button type="button" class="btn btn-text" id="exportErrorsCloseBtn">Close</button>
-      </div>
-      <div class="exp-kpi-card" id="expKpiCard">
-        <div>
-          <div class="exp-kpi-num tabular" id="expPendingNum">0</div>
-          <div class="title-small" id="expPendingLbl">Pending Error Questions</div>
-          <div class="label-small" id="expPendingSub" style="opacity:0.82;">Unsolved errors without detailed solution attached</div>
-        </div>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-filled" id="expGenBtn" style="flex:1 1 190px;">Generate Prompt + JSON</button>
-        <button type="button" class="btn btn-tonal" id="expCopyBtn" style="flex:1 1 160px;" disabled>Copy Prompt + JSON</button>
-        <button type="button" class="btn btn-outlined" id="expClearBtn">Clear</button>
-      </div>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span class="tonal-pill tabular" id="expStatusChip">Waiting to generate</span>
-      </div>
-      <textarea id="expOutputArea" class="exp-textarea" readonly rows="10" aria-label="Exported Gemini prompt and JSON" placeholder="Generated Odia prompt + JSON will appear here..."></textarea>
-    </div>
-  </div>
-
   <!-- ==================== M3 EXPRESSIVE TEST PREPARATION OVERLAY ==================== -->
   <div id="testLoadingOverlay" class="dialog-overlay" role="status" aria-live="polite" aria-label="Preparing your test">
     <div class="dialog-card prep-card">
@@ -758,7 +712,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=25"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

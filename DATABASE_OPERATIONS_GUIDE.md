@@ -17,7 +17,7 @@ This portal is strictly focused on **3 core student capabilities**:
 | `ATTEMPT-LOG` | `A:AA` | Append-only timed CBT & migrated Google Form submission log (includes `Avg Sec / Q`, `Avg Sec (Correct)`, `Avg Sec (Wrong)`, `Overtime Qs (>60s)`, `Rushed Wrong (<15s)`) |
 | `PERFORMANCE-SUMMARY` | `A:Y` | Pre-aggregated per-student KPIs, Subject/Unit Breakdown JSON (with pace quadrants), and timed-only speed metrics (excludes unmeasured historical Form rows) |
 | `QUESTION-TIME-LOG` | `A:N` | Append-only per-question timing & `Pace Band` log (`Skipped`, `Rushed (<15s)`, `Fast (15–45s)`, `On Pace (46–60s)`, `Overtime (>60s)`) |
-| `ERROR-REATTEMPT-LOG` | `A:M` | Append-only Error Lab retry history (`Timestamp`, `Reattempt ID` = `reattempt-01`, `reattempt-02`, ..., `Roll No`, `Student Name`, `Q_ID`, `Sheet Name`, `Subject`, `Unit`, `Selected Option`, `Correct Option`, `Result`, `Time Taken (sec)`, `Original Exam Time (sec)`). Never alters timed CBT scores in `ATTEMPT-LOG` or `PERFORMANCE-SUMMARY`. |
+| `ERROR-REATTEMPT-LOG` | `A:N` | Append-only Error Lab retry history (`Timestamp`, `Reattempt ID` = `reattempt-01`, `reattempt-02`, ..., `Roll No`, `Student Name`, `Q_ID`, `Sheet Name`, `Subject`, `Unit`, `Source Section` = `UNSOLVED` / `SOLVED_REVISION`, `Selected Option`, `Correct Option`, `Result`, `Time Taken (sec)`, `Original Exam Time (sec)`). Zero merging—every retry is its own immutable row. Never alters timed CBT scores in `ATTEMPT-LOG` or `PERFORMANCE-SUMMARY`. |
 
 ### 9 Subject Question Bank Tabs (`QB_*`)
 `QB_COMMUNITY_HEALTH`, `QB_HEALTH_PROMOTION`, `QB_PRIMARY_HEALTH_CARE`, `QB_CHILD_HEALTH`, `QB_MIDWIFERY`, `QB_HEALTH_CENTRE_MGMT`, `QB_PRACTICAL_SKILLS`, `QB_ARITHMETIC`, `QB_ENGLISH`.
@@ -41,7 +41,7 @@ Whenever you add new rows to any `QB_*` tab (manually or via **OSSSC Portal Admi
 
 ## 3. Google Sheet Admin Menu (`OSSSC Portal Admin`)
 
-1. **Initialize / Verify Database Schema & M3 Styling** — Creates/styles all 14 tabs with M3 header fills (`#DCE8FF` / `#132A6B`), borders, frozen rows, hidden gridlines on summary tabs, semantic conditional formatting, and **clears all data-validation dropdowns**.
+1. **Initialize / Verify Database Schema & M3 Styling** — Creates/styles all 15 tabs with harmonized Android M3 Light tonal colors (`#D6E3FF` / `#001B3E` headers, `#FFFFFF` / `#F3F3FA` zebra rows, `#C4C6D0` borders, `#C6F0D5` / `#FFDCBC` / `#FFDAD6` / `#E7E8EE` semantic conditional formatting), Roboto typography, `36px` header / `26px` data rows, `CLIP` wrapping on `QB_*` long-text columns, frozen rows, hidden gridlines on summary tabs, and **clears all data-validation dropdowns**.
 2. **Sync Student Columns & Auto-Generate Roll Nos** — Assigns `MPHW-XXXXX` Roll Nos, prunes stale `RESP::` columns when `ATTEMPT-LOG` is empty, and adds `RESP::*` columns across all 9 `QB_*` tabs for `ACTIVE` students.
 3. **Import Questions JSON (Sidebar)** — Validates, deduplicates, and auto-routes new questions into the 9 `QB_*` tabs.
 4. **One-Time Import from Historical Form Responses** — Non-destructively seeds `STUDENTS` (grouping multiple emails per canonical name), `ATTEMPT-LOG` (including `Subject`/`Unit`/`Content`), and historical `QB_*` cells.

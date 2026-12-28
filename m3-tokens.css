@@ -1,81 +1,91 @@
-/* OSSSC MPHW(F) Practice Portal — Material Design 3 Color Roles, Surfaces & Typescale */
+/* OSSSC MPHW(F) Practice Portal — Official Android Material Design 3 Tonal Color System */
 :root {
-  /* Tonal Surface Hierarchy (Light) */
-  --md-sys-color-surface: #fdfeff;
-  --md-sys-color-surface-dim: #e3e8f2;
-  --md-sys-color-surface-bright: #ffffff;
-  --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f7f9fd;
-  --md-sys-color-surface-container: #f0f4fa;
-  --md-sys-color-surface-container-high: #e8eef7;
-  --md-sys-color-surface-container-highest: #dfe7f4;
+  /* Light Theme — M3 Tonal Surfaces */
+  --md-sys-color-surface: #F9F9FF;
+  --md-sys-color-surface-dim: #D9D9E0;
+  --md-sys-color-surface-bright: #F9F9FF;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-low: #F3F3FA;
+  --md-sys-color-surface-container: #EDEDF4;
+  --md-sys-color-surface-container-high: #E7E8EE;
+  --md-sys-color-surface-container-highest: #E2E2E9;
 
-  /* Primary / Secondary / Tertiary (WCAG AA >= 4.5:1) */
-  --md-sys-color-primary: #2f5bd3;
-  --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #dce8ff;
-  --md-sys-color-on-primary-container: #132a6b;
+  /* Light Theme — Key Color Roles (WCAG AA >= 4.5:1) */
+  --md-sys-color-primary: #365E9D;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-primary-container: #D6E3FF;
+  --md-sys-color-on-primary-container: #001B3E;
 
-  --md-sys-color-secondary: #4e5b7c;
-  --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #e3e9f8;
-  --md-sys-color-on-secondary-container: #1e2a45;
+  --md-sys-color-secondary: #555F71;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-secondary-container: #D9E3F8;
+  --md-sys-color-on-secondary-container: #121C2B;
 
-  --md-sys-color-tertiary: #6a4c9c;
-  --md-sys-color-on-tertiary: #ffffff;
-  --md-sys-color-tertiary-container: #efe6ff;
-  --md-sys-color-on-tertiary-container: #2e1854;
+  --md-sys-color-tertiary: #6F5575;
+  --md-sys-color-on-tertiary: #FFFFFF;
+  --md-sys-color-tertiary-container: #F9D8FD;
+  --md-sys-color-on-tertiary-container: #28132F;
 
   /* Text & Outlines */
-  --md-sys-color-on-surface: #1b202b;
-  --md-sys-color-on-surface-variant: #4c5567;
-  --md-sys-color-outline: #717c91;
-  --md-sys-color-outline-variant: #dce3ef;
+  --md-sys-color-on-surface: #191C20;
+  --md-sys-color-on-surface-variant: #44474E;
+  --md-sys-color-outline: #74777F;
+  --md-sys-color-outline-variant: #C4C6D0;
 
   /* Inverse (Snackbar) */
-  --md-sys-color-inverse-surface: #232a36;
-  --md-sys-color-inverse-on-surface: #f3f6fc;
-  --md-sys-color-inverse-primary: #a9c5ff;
+  --md-sys-color-inverse-surface: #2E3036;
+  --md-sys-color-inverse-on-surface: #F0F0F7;
+  --md-sys-color-inverse-primary: #A9C7FF;
 
-  /* Semantic Containers */
-  --md-sys-color-success: #1b6e3c;
-  --md-sys-color-on-success: #ffffff;
-  --md-sys-color-success-container: #d3f4df;
-  --md-sys-color-on-success-container: #0d4222;
+  /* Harmonized M3 Semantic Roles (Light) */
+  --md-sys-color-success: #1E6D43;
+  --md-sys-color-on-success: #FFFFFF;
+  --md-sys-color-success-container: #C6F0D5;
+  --md-sys-color-on-success-container: #002110;
 
-  --md-sys-color-warning: #8f4f06;
-  --md-sys-color-on-warning: #ffffff;
-  --md-sys-color-warning-container: #ffe8cc;
-  --md-sys-color-on-warning-container: #4e2a02;
+  --md-sys-color-warning: #8C5000;
+  --md-sys-color-on-warning: #FFFFFF;
+  --md-sys-color-warning-container: #FFDCBC;
+  --md-sys-color-on-warning-container: #2D1600;
 
-  --md-sys-color-error: #b42d2a;
-  --md-sys-color-on-error: #ffffff;
-  --md-sys-color-error-container: #fce0df;
-  --md-sys-color-on-error-container: #5e1715;
+  --md-sys-color-error: #BA1A1A;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-error-container: #FFDAD6;
+  --md-sys-color-on-error-container: #410002;
 
-  --md-sys-color-neutral-container: #e8ecf3;
-  --md-sys-color-on-neutral-container: #2b3340;
+  --md-sys-color-neutral-container: #E7E8EE;
+  --md-sys-color-on-neutral-container: #44474E;
 
-  /* Expressive Medal Tonal Tokens (Light, WCAG AA >= 4.5:1) */
-  --medal-gold-bg: #fff3cf;
-  --medal-gold-border: #e5b84b;
-  --medal-gold-text: #4d3400;
-  --medal-gold-badge: #f5d276;
+  /* Harmonized Medal Tonal Tokens (Light) */
+  --medal-gold-bg: #FFF0CC;
+  --medal-gold-border: #C49000;
+  --medal-gold-text: #3B2800;
+  --medal-gold-badge: #F4D078;
 
-  --medal-silver-bg: #eef2f8;
-  --medal-silver-border: #b8c4d9;
-  --medal-silver-text: #222c3d;
-  --medal-silver-badge: #d9e1ee;
+  --medal-silver-bg: #EDEDF4;
+  --medal-silver-border: #8E9099;
+  --medal-silver-text: #191C20;
+  --medal-silver-badge: #D9E3F8;
 
-  --medal-bronze-bg: #faece2;
-  --medal-bronze-border: #d9a07a;
-  --medal-bronze-text: #4e2712;
-  --medal-bronze-badge: #f0ccb2;
+  --medal-bronze-bg: #FBE4D8;
+  --medal-bronze-border: #B26A48;
+  --medal-bronze-text: #3D1A08;
+  --medal-bronze-badge: #F0C4AE;
 
-  --md-sys-color-scrim: rgba(15, 23, 42, 0.44);
+  --md-sys-color-scrim: rgba(0, 0, 0, 0.32);
+
+  /* M3 State Layer Opacities */
+  --md-sys-state-hover-opacity: 0.08;
+  --md-sys-state-focus-opacity: 0.10;
+  --md-sys-state-pressed-opacity: 0.12;
+
+  /* M3 Elevation Levels */
+  --md-sys-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.10), 0 1px 3px 1px rgba(0, 0, 0, 0.06);
+  --md-sys-elevation-2: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 6px 2px rgba(0, 0, 0, 0.08);
+  --md-sys-elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.14);
 
   /* Typography */
-  --md-sys-typescale-font: "Roboto", "Google Sans", "Noto Sans Oriya", "Kalinga", system-ui, -apple-system, sans-serif;
+  --md-sys-typescale-font: "Roboto", "Google Sans", "Noto Sans Oriya", system-ui, sans-serif;
 
   /* Shape Scale */
   --md-sys-shape-small: 8px;
@@ -84,92 +94,95 @@
   --md-sys-shape-extra-large: 28px;
   --md-sys-shape-full: 9999px;
 
-  /* Native Material 3 Motion */
+  /* M3 Emphasized Motion */
   --md-sys-motion-easing: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
   --md-sys-motion-duration-short: 150ms;
   --md-sys-motion-duration-medium: 250ms;
 
-  /* Adaptive Layout Constants */
-  --top-bar-height: 56px;
+  /* Adaptive Layout Constants (Official M3 Small Top App Bar = 64px) */
+  --top-bar-height: 64px;
   --bottom-nav-height: 80px;
   --nav-rail-width: 80px;
   --touch-min: 48px;
 }
 
 html[data-theme="dark"] {
-  /* Revamped Night Mode: Midnight Slate / M3 Expressive Dark (WCAG AA >= 4.5:1) */
-  --md-sys-color-surface: #090d16;
-  --md-sys-color-surface-dim: #060910;
-  --md-sys-color-surface-bright: #25334f;
-  --md-sys-color-surface-container-lowest: #0d1320;
-  --md-sys-color-surface-container-low: #0f1624;
-  --md-sys-color-surface-container: #151e30;
-  --md-sys-color-surface-container-high: #1c273d;
-  --md-sys-color-surface-container-highest: #25334f;
+  /* Dark Theme — Authentic M3 Tonal Dark */
+  --md-sys-color-surface: #111318;
+  --md-sys-color-surface-dim: #111318;
+  --md-sys-color-surface-bright: #37393E;
+  --md-sys-color-surface-container-lowest: #0C0E13;
+  --md-sys-color-surface-container-low: #191C20;
+  --md-sys-color-surface-container: #1D2024;
+  --md-sys-color-surface-container-high: #282A2F;
+  --md-sys-color-surface-container-highest: #33353A;
 
-  /* Crisp Accents & Containers */
-  --md-sys-color-primary: #7cb2ff;
-  --md-sys-color-on-primary: #061d47;
-  --md-sys-color-primary-container: #17305e;
-  --md-sys-color-on-primary-container: #dcebff;
+  /* Dark Theme — Tonal 80 Accents + Tonal 30 Containers */
+  --md-sys-color-primary: #A9C7FF;
+  --md-sys-color-on-primary: #003063;
+  --md-sys-color-primary-container: #1B4684;
+  --md-sys-color-on-primary-container: #D6E3FF;
 
-  --md-sys-color-secondary: #a5b4fc;
-  --md-sys-color-on-secondary: #1e1b4b;
-  --md-sys-color-secondary-container: #1f2a48;
-  --md-sys-color-on-secondary-container: #e0e7ff;
+  --md-sys-color-secondary: #BDC7DC;
+  --md-sys-color-on-secondary: #273141;
+  --md-sys-color-secondary-container: #3D4758;
+  --md-sys-color-on-secondary-container: #D9E3F8;
 
-  --md-sys-color-tertiary: #c4b5fd;
-  --md-sys-color-on-tertiary: #2e1065;
-  --md-sys-color-tertiary-container: #2e1f52;
-  --md-sys-color-on-tertiary-container: #ede9fe;
+  --md-sys-color-tertiary: #DCBCE1;
+  --md-sys-color-on-tertiary: #3F2845;
+  --md-sys-color-tertiary-container: #563E5C;
+  --md-sys-color-on-tertiary-container: #F9D8FD;
 
-  /* Text & Readable Borders */
-  --md-sys-color-on-surface: #f1f5f9;
-  --md-sys-color-on-surface-variant: #94a3b8;
-  --md-sys-color-outline: #64748b;
-  --md-sys-color-outline-variant: rgba(148, 163, 184, 0.16);
+  /* Text & Outlines */
+  --md-sys-color-on-surface: #E2E2E9;
+  --md-sys-color-on-surface-variant: #C4C6D0;
+  --md-sys-color-outline: #8E9099;
+  --md-sys-color-outline-variant: #44474E;
 
   /* Inverse (Snackbar) */
-  --md-sys-color-inverse-surface: #f1f5f9;
-  --md-sys-color-inverse-on-surface: #0f1624;
-  --md-sys-color-inverse-primary: #2563eb;
+  --md-sys-color-inverse-surface: #E2E2E9;
+  --md-sys-color-inverse-on-surface: #2E3036;
+  --md-sys-color-inverse-primary: #365E9D;
 
-  /* Luminous Non-Neon Semantic Containers */
-  --md-sys-color-success: #86efac;
-  --md-sys-color-on-success: #052e16;
-  --md-sys-color-success-container: #103725;
-  --md-sys-color-on-success-container: #bbf7d0;
+  /* Harmonized M3 Semantic Roles (Dark) */
+  --md-sys-color-success: #8DD8A9;
+  --md-sys-color-on-success: #00391D;
+  --md-sys-color-success-container: #00522C;
+  --md-sys-color-on-success-container: #C6F0D5;
 
-  --md-sys-color-warning: #fcd34d;
-  --md-sys-color-on-warning: #451a03;
-  --md-sys-color-warning-container: #3f2808;
-  --md-sys-color-on-warning-container: #fde68a;
+  --md-sys-color-warning: #FFB86B;
+  --md-sys-color-on-warning: #4B2800;
+  --md-sys-color-warning-container: #6A3B00;
+  --md-sys-color-on-warning-container: #FFDCBC;
 
-  --md-sys-color-error: #fca5a5;
-  --md-sys-color-on-error: #450a0a;
-  --md-sys-color-error-container: #3f151a;
-  --md-sys-color-on-error-container: #fecaca;
+  --md-sys-color-error: #FFB4AB;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000A;
+  --md-sys-color-on-error-container: #FFDAD6;
 
-  --md-sys-color-neutral-container: #1c273d;
-  --md-sys-color-on-neutral-container: #cbd5e1;
+  --md-sys-color-neutral-container: #282A2F;
+  --md-sys-color-on-neutral-container: #C4C6D0;
 
-  /* Expressive Medal Tonal Tokens (Midnight Slate Dark) */
-  --medal-gold-bg: #2e230d;
-  --medal-gold-border: #d4a138;
-  --medal-gold-text: #fde68a;
-  --medal-gold-badge: #4a3712;
+  /* Harmonized Medal Tonal Tokens (Dark) */
+  --medal-gold-bg: #362908;
+  --medal-gold-border: #C49000;
+  --medal-gold-text: #FFE599;
+  --medal-gold-badge: #523E0E;
 
-  --medal-silver-bg: #182235;
-  --medal-silver-border: #64748b;
-  --medal-silver-text: #e2e8f0;
-  --medal-silver-badge: #27354f;
+  --medal-silver-bg: #23262C;
+  --medal-silver-border: #8E9099;
+  --medal-silver-text: #E2E2E9;
+  --medal-silver-badge: #33353A;
 
-  --medal-bronze-bg: #2c1d16;
-  --medal-bronze-border: #c08056;
-  --medal-bronze-text: #fed7aa;
-  --medal-bronze-badge: #452d21;
+  --medal-bronze-bg: #331F16;
+  --medal-bronze-border: #B26A48;
+  --medal-bronze-text: #FCD5BF;
+  --medal-bronze-badge: #4D2F21;
 
-  --md-sys-color-scrim: rgba(2, 6, 23, 0.72);
+  --md-sys-color-scrim: rgba(0, 0, 0, 0.56);
 }
 
 /* Global Accessible Focus Ring */
