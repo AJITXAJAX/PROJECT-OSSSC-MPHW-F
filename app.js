@@ -1089,9 +1089,185 @@
         </div>
         <div class="title-medium" style="margin-bottom:8px;">${esc(q.question)}</div>
         <div class="body-medium">Your answer: <strong>${esc(r.selectedLetter)}</strong> &nbsp;|&nbsp; Correct: <strong>${esc(r.correctLetter)}</strong></div>
-        <div class="solution-box">${esc(q.solution || "No explanation added yet.")}</div>
+        <div class="solution-box">${formatSolutionHtml(q.solution, r.correctLetter)}</div>
       </article>`;
     }).join("") || `<div class="empty-state">No questions match this filter.</div>`;
+  }
+
+  /* ---------- Odia-Only (Inline English Keywords) Solution Parser & Renderer ---------- */
+  function hasStructuredOdiaSolution(raw) {
+    const s = String(raw || "");
+    return s.includes("=== ମୂଳ ଧାରଣା ===") ||
+           (s.includes("=== CORE CONCEPT ===") && s.includes("=== CORE CONCEPT (ODIA) ===")) ||
+           s.includes("=== ODIA EXPLANATION ===");
+  }
+
+  function parseStructuredSolution(raw) {
+    const s = String(raw || "").trim();
+    const allTags = [
+      "=== ମୂଳ ଧାରଣା ===",
+      "=== ସଠିକ୍ ଉତ୍ତର ===",
+      "=== ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍ ===",
+      "=== ମନେରଖନ୍ତୁ ===",
+      "=== CORE CONCEPT ===",
+      "=== CORE CONCEPT (ODIA) ===",
+      "=== WHY CORRECT ===",
+      "=== WHY CORRECT (ODIA) ===",
+      "=== WHY OTHERS ARE WRONG ===",
+      "=== ODIA EXPLANATION ===",
+      "=== EXAM TAKEAWAY ==="
+    ];
+    const grab = (startTag) => {
+      const i = s.indexOf(startTag);
+      if (i === -1) return "";
+      const from = i + startTag.length;
+      let to = s.length;
+      allTags.forEach((t) => {
+        const j = s.indexOf(t, from);
+        if (j !== -1 && j < to) to = j;
+      });
+      return s.slice(from, to).trim();
+    };
+    const core = grab("=== ମୂଳ ଧାରଣା ===") || grab("=== CORE CONCEPT (ODIA) ===") || grab("=== ODIA EXPLANATION ===");
+    const corr = grab("=== ସଠିକ୍ ଉତ୍ତର ===") || grab("=== WHY CORRECT (ODIA) ===");
+    const wrongBlock = grab("=== ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍ ===") || grab("=== WHY OTHERS ARE WRONG ===");
+    const wrongLines = wrongBlock.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^none specified\.?$/i.test(l));
+    const takeaway = grab("=== ମନେରଖନ୍ତୁ ===") || grab("=== EXAM TAKEAWAY ===");
+    return { core, corr, wrongLines, takeaway };
+  }
+
+  function formatSolutionHtml(raw, correctLetter) {
+    const txt = String(raw || "").trim();
+    if (!txt) return `<div>No explanation added yet.</div>`;
+    if (!hasStructuredOdiaSolution(txt)) {
+      return `<div class="sol-odia-plain">${esc(txt)}</div>`;
+    }
+    const p = parseStructuredSolution(txt);
+    const corrLbl = correctLetter ? `ସଠିକ୍ ଉତ୍ତର (Option ${esc(correctLetter)})` : "ସଠିକ୍ ଉତ୍ତର";
+    const wrongItems = p.wrongLines.map((ln) => `<li>${esc(ln)}</li>`).join("");
+    return `<div class="sol-card">
+      ${p.core ? `<div class="sol-section core">
+        <div class="sol-heading">ମୂଳ ଧାରଣା</div>
+        <div class="sol-odia">${esc(p.core)}</div>
+      </div>` : ""}
+      ${p.corr ? `<div class="sol-section correct">
+        <div class="sol-heading">${corrLbl}</div>
+        <div class="sol-odia">${esc(p.corr)}</div>
+      </div>` : ""}
+      ${wrongItems ? `<div class="sol-section wrong">
+        <div class="sol-heading">ଅନ୍ୟ ବିକଳ୍ପ କାହିଁକି ଭୁଲ୍</div>
+        <ul class="sol-wrong-list sol-odia">${wrongItems}</ul>
+      </div>` : ""}
+      ${p.takeaway ? `<div class="sol-section takeaway">
+        <div class="sol-heading">ମନେରଖନ୍ତୁ</div>
+        <div class="sol-odia">${esc(p.takeaway)}</div>
+      </div>` : ""}
+    </div>`;
+  }
+
+  /* ---------- Web Portal Export Errors for Gemini ---------- */
+  function buildGeminiExportPrompt(items) {
+    return [
+      "You are an expert OSSSC MPHW(F) (ANM) nursing exam educator fluent in Odia (ଓଡ଼ିଆ).",
+      "For every question in the JSON array below, generate a deeply teaching, self-contained solution written STRICTLY in Odia (ଓଡ଼ିଆ) with English key terms preserved inline.",
+      "STRICT OUTPUT RULES:",
+      "1. Return ONLY a valid JSON array (no intro, no markdown prose outside JSON). Preserve the exact qId and sheetName for every item.",
+      "2. Write STRICTLY in natural, simple Odia (ଓଡ଼ିଆ) while keeping all important technical, clinical, medical, anatomical, mathematical, vaccine, drug, and exam keywords in English inline inside the Odia sentences. Do NOT write separate English paragraphs or duplicate translations.",
+      "3. Explain so clearly that a student reading ONLY the solution immediately understands the core essence of the question, why the correct option is right, and why every distractor option is wrong.",
+      "4. Omit the correct option key from whyOthersWrong (only include the 3 incorrect options).",
+      "5. Use exact keys: qId, sheetName, coreConcept, whyCorrect, whyOthersWrong (only the 3 wrong options), examTakeaway.",
+      "",
+      "INPUT QUESTIONS JSON:",
+      JSON.stringify(items, null, 2)
+    ].join("\n");
+  }
+
+  const EXPORT_BATCH_LIMIT = 20;
+  const CHECK_DRAW_SVG = `<svg class="m3-check-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>`;
+  const expBtnTimers = {};
+
+  function getPendingErrorsWithoutSolution() {
+    const base = errAllItems.length ? errAllItems : errItems;
+    return base.filter((it) => !hasStructuredOdiaSolution(it.solution));
+  }
+
+  function updateExportPendingCard() {
+    const pending = getPendingErrorsWithoutSolution();
+    const card = el("expKpiCard");
+    if (el("expPendingNum")) el("expPendingNum").textContent = String(pending.length);
+    if (card) card.classList.toggle("is-done", pending.length === 0);
+    if (el("expPendingLbl")) el("expPendingLbl").textContent = pending.length === 0 ? "0 Pending" : "Pending Error Questions";
+    if (el("expPendingSub")) {
+      el("expPendingSub").textContent = pending.length === 0
+        ? "All error questions have solutions attached"
+        : "Unsolved errors without detailed solution attached";
+    }
+  }
+
+  function resetExpBtn(id, baseCls, label, disabled) {
+    if (expBtnTimers[id]) { clearTimeout(expBtnTimers[id]); expBtnTimers[id] = null; }
+    const b = el(id);
+    if (!b) return;
+    b.className = "btn " + baseCls;
+    b.textContent = label;
+    b.disabled = Boolean(disabled);
+  }
+
+  function flashExpBtn(id, baseCls, idleLabel, stateCls, flashLabel) {
+    if (expBtnTimers[id]) clearTimeout(expBtnTimers[id]);
+    const b = el(id);
+    if (!b) return;
+    b.className = `btn ${baseCls} ${stateCls}`;
+    b.innerHTML = `${CHECK_DRAW_SVG}<span>${esc(flashLabel)}</span>`;
+    b.disabled = false;
+    expBtnTimers[id] = setTimeout(() => {
+      const keepDisabled = id === "expCopyBtn" && !(el("expOutputArea")?.value);
+      resetExpBtn(id, baseCls, idleLabel, keepDisabled);
+    }, 2500);
+  }
+
+  function generateExportErrorsPrompt() {
+    const pending = getPendingErrorsWithoutSolution();
+    const out = el("expOutputArea");
+    const chip = el("expStatusChip");
+    if (!pending.length) {
+      if (out) out.value = "";
+      if (chip) { chip.className = "tonal-pill success"; chip.textContent = "0 pending errors"; }
+      resetExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", true);
+      return;
+    }
+    const items = pending.slice(0, EXPORT_BATCH_LIMIT).map((it) => ({
+      qId: it.qId,
+      sheetName: it.sheetName,
+      subject: cleanMixedLabel(it.subject, "Mixed"),
+      unit: cleanMixedLabel(it.unit, "General"),
+      content: cleanMixedLabel(it.content, "General"),
+      question: it.question,
+      options: {
+        A: (it.options && it.options[0]) || "",
+        B: (it.options && it.options[1]) || "",
+        C: (it.options && it.options[2]) || "",
+        D: (it.options && it.options[3]) || ""
+      },
+      correctOption: String(it.correctLetter || "").toUpperCase()
+    }));
+    if (out) out.value = buildGeminiExportPrompt(items);
+    if (chip) {
+      chip.className = "tonal-pill success tabular";
+      chip.textContent = pending.length > items.length
+        ? `Generated ${items.length} of ${pending.length} pending (max 20/run for best quality)`
+        : `Generated all ${items.length} remaining pending`;
+    }
+    resetExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", false);
+    flashExpBtn("expGenBtn", "btn-filled", "Generate Prompt + JSON", "is-state-ok-c", `Generated (${items.length} Qs)`);
+  }
+
+  function clearExportErrorsDialog() {
+    if (el("expOutputArea")) el("expOutputArea").value = "";
+    const chip = el("expStatusChip");
+    if (chip) { chip.className = "tonal-pill tabular"; chip.textContent = "Waiting to generate"; }
+    resetExpBtn("expGenBtn", "btn-filled", "Generate Prompt + JSON", false);
+    resetExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", true);
   }
 
   /* ---------- Streamlined Error Lab (Only Unsolved Errors, 0ms Local Filtering, Batched Sync) ---------- */
@@ -1359,6 +1535,7 @@
     el("untimedProgress").textContent = `${untimedIdx + 1} / ${untimedQueue.length}`;
     el("untimedMeta").textContent = `${item.subject} • ${item.unit || "General"}`;
     el("untimedTitle").textContent = item.question;
+    el("untimedFeedback").innerHTML = "";
     el("untimedFeedback").style.display = "none";
     el("untimedPrevBtn").disabled = untimedIdx <= 0;
     el("untimedNextBtn").textContent = untimedIdx < untimedQueue.length - 1 ? "Next →" : "Done";
@@ -1414,7 +1591,7 @@
           ? ` (Original exam time: ${item.origTimeSec}s)`
           : "";
         const fb = el("untimedFeedback");
-        fb.innerHTML = `<strong>${isCorrect ? "Solved in " + reattemptTimeSec + "s" + origNote + "!" : "Reviewed in " + reattemptTimeSec + "s" + origNote + " • Correct Answer: " + esc(corrLetter)}</strong><div style="margin-top:6px;">${esc(item.solution || "No explanation added yet.")}</div>`;
+        fb.innerHTML = `<div style="margin-bottom:8px;"><strong>${isCorrect ? "Solved in " + reattemptTimeSec + "s" + origNote + "!" : "Reviewed in " + reattemptTimeSec + "s" + origNote + " • Correct Answer: " + esc(corrLetter)}</strong></div>${formatSolutionHtml(item.solution, corrLetter)}`;
         fb.style.display = "block";
       });
     });
@@ -2016,6 +2193,22 @@
     el("resBackBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("performance"); });
     el("resNewTestBtn").addEventListener("click", () => { showScreen("homeScreen"); switchTab("tests"); });
     el("resLaunchErrorLabBtn").addEventListener("click", () => openUntimedWorkspace(lastMissedQuestions, 0));
+
+    // Error Lab Export Errors for Gemini (Minimal M3, Zero Filters, Stateful Animated Buttons)
+    el("exportErrorsBtn")?.addEventListener("click", () => {
+      updateExportPendingCard();
+      clearExportErrorsDialog();
+      el("exportErrorsDialog")?.classList.add("show");
+    });
+    el("exportErrorsCloseBtn")?.addEventListener("click", () => el("exportErrorsDialog")?.classList.remove("show"));
+    el("expGenBtn")?.addEventListener("click", generateExportErrorsPrompt);
+    el("expClearBtn")?.addEventListener("click", clearExportErrorsDialog);
+    el("expCopyBtn")?.addEventListener("click", async () => {
+      const txt = el("expOutputArea")?.value || "";
+      if (!txt) return;
+      try { await navigator.clipboard.writeText(txt); } catch (_) { el("expOutputArea").select(); document.execCommand("copy"); }
+      flashExpBtn("expCopyBtn", "btn-tonal", "Copy Prompt + JSON", "is-state-ok-s", "Copied!");
+    });
 
     // Error Lab Controls (0ms in-memory filtering; zero network calls per change/keystroke)
     el("errSubjectFilter").addEventListener("change", filterErrorLabLocal);

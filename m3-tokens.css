@@ -75,7 +75,7 @@
   --md-sys-color-scrim: rgba(15, 23, 42, 0.44);
 
   /* Typography */
-  --md-sys-typescale-font: "Roboto", "Google Sans", system-ui, -apple-system, sans-serif;
+  --md-sys-typescale-font: "Roboto", "Google Sans", "Noto Sans Oriya", "Kalinga", system-ui, -apple-system, sans-serif;
 
   /* Shape Scale */
   --md-sys-shape-small: 8px;

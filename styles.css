@@ -1904,3 +1904,126 @@ html[data-theme="dark"] .kpi-tile.is-loading .kpi-value {
     opacity: 0.72;
   }
 }
+
+/* ==================== ODIA (INLINE ENGLISH KEYWORDS) SOLUTION CARDS ==================== */
+.sol-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sol-section {
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-medium);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.sol-section.core {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: transparent;
+}
+.sol-section.correct {
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+  border-color: transparent;
+}
+.sol-section.wrong {
+  background: var(--md-sys-color-surface-container-low);
+}
+.sol-section.takeaway {
+  background: var(--md-sys-color-warning-container);
+  color: var(--md-sys-color-on-warning-container);
+  border-color: transparent;
+}
+.sol-heading {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  opacity: 0.92;
+}
+.sol-odia,
+.sol-odia-plain {
+  line-height: 1.65;
+  font-family: "Noto Sans Oriya", "Kalinga", var(--md-sys-typescale-font);
+}
+.sol-wrong-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Export Errors Modal & Stateful M3 Buttons */
+.exp-kpi-card {
+  border-radius: var(--md-sys-shape-large);
+  padding: 14px 16px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  transition: background-color 250ms var(--md-sys-motion-easing), color 250ms var(--md-sys-motion-easing);
+}
+.exp-kpi-card.is-done {
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+}
+.exp-kpi-num {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 800;
+}
+.btn.is-state-ok-c {
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+  border-color: transparent;
+  animation: m3BtnPop 260ms var(--md-sys-motion-easing);
+}
+.btn.is-state-ok-s {
+  background: var(--md-sys-color-success);
+  color: var(--md-sys-color-on-success);
+  border-color: transparent;
+  animation: m3BtnPop 260ms var(--md-sys-motion-easing);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@keyframes m3BtnPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+.m3-check-draw {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.m3-check-draw path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: m3CheckDraw 280ms var(--md-sys-motion-easing) forwards;
+}
+@keyframes m3CheckDraw {
+  to { stroke-dashoffset: 0; }
+}
+.exp-textarea {
+  width: 100%;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-medium);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  resize: vertical;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.is-state-ok-c,
+  .btn.is-state-ok-s,
+  .m3-check-draw path {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+}

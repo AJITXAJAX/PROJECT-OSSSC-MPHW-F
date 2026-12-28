@@ -1,5 +1,5 @@
 /* App-Shell Service Worker — OSSSC MPHW(F) Practice Portal */
-const CACHE_NAME = "osssc-portal-v16";
+const CACHE_NAME = "osssc-portal-v20";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

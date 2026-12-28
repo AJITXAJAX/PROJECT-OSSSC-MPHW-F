@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=16" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="m3-tokens.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <!-- Motion.dev-Inspired Ambient Technical Backdrop (hidden during live CBT exam) -->
@@ -218,7 +218,10 @@
                 </div>
                 <p class="body-medium">Reattempt your unsolved wrong questions calmly with zero time limit. Solving one removes it immediately without altering your original timed exam score.</p>
               </div>
-              <button type="button" class="btn btn-filled" id="openUntimedSessionBtn">Reattempt All Errors</button>
+              <div class="btn-row">
+                <button type="button" class="btn btn-outlined" id="exportErrorsBtn">Export Errors JSON (for Gemini)</button>
+                <button type="button" class="btn btn-filled" id="openUntimedSessionBtn">Reattempt All Errors</button>
+              </div>
             </div>
 
             <div class="grid-3" style="margin-bottom:14px;">
@@ -660,6 +663,32 @@
     </div>
   </div>
 
+  <!-- ==================== M3 DIALOG: EXPORT ERRORS FOR GEMINI ==================== -->
+  <div id="exportErrorsDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="exportErrorsTitle">
+    <div class="dialog-card" style="max-width:600px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 id="exportErrorsTitle" class="title-large">Export Errors for Gemini</h2>
+        <button type="button" class="btn btn-text" id="exportErrorsCloseBtn">Close</button>
+      </div>
+      <div class="exp-kpi-card" id="expKpiCard">
+        <div>
+          <div class="exp-kpi-num tabular" id="expPendingNum">0</div>
+          <div class="title-small" id="expPendingLbl">Pending Error Questions</div>
+          <div class="label-small" id="expPendingSub" style="opacity:0.82;">Unsolved errors without detailed solution attached</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-filled" id="expGenBtn" style="flex:1 1 190px;">Generate Prompt + JSON</button>
+        <button type="button" class="btn btn-tonal" id="expCopyBtn" style="flex:1 1 160px;" disabled>Copy Prompt + JSON</button>
+        <button type="button" class="btn btn-outlined" id="expClearBtn">Clear</button>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span class="tonal-pill tabular" id="expStatusChip">Waiting to generate</span>
+      </div>
+      <textarea id="expOutputArea" class="exp-textarea" readonly rows="10" aria-label="Exported Gemini prompt and JSON" placeholder="Generated Odia prompt + JSON will appear here..."></textarea>
+    </div>
+  </div>
+
   <!-- ==================== M3 EXPRESSIVE TEST PREPARATION OVERLAY ==================== -->
   <div id="testLoadingOverlay" class="dialog-overlay" role="status" aria-live="polite" aria-label="Preparing your test">
     <div class="dialog-card prep-card">
@@ -679,7 +708,7 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=20"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

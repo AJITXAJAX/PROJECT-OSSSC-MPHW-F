@@ -46,6 +46,7 @@ Whenever you add new rows to any `QB_*` tab (manually or via **OSSSC Portal Admi
 4. **One-Time Import from Historical Form Responses** — Non-destructively seeds `STUDENTS` (grouping multiple emails per canonical name), `ATTEMPT-LOG` (including `Subject`/`Unit`/`Content`), and historical `QB_*` cells.
 5. **Rebuild Performance Summary & Syllabus Stats** — Aggregates `PERFORMANCE-SUMMARY` from `ATTEMPT-LOG` (both historical Form + new CBT), speed metrics from `QUESTION-TIME-LOG`, and recalculates crowd-calibrated `Difficulty` (`Easy`/`Medium`/`Hard`) across all 9 `QB_*` tabs.
 6. **Import Historical MCQs & Errors from Google Forms (Batchable)** — Opens source Google Forms from `FORM-RESPONSES-DETAIL` via `FormApp.openById()` in safe `4.5 min` continuation batches to populate `QB_*` choices, keys, solutions, and student responses.
+7. **Error Solutions Studio (Export / Import Sidebar)** — Minimal Android M3 2-tab sidebar (`Export` | `Attach`) with a live top KPI counter of **Pending Error Questions** missing detailed Odia solutions, zero dropdowns/filters, an automatic **20-question rolling quality cap (`EXPORT_BATCH_LIMIT = 20`)** per generation, and animated stateful buttons (`Generate Prompt + JSON`, `Copy Prompt + JSON`, `Attach Solutions`, `Clear`). Exports Odia-only (inline English keywords) prompts + JSON, and safely attaches Gemini's JSON back into **Column `M` (`Solution`)** only—automatically dropping those 20 from the pending queue so the next click serves the next 20.
 
 ---
 
