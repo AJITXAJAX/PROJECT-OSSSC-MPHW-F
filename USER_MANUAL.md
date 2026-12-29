@@ -107,3 +107,30 @@
 
 ### 4-Mode Class Leaderboard
 `Marks` | `XP` | `Accuracy` | `Speed` — exact 8 columns: `Rank`, `Student`, `Attempts`, `Errors Fixed`, `Net Marks` (`<right>/<total> right • <wrong> wrong`), `XP`, `Avg Accuracy`, `Avg Pace`.
+
+---
+
+## Update (v33): Native M3 Skill Lab, `VOCAB-BANK`, New XP Table & 3-Item Admin Menu
+
+### 3-Item `OSSSC Portal Admin` Menu
+1. **`1. Question & Solution Studio`** (5 tabs: `Import` | `Export` | `Attach` | `Notes` | `Vocab`)
+2. **`2. Sync Students & Rebuild Stats`** (recalculates `SKILL-XP-LOG` & `PERFORMANCE` XP with decimals/negatives)
+3. **`3. Apply M3 Theme & Verify Schema`** (verifies all **10** tabs incl. `VOCAB-BANK`, auto-migrates XP defaults)
+
+### Updated XP Table (`STUDENTS!G:H`)
+- `XP_QBANK_CORRECT = 1` | `XP_QBANK_INCORRECT = -0.25` | `XP_QBANK_SKIPPED = 0`
+- `XP_ERROR_FIXED_BONUS = 10` | `XP_SKILL_CORRECT = 1` | `XP_SKILL_WRONG = 0`
+- Decimals (`.25`, `.5`, `.75`) and negative XP values are supported with no rounding or zero floor.
+
+### `VOCAB-BANK` (`A:N`) & Native Skill Lab (`skill-lab.js`)
+- `VOCAB-BANK` stores `Vocab_ID`, `Word`, `Phonetic`, `Odia_Pronunciation`, `English_Meaning`, `Odia_Meaning`, `Sentence_1..3`, `Synonyms`, `Antonyms`, `Word_Date`, `Status`, `Added_Date` (`C:L` plain text `@`).
+- **Studio `Vocab` Tab:** JSON-only batch/single upsert + `Fetch Recent / Refresh` + live `Vocab: <N>` pill.
+- **Native Skill Lab (Zero Iframes):** Always-visible sticky `← Back` button on every sub-screen, portal M3 Light/Dark themes, **Skill Math** (`1/2/3-Digit`, all 10 ops incl. `Tables 1–20`, Math Notes & HSC Formulas), and **Skill English** (strictly `VOCAB-BANK` driven: Today's 5 Words, searchable word browser, 6 drills incl. `Odia Pronunciation → Spelling`, HSC Grammar Notes).
+
+---
+
+## Update (v34): Untimed Skill Lab (Forward Stopwatch) & Score Trend Line Graphs
+
+- **Zero Countdown Time Limits:** Both **Skill Math** and **Skill English** use a forward-counting stopwatch (`Elapsed 00:00`) with zero auto-submit and a `Finish & Save` button (0-attempt finishes return cleanly without logging empty rows).
+- **`SKILL-XP-LOG` (`A:K`):** Appended Column `K` = **`Elapsed_Sec`**. New live endpoint **`getSkillHistory`** returns chronological `mathSessions` and `englishSessions`.
+- **Progress Line Graphs:** Both Skill Math and Skill English feature interactive, offline-safe SVG line graphs with operation/drill filter chips, `Score (Solved)` | `Accuracy %` toggle, summary KPIs (`Sessions`, `Total Solved`, `Best Score`, `Avg Acc`), inline tap/hover readout bar, and collapsible Recent Sessions (latest 5).

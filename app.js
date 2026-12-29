@@ -313,8 +313,8 @@
     if (tab === "revision" && window.RevisionLab && typeof window.RevisionLab.open === "function") {
       window.RevisionLab.open();
     }
-    if (tab === "skills") {
-      initSkillLabIfNeeded();
+    if (tab === "skills" && window.SkillLab && typeof window.SkillLab.open === "function") {
+      window.SkillLab.open();
     }
   }
 
@@ -1816,9 +1816,9 @@
           banner.className = "ut-result-banner " + (isCorrect ? "is-correct" : "is-wrong");
           banner.textContent = isCorrect
             ? (wasUnsolved
-                ? `Fixed! +0 exam marks • +15 XP (10 + 5 fix bonus) • ${reattemptTimeSec}s`
-                : `Correct! +0 exam marks • +10 XP • ${reattemptTimeSec}s`)
-            : `Incorrect — +0 exam marks (no penalty) • +2 XP. Review the solution below.`;
+                ? `Fixed! +0 exam marks • +11 XP (+1 + 10 fix bonus) • ${reattemptTimeSec}s`
+                : `Correct! +0 exam marks • +1 XP • ${reattemptTimeSec}s`)
+            : `Incorrect — +0 exam marks (no penalty) • −0.25 XP. Review the solution below.`;
           banner.style.display = "block";
         }
 
@@ -3227,78 +3227,7 @@
     await loadInitPortal();
   }
 
-  /* ---------- Skill Lab Trainers & XP Bridge (v32) ---------- */
-  let skillLabInited = false;
-  function syncSkillFrameTheme() {
-    const f = el("skillTrainerFrame");
-    if (f && f.contentWindow) {
-      const t = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      try { f.contentWindow.postMessage({ type: "OSSSC_THEME", theme: t }, window.location.origin); } catch (_) {}
-    }
-  }
-  function initSkillLabIfNeeded() {
-    const f = el("skillTrainerFrame");
-    if (!f) return;
-    if (!skillLabInited) {
-      skillLabInited = true;
-      f.src = "trainers/mental-math.html";
-      f.addEventListener("load", syncSkillFrameTheme);
-      document.querySelectorAll("[data-skill-src]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("[data-skill-src]").forEach((x) => x.classList.toggle("active", x === btn));
-          f.src = btn.dataset.skillSrc;
-        });
-      });
-      const fsBtn = el("skillFullscreenBtn");
-      const wrap = el("skillFrameWrap");
-      if (fsBtn && wrap) {
-        fsBtn.addEventListener("click", () => {
-          const on = wrap.classList.toggle("is-fullscreen");
-          fsBtn.textContent = on ? "Exit Fullscreen" : "Fullscreen";
-        });
-      }
-    } else {
-      syncSkillFrameTheme();
-    }
-  }
-
-  window.addEventListener("message", async (e) => {
-    if (e.origin !== window.location.origin) return;
-    const d = e.data;
-    if (!d || d.type !== "OSSSC_SKILL_XP") return;
-    if (!currentStudent) {
-      showSnack("Sign in to save your Skill XP to the Class Leaderboard!");
-      return;
-    }
-    const payload = {
-      action: "recordSkillXp",
-      rollNo: currentStudent.rollNo,
-      studentName: currentStudent.name,
-      sessionId: d.sessionId || ("sk-" + Date.now()),
-      trainer: d.trainer || "mental_math",
-      mode: d.mode || "sprint",
-      solved: Number(d.solved) || 0,
-      wrong: Number(d.wrong) || 0
-    };
-    try {
-      const res = await apiPost(payload);
-      if (res && res.ok) {
-        const xp = Number(res.xpEarned) || 0;
-        if (el("skillXpBadge") && res.skillXp !== undefined) el("skillXpBadge").textContent = `${fmtNum(res.skillXp)} Skill XP`;
-        lbLoadedAt = 0; perfLoadedAt = 0;
-        showSnack(`+${xp} Skill XP earned!`);
-        try {
-          const f = el("skillTrainerFrame");
-          if (f && f.contentWindow) f.contentWindow.postMessage({ type: "OSSSC_SKILL_XP_ACK", xpEarned: xp }, window.location.origin);
-        } catch (_) {}
-      }
-    } catch (_) {
-      enqueue(payload);
-      showSnack("Skill XP saved offline — will sync automatically.");
-    }
-  });
-
-  // Expose clean integration bridge for modular labs (revision-lab.js)
+  // Expose clean integration bridge for modular labs (revision-lab.js & skill-lab.js)
   window.OSSSC_APP = {
     apiGet,
     apiPost,
@@ -3307,6 +3236,11 @@
     getCutoffPct: () => Number(runtimeCfg && runtimeCfg.TARGET_CUTOFF_PCT) || 75,
     switchTab,
     formatSolutionHtml,
+    onSkillXpUpdated: (newSkillXp, earnedDelta) => {
+      if (el("skillXpBadge") && newSkillXp !== undefined) el("skillXpBadge").textContent = `${fmtNum(newSkillXp)} Skill XP`;
+      lbLoadedAt = 0; perfLoadedAt = 0;
+      if (earnedDelta) showSnack(`+${fmtNum(earnedDelta)} Skill XP earned!`);
+    },
     openSignIn: () => {
       const chip = el("studentProfileChip");
       if (chip) chip.click();

@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=32" />
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="m3-tokens.css?v=34" />
+  <link rel="stylesheet" href="styles.css?v=34" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -518,27 +518,146 @@
           </section>
         </div>
 
-        <!-- ==================== TAB 6: SKILL LAB (XP-ONLY TRAINERS) ==================== -->
+        <!-- ==================== TAB 6: NATIVE M3 SKILL LAB ==================== -->
         <div id="tab-skills" class="tab-pane">
-          <section class="surface-card" style="padding:16px;">
-            <div class="skill-toolbar" style="margin-bottom:12px;">
+          <section class="surface-card">
+            <div class="skill-toolbar" style="margin-bottom:14px;">
               <div>
                 <h1 class="headline-small">Skill Lab</h1>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px;">
                   <span class="tonal-pill primary tabular" id="skillXpBadge">0 Skill XP</span>
-                  <span class="tonal-pill">XP Only &bull; No Exam Marks or Q-Bank Attempts Affected</span>
+                  <span class="tonal-pill">+1 XP per solved &bull; Does not affect Exam Marks or Q-Bank Attempts</span>
                 </div>
               </div>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <div class="skill-switcher" role="tablist" aria-label="Skill Trainer">
-                  <button type="button" class="chip-btn active" data-skill-src="trainers/mental-math.html">Mental Math (1-Min)</button>
-                  <button type="button" class="chip-btn" data-skill-src="trainers/english-mastery.html">English Mastery (5-Min)</button>
-                </div>
-                <button type="button" class="btn btn-outlined btn-compact" id="skillFullscreenBtn">Fullscreen</button>
+              <div class="skill-switcher" role="tablist" aria-label="Skill Lab Section">
+                <button type="button" class="chip-btn active" data-skill-sub="math">Skill Math</button>
+                <button type="button" class="chip-btn" data-skill-sub="english">Skill English</button>
               </div>
             </div>
-            <div class="skill-frame-wrap" id="skillFrameWrap">
-              <iframe id="skillTrainerFrame" title="Skill Trainer" loading="lazy"></iframe>
+
+            <!-- Skill Math Setup Pane -->
+            <div id="skillMathPane">
+              <div class="chip-row" style="margin-bottom:14px;">
+                <button type="button" class="btn btn-tonal btn-compact" id="smNotesBtn">Math Notes &amp; Formulas</button>
+              </div>
+
+              <div id="smDigitRow" style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
+                <span class="label-medium" style="color:var(--md-sys-color-on-surface-variant);">1. Number Range</span>
+                <div class="chip-row" style="margin:0;">
+                  <button type="button" class="chip-btn active" data-sm-digit="1">1-Digit (1–9)</button>
+                  <button type="button" class="chip-btn" data-sm-digit="2">2-Digit (10–99)</button>
+                  <button type="button" class="chip-btn" data-sm-digit="3">3-Digit (100–999)</button>
+                </div>
+              </div>
+
+              <div id="smTablePicker" style="display:none; margin-bottom:14px;"></div>
+
+              <div style="margin-bottom:14px;">
+                <span class="label-medium" style="display:block; margin-bottom:6px; color:var(--md-sys-color-on-surface-variant);">2. Operation</span>
+                <div class="chip-row" style="margin:0;">
+                  <button type="button" class="chip-btn active" data-sm-op="mixed">Mixed</button>
+                  <button type="button" class="chip-btn" data-sm-op="add">Add (+)</button>
+                  <button type="button" class="chip-btn" data-sm-op="sub">Subtract (&minus;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="mul">Multiply (&times;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="div">Divide (&divide;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="sq">Square (x&sup2;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="cb">Cube (x&sup3;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="sqrt">Square Root (&radic;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="cbrt">Cube Root (&sup3;&radic;)</button>
+                  <button type="button" class="chip-btn" data-sm-op="tables">Tables (1–20)</button>
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-filled" id="smStartBtn" style="width:100%;">Start Skill Math Practice</button>
+
+              <!-- Math Progress Graph -->
+              <div class="sk-graph-card">
+                <div class="card-header" style="margin-bottom:8px;">
+                  <h2 class="title-large">Math Progress Graph</h2>
+                  <div class="chip-row" style="margin:0;">
+                    <button type="button" class="chip-btn active" data-sm-gmetric="solved">Score (Solved)</button>
+                    <button type="button" class="chip-btn" data-sm-gmetric="accuracy">Accuracy %</button>
+                  </div>
+                </div>
+                <div class="chip-row" style="margin-bottom:10px;">
+                  <button type="button" class="chip-btn active" data-sm-gfilter="all">All</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="add">+</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="sub">&minus;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="mul">&times;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="div">&divide;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="sq">x&sup2;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="cb">x&sup3;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="sqrt">&radic;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="cbrt">&sup3;&radic;</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="tables">Tables</button>
+                  <button type="button" class="chip-btn" data-sm-gfilter="mixed">Mixed</button>
+                </div>
+                <div id="smGraphHost"></div>
+              </div>
+            </div>
+
+            <!-- Skill English Setup & Today's 5 Words Pane -->
+            <div id="skillEngPane" style="display:none;">
+              <div class="chip-row" style="margin-bottom:14px;">
+                <button type="button" class="btn btn-tonal btn-compact" id="seGrammarBtn">English Grammar Notes</button>
+                <button type="button" class="btn btn-outlined btn-compact" id="seRefreshVocabBtn">Refresh Vocab</button>
+              </div>
+
+              <div style="margin-bottom:14px; padding:14px; border-radius:16px; background:var(--md-sys-color-surface-container-low); border:1px solid var(--md-sys-color-outline-variant);">
+                <div style="margin-bottom:8px;">
+                  <span class="label-medium" style="display:block; margin-bottom:6px; color:var(--md-sys-color-on-surface-variant);">Word Pool</span>
+                  <div class="chip-row" style="margin:0;">
+                    <button type="button" class="chip-btn active" data-se-pool="all">All Database Words</button>
+                    <button type="button" class="chip-btn" data-se-pool="today">Today's 5 Words</button>
+                  </div>
+                </div>
+                <div style="margin-bottom:12px;">
+                  <span class="label-medium" style="display:block; margin-bottom:6px; color:var(--md-sys-color-on-surface-variant);">Practice Mode (VOCAB-BANK Only)</span>
+                  <div class="chip-row" style="margin:0;">
+                    <button type="button" class="chip-btn active" data-se-mode="en_meaning">English Meaning Match</button>
+                    <button type="button" class="chip-btn" data-se-mode="od_meaning">Odia Meaning Match</button>
+                    <button type="button" class="chip-btn" data-se-mode="od_spelling">Odia Pronunciation &rarr; Spelling</button>
+                    <button type="button" class="chip-btn" data-se-mode="syn">Synonym Match</button>
+                    <button type="button" class="chip-btn" data-se-mode="ant">Antonym Match</button>
+                    <button type="button" class="chip-btn" data-se-mode="mixed">Mixed All 5 Drills</button>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-filled" id="seStartBtn" style="width:100%;">Start Vocab Practice</button>
+              </div>
+
+              <!-- English Progress Graph -->
+              <div class="sk-graph-card" style="margin-bottom:14px;">
+                <div class="card-header" style="margin-bottom:8px;">
+                  <h2 class="title-large">English Progress Graph</h2>
+                  <div class="chip-row" style="margin:0;">
+                    <button type="button" class="chip-btn active" data-se-gmetric="solved">Score (Solved)</button>
+                    <button type="button" class="chip-btn" data-se-gmetric="accuracy">Accuracy %</button>
+                  </div>
+                </div>
+                <div class="chip-row" style="margin-bottom:10px;">
+                  <button type="button" class="chip-btn active" data-se-gfilter="all">All</button>
+                  <button type="button" class="chip-btn" data-se-gfilter="english_meaning">English Meaning</button>
+                  <button type="button" class="chip-btn" data-se-gfilter="odia_meaning">Odia Meaning</button>
+                  <button type="button" class="chip-btn" data-se-gfilter="odia_spelling">Odia &rarr; Spelling</button>
+                  <button type="button" class="chip-btn" data-se-gfilter="synonym">Synonyms</button>
+                  <button type="button" class="chip-btn" data-se-gfilter="antonym">Antonyms</button>
+                  <button type="button" class="chip-btn" data-se-gfilter="mixed">Mixed</button>
+                </div>
+                <div id="seGraphHost"></div>
+              </div>
+
+              <div style="margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <h2 class="title-large">Today's 5 Words</h2>
+                <span class="label-small tabular" id="seVocabMeta" style="color:var(--md-sys-color-on-surface-variant);"></span>
+              </div>
+              <div id="seTodayWords" class="voc-grid"></div>
+
+              <details id="seAllWordsWrap" style="margin-top:16px;">
+                <summary class="title-medium" style="cursor:pointer; padding:10px 0;">Browse All Uploaded Words (<span id="seAllCount">0</span>)</summary>
+                <input type="search" id="seSearchInput" class="search-input" placeholder="Search word, English or Odia meaning..." style="margin:8px 0 12px;" />
+                <div id="seAllWordsList" class="voc-grid"></div>
+                <button type="button" class="btn btn-outlined btn-compact" id="seShowAllBtn" style="margin-top:10px;">Show All Matching Words</button>
+              </details>
             </div>
           </section>
         </div>
@@ -928,12 +1047,154 @@
     </div>
   </div>
 
+  <!-- ==================== SCREEN 7: SKILL MATH RUNNER ==================== -->
+  <section id="skillMathRunScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left" style="gap:8px; min-width:0;">
+        <button type="button" class="btn btn-outlined btn-compact" id="smRunBackBtn" style="flex-shrink:0;">&larr; Back</button>
+        <span class="brand-title" id="smRunTitle" style="font-size:15px;">Skill Math</span>
+      </div>
+      <div class="topbar-right">
+        <span class="tonal-pill primary tabular" id="smTimerPill">Elapsed 00:00</span>
+        <button type="button" class="btn btn-filled cbt-top-btn" id="smFinishBtn">Finish &amp; Save</button>
+      </div>
+    </header>
+    <main class="main-content" style="max-width:580px;">
+      <div class="surface-card" id="smRunCard">
+        <div id="smRunBody">
+          <div class="chip-row" style="justify-content:center; margin-bottom:10px;">
+            <span class="tonal-pill success tabular" id="smSolvedPill">Solved (+0 XP)</span>
+            <span class="tonal-pill error tabular" id="smWrongPill">Wrong: 0</span>
+            <span class="tonal-pill tabular" id="smAccPill">Acc: 0%</span>
+          </div>
+          <div class="sm-q-display tabular" id="smQBox">12 + 8</div>
+          <input type="number" id="smAnsIn" class="sm-ans-input tabular" placeholder="Type answer" inputmode="numeric" />
+          <button type="button" class="btn btn-filled" id="smSubmitAnsBtn" style="width:100%; margin-top:12px;">Submit Answer</button>
+        </div>
+        <div id="smSummaryCard" style="display:none; text-align:center;">
+          <h2 class="headline-small" style="margin-bottom:12px;">Sprint Complete!</h2>
+          <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr); margin-bottom:12px;">
+            <div class="kpi-tile success"><span class="kpi-label">Solved</span><span class="kpi-value tabular" id="smSumSolved">0</span></div>
+            <div class="kpi-tile error"><span class="kpi-label">Wrong</span><span class="kpi-value tabular" id="smSumWrong">0</span></div>
+            <div class="kpi-tile"><span class="kpi-label">Accuracy</span><span class="kpi-value tabular" id="smSumAcc">0%</span></div>
+            <div class="kpi-tile primary"><span class="kpi-label">Skill XP</span><span class="kpi-value tabular" id="smSumXp">+0 XP</span></div>
+            <div class="kpi-tile"><span class="kpi-label">Elapsed Time</span><span class="kpi-value tabular" id="smSumTime">00:00</span></div>
+          </div>
+          <p class="label-medium" id="smSumSyncMsg" style="margin-bottom:14px; color:var(--md-sys-color-on-surface-variant);"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outlined" id="smSumBackBtn">&larr; Back to Skill Math</button>
+            <button type="button" class="btn btn-filled" id="smAgainBtn">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 8: SKILL MATH NOTES & FORMULAS ==================== -->
+  <section id="skillMathNotesScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left" style="gap:8px; min-width:0;">
+        <button type="button" class="btn btn-outlined btn-compact" id="smNotesBackBtn" style="flex-shrink:0;">&larr; Back</button>
+        <span class="brand-title" style="font-size:15px;">Math Notes &amp; Exam Formulas</span>
+      </div>
+    </header>
+    <main class="main-content rev-reader-main">
+      <div class="note-jump-chips">
+        <a class="chip-btn" href="#smSecTables" style="text-decoration:none;">Tables 1–20</a>
+        <a class="chip-btn" href="#smSecSquares" style="text-decoration:none;">Squares 1–20</a>
+        <a class="chip-btn" href="#smSecCubes" style="text-decoration:none;">Cubes 1–20</a>
+        <a class="chip-btn" href="#smSecFormulas" style="text-decoration:none;">Exam Formulas</a>
+      </div>
+      <section class="surface-card" id="smSecTables">
+        <div class="card-header" style="margin-bottom:10px;">
+          <h2 class="title-large">Multiplication Tables (1–20)</h2>
+          <div class="chip-row" style="margin:0;">
+            <button type="button" class="chip-btn active" data-sm-tbl-filter="all">All</button>
+            <button type="button" class="chip-btn" data-sm-tbl-filter="1-10">1–10</button>
+            <button type="button" class="chip-btn" data-sm-tbl-filter="11-20">11–20</button>
+          </div>
+        </div>
+        <div id="smNotesTablesGrid" class="sm-tables-grid"></div>
+      </section>
+      <section class="surface-card" id="smSecSquares">
+        <h2 class="title-large" style="margin-bottom:10px;">Squares (1² to 20²)</h2>
+        <div id="smNotesSquares" class="sm-mini-grid"></div>
+      </section>
+      <section class="surface-card" id="smSecCubes">
+        <h2 class="title-large" style="margin-bottom:10px;">Cubes (1³ to 20³)</h2>
+        <div id="smNotesCubes" class="sm-mini-grid"></div>
+      </section>
+      <section class="surface-card" id="smSecFormulas">
+        <h2 class="title-large" style="margin-bottom:10px;">OSSSC HSC Exam Formula Compendium</h2>
+        <div id="smNotesFormulas"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 9: SKILL ENGLISH RUNNER ==================== -->
+  <section id="skillEngRunScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left" style="gap:8px; min-width:0;">
+        <button type="button" class="btn btn-outlined btn-compact" id="seRunBackBtn" style="flex-shrink:0;">&larr; Back</button>
+        <span class="brand-title" id="seRunTitle" style="font-size:15px;">Vocab Drill</span>
+      </div>
+      <div class="topbar-right">
+        <span class="tonal-pill primary tabular" id="seTimerPill">Elapsed 00:00</span>
+        <button type="button" class="btn btn-filled cbt-top-btn" id="seFinishBtn">Finish &amp; Save</button>
+      </div>
+    </header>
+    <main class="main-content" style="max-width:640px;">
+      <div class="surface-card">
+        <div id="seRunBody">
+          <div class="chip-row" style="justify-content:center; margin-bottom:10px;">
+            <span class="tonal-pill primary" id="seKindPill">Drill</span>
+            <span class="tonal-pill success tabular" id="seSolvedPill">Solved (+0 XP)</span>
+            <span class="tonal-pill error tabular" id="seWrongPill">Wrong: 0</span>
+            <span class="tonal-pill tabular" id="seAccPill">Acc: 0%</span>
+          </div>
+          <div id="seQBody"></div>
+          <div class="ut-result-banner" id="seFeedback" style="display:none; margin-top:12px;"></div>
+          <button type="button" class="btn btn-filled" id="seNextBtn" style="width:100%; display:none; margin-top:12px;">Next Word &rarr;</button>
+        </div>
+        <div id="seSummaryCard" style="display:none; text-align:center;">
+          <h2 class="headline-small" style="margin-bottom:12px;">Practice Complete!</h2>
+          <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr); margin-bottom:12px;">
+            <div class="kpi-tile success"><span class="kpi-label">Solved</span><span class="kpi-value tabular" id="seSumSolved">0</span></div>
+            <div class="kpi-tile error"><span class="kpi-label">Wrong</span><span class="kpi-value tabular" id="seSumWrong">0</span></div>
+            <div class="kpi-tile"><span class="kpi-label">Accuracy</span><span class="kpi-value tabular" id="seSumAcc">0%</span></div>
+            <div class="kpi-tile primary"><span class="kpi-label">Skill XP</span><span class="kpi-value tabular" id="seSumXp">+0 XP</span></div>
+            <div class="kpi-tile"><span class="kpi-label">Elapsed Time</span><span class="kpi-value tabular" id="seSumTime">00:00</span></div>
+          </div>
+          <p class="label-medium" id="seSumSyncMsg" style="margin-bottom:14px; color:var(--md-sys-color-on-surface-variant);"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outlined" id="seSumBackBtn">&larr; Back to Skill English</button>
+            <button type="button" class="btn btn-filled" id="seAgainBtn">Practice Again</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 10: HSC ENGLISH GRAMMAR NOTES ==================== -->
+  <section id="skillEngNotesScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left" style="gap:8px; min-width:0;">
+        <button type="button" class="btn btn-outlined btn-compact" id="seNotesBackBtn" style="flex-shrink:0;">&larr; Back</button>
+        <span class="brand-title" style="font-size:15px;">HSC English Grammar Notes</span>
+      </div>
+    </header>
+    <main class="main-content rev-reader-main">
+      <div id="seGrammarNotesBody"></div>
+    </main>
+  </section>
+
   <!-- M3 Snackbar -->
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=32"></script>
-  <script src="revision-lab.js?v=32"></script>
+  <script src="app.js?v=34"></script>
+  <script src="revision-lab.js?v=34"></script>
+  <script src="skill-lab.js?v=34"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

@@ -719,8 +719,8 @@
     if (ans) {
       banner.className = `ut-result-banner show ${ans.isCorrect ? "ok" : "err"}`;
       banner.textContent = ans.isCorrect
-        ? `Correct! +0 marks • +10 XP • ${fmtMMSS(ans.timeSec)}`
-        : `Incorrect — +0 marks • +2 XP (Correct: ${q.correctLetter})`;
+        ? `Correct! +0 marks • +1 XP • ${fmtMMSS(ans.timeSec)}`
+        : `Incorrect — +0 marks • −0.25 XP (Correct: ${q.correctLetter})`;
       const fmtSol = typeof bridge().formatSolutionHtml === "function"
         ? bridge().formatSolutionHtml(q.solution, q.correctLetter)
         : `<div class="sol-text">${esc(q.solution || "No explanation attached yet.")}</div>`;
@@ -913,10 +913,10 @@
         const estNeg = Math.round(s.incorrect * 0.25 * 100) / 100;
         sd = { newlyEarnedCount: estNew, alreadyEarnedCorrectCount: estRep, wrongCount: s.incorrect, negPenaltyDeducted: estNeg, netDelta: Math.round((estNew - estNeg) * 100) / 100 };
       }
-      const xpTotal = sd && sd.xpEarned !== undefined ? Number(sd.xpEarned) : ((s.correct * 10) + (s.incorrect * 2));
-      ldEl.textContent = `+${fmtNum(xpTotal)} XP`;
-      ldEl.classList.remove("is-neg");
-      if (ldTile) ldTile.classList.remove("is-neg-tile");
+      const xpTotal = sd && sd.xpEarned !== undefined ? Number(sd.xpEarned) : Math.round(((s.correct * 1) + (s.incorrect * -0.25)) * 100) / 100;
+      ldEl.textContent = `${xpTotal < 0 ? "−" : "+"}${fmtNum(Math.abs(xpTotal))} XP`;
+      ldEl.classList.toggle("is-neg", xpTotal < 0);
+      if (ldTile) ldTile.classList.toggle("is-neg-tile", xpTotal < 0);
       ldSub.textContent = `+0 exam marks • ${s.correct} right / ${s.incorrect} wrong`;
     }
 

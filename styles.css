@@ -2909,3 +2909,170 @@ body.modal-open {
 .lb-pulse-cell {
   animation: lbPulseCell 520ms var(--md-sys-motion-easing);
 }
+
+/* ==================== v33: NATIVE M3 SKILL LAB STYLES ==================== */
+.sm-q-display {
+  text-align: center;
+  font-size: clamp(32px, 8vw, 48px);
+  font-weight: 800;
+  padding: 24px 8px;
+  letter-spacing: 0.02em;
+}
+.sm-ans-input {
+  width: 100%;
+  min-height: 56px;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 14px;
+  border: 2px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+.sm-ans-input:focus { outline: none; border-color: var(--md-sys-color-primary); }
+.flash-ok { box-shadow: 0 0 0 3px var(--chart-pass-fill, #6BBF8E) !important; }
+.flash-bad { box-shadow: 0 0 0 3px var(--chart-low-fill, #E28080) !important; }
+
+.sm-tbl-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.sm-tbl-num { justify-content: center; padding: 6px 4px; }
+.sm-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.sm-table-card {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: var(--md-sys-color-surface-container-low);
+}
+.sm-table-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  margin-bottom: 6px;
+}
+.sm-table-rows { font-size: 12.5px; line-height: 1.55; }
+.sm-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.sm-mini-cell {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 12px;
+  padding: 8px;
+  text-align: center;
+  background: var(--md-sys-color-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sm-mini-cell span { font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+.sm-mini-cell strong { font-size: 16px; }
+
+.voc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.voc-card {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: var(--md-sys-color-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.voc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.voc-word { font-size: 18px; font-weight: 800; color: var(--md-sys-color-primary); }
+.voc-pron { font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); }
+.voc-odia { font-family: 'Noto Sans Oriya', Roboto, sans-serif; }
+.voc-mean { font-size: 13.5px; line-height: 1.45; }
+.voc-chips { display: flex; gap: 5px; flex-wrap: wrap; margin: 2px 0; }
+.voc-sents { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); }
+.voc-drill-prompt {
+  text-align: center;
+  font-size: clamp(24px, 6vw, 34px);
+  font-weight: 800;
+  padding: 18px 8px 6px;
+  color: var(--md-sys-color-primary);
+}
+
+/* ==================== v34: SKILL LAB SVG LINE GRAPHS ==================== */
+.sk-graph-card {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.sk-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+@media (max-width: 599px) {
+  .sk-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.sk-mini-kpi {
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sk-mini-kpi strong { font-size: 16px; }
+.sk-readout {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+.sk-svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  padding: 6px;
+}
+.sk-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 200px;
+}
+.sk-grid-line { stroke: var(--md-sys-color-outline-variant); stroke-dasharray: 4 4; stroke-width: 1; opacity: 0.7; }
+.sk-ref-line { stroke: var(--md-sys-color-primary); stroke-dasharray: 5 5; stroke-width: 1.5; opacity: 0.55; }
+.sk-axis-txt { fill: var(--md-sys-color-on-surface-variant); font-size: 10.5px; font-family: inherit; }
+.sk-area { fill: var(--md-sys-color-primary); opacity: 0.14; }
+.sk-line { fill: none; stroke: var(--md-sys-color-primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.sk-hit { fill: transparent; cursor: pointer; }
+.sk-dot { fill: var(--md-sys-color-surface-container-lowest); stroke: var(--md-sys-color-primary); stroke-width: 2.5; transition: r 140ms ease, fill 140ms ease; }
+.sk-pt.is-active .sk-dot { fill: var(--chart-pass-fill, var(--md-sys-color-primary)); r: 6.5; }
+.sk-recent-details { margin-top: 8px; }
+.sk-recent-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.sk-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: 12.5px;
+}
