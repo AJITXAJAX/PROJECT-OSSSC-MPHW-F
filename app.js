@@ -3335,7 +3335,7 @@
     onSkillXpUpdated: (newSkillXp, earnedDelta) => {
       if (el("skillXpBadge") && newSkillXp !== undefined) el("skillXpBadge").textContent = `${fmtNum(newSkillXp)} Skill XP`;
       lbLoadedAt = 0; perfLoadedAt = 0;
-      if (earnedDelta) showSnack(`+${fmtNum(earnedDelta)} Skill XP earned!`);
+      if (earnedDelta) showSnackbar(`+${fmtNum(earnedDelta)} Skill XP earned!`);
     },
     openSignIn: () => {
       const chip = el("studentProfileChip");
@@ -3343,5 +3343,11 @@
     }
   };
 
+  window.addEventListener("scroll", () => {
+    const scrolled = window.scrollY > 4;
+    document.querySelectorAll(".screen.active .top-app-bar").forEach((bar) => {
+      bar.classList.toggle("is-scrolled", scrolled);
+    });
+  }, { passive: true });
   init();
 })();

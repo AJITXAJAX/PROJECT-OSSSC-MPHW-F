@@ -452,7 +452,7 @@
       const tr = raw.trim();
       if (!tr) { i++; continue; }
 
-      // Subheading ### (render Case Study subheadings as distinct pastel sub-cards)
+      // Subheading ### (render Case Study subheadings as clean eyebrow pill + bold heading)
       if (tr.startsWith("### ")) {
         const shText = stripBoldStars(tr.slice(4).trim());
         if (accent === "success" && /^case\s*study/i.test(shText)) {
@@ -462,7 +462,11 @@
             caseLines.push(lines[i]);
             i++;
           }
-          out.push(`<div class="note-case-card"><div class="note-case-title">${esc(shText)}</div><div class="note-case-body">${renderNoteBlockHtml(caseLines.join("\n"), "primary")}</div></div>`);
+          const cm = shText.match(/^(case\s*study\s*\d*)\s*[:\-–—]\s*([\s\S]+)$/i);
+          const headHtml = cm
+            ? `<span class="note-case-pill">${esc(cm[1].trim())}</span><div class="note-case-heading">${esc(cm[2].trim())}</div>`
+            : `<div class="note-case-heading is-fallback">${esc(shText)}</div>`;
+          out.push(`<div class="note-case-card">${headHtml}<div class="note-case-body">${renderNoteBlockHtml(caseLines.join("\n"), "primary")}</div></div>`);
           continue;
         }
         out.push(`<h4 class="note-subheading">${inlineMd(esc(shText))}</h4>`);
@@ -588,8 +592,11 @@
     if (jump) jump.innerHTML = "";
     const pracBtn = $("notesGoPracticeBtn");
     if (pracBtn) {
-      pracBtn.disabled = !(contentObj.total2027 > 0);
-      pracBtn.onclick = () => startPractice(contentObj, contentObj.unsolved2027 === 0);
+      const hasPrac = contentObj.total2027 > 0;
+      pracBtn.disabled = !hasPrac;
+      pracBtn.classList.toggle("is-empty-prac", !hasPrac);
+      pracBtn.textContent = hasPrac ? "Practice" : "Practice (0)";
+      pracBtn.onclick = hasPrac ? () => startPractice(contentObj, contentObj.unsolved2027 === 0) : null;
     }
 
     const cacheKey = `${NOTES_CACHE_PREFIX}${contentObj.subject}|${contentObj.unit}|${contentObj.content}|${contentObj.notesUpdatedAt || ""}`;

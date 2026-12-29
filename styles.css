@@ -481,8 +481,8 @@ select.search-input {
   background-size: 18px 18px;
 }
 
-.grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 600px) {
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3857,4 +3857,169 @@ select.m3-select-native {
   .lb-pod-card.rank-1::after {
     animation: none !important;
   }
+}
+
+
+/* ==================== v38: IPHONE SE OVERFLOW FIX, CASE STUDY POLISH & NAV BREATHING ROOM ==================== */
+
+/* Strict grid/flex containment so long M3 dropdown labels never push past .surface-card */
+.surface-card,
+.tonal-card,
+.mode-panel,
+.field,
+.perf-controls-grid > *,
+.m3-select-wrap,
+.m3-select {
+  min-width: 0;
+  max-width: 100%;
+}
+.m3-select-trigger {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m3-select-label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  display: block;
+}
+.m3-select-chev { flex-shrink: 0; }
+
+/* Safe text wrapping in Notes, Glossary, and Questions */
+.note-sec-body,
+.note-para,
+.note-list li,
+.glossary-def,
+.q-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.note-sec-body .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Case Study Card: single uniform border (no double left stripe) + compact eyebrow pill */
+.note-case-card {
+  margin: 12px 0;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-success) 30%, var(--md-sys-color-outline-variant));
+  border-left: 1px solid color-mix(in srgb, var(--md-sys-color-success) 30%, var(--md-sys-color-outline-variant));
+  box-shadow: var(--md-sys-elevation-1);
+}
+.note-case-pill {
+  display: inline-block;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 10px;
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+}
+.note-case-heading {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 6px 0 8px;
+  color: var(--md-sys-color-on-surface);
+}
+.note-case-heading.is-fallback {
+  border-radius: 10px;
+  display: block;
+  padding: 7px 10px;
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+}
+
+/* Disabled Practice button inside Notes reader */
+#notesGoPracticeBtn.is-empty-prac,
+#notesGoPracticeBtn:disabled {
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: none;
+  opacity: 0.85;
+  cursor: default;
+}
+
+/* Notes Reader mobile padding & compact top app bar */
+@media (max-width: 599px) {
+  #notesScreen .rev-reader-main {
+    padding: 12px 10px calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  #notesScreen .note-section-card { padding: 14px 12px; border-radius: 16px; }
+  #notesScreen .note-case-card { padding: 12px; }
+  #notesScreen .note-list { padding-left: 16px; }
+}
+@media (max-width: 479px) {
+  #notesScreen .notes-back-text { display: none; }
+  #notesScreen #notesBackBtn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+  }
+  #notesScreen #notesGoPracticeBtn {
+    padding: 0 12px;
+    min-height: 38px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+}
+
+/* 6-tab bottom nav short labels on narrow phones (< 400px) */
+.nav-lbl-short { display: none; }
+@media (max-width: 399px) {
+  .nav-lbl-full { display: none; }
+  .nav-lbl-short { display: inline; }
+  .m3-nav-pill { width: 46px; height: 28px; }
+  .m3-nav-btn { min-height: 48px; }
+}
+
+/* Tests Tab 5-mode segmented bar: symmetric 5-col grid on < 500px */
+@media (max-width: 499px) {
+  .segmented-group {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    gap: 2px;
+    overflow: visible;
+  }
+  .segmented-group .seg-btn {
+    border: 0;
+    border-right: 0;
+    border-radius: 9999px;
+    font-size: 12px;
+    padding: 0 4px;
+    min-width: 0;
+    min-height: 38px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .segmented-group .seg-btn.active {
+    border-radius: 9999px;
+    border-right: 0;
+  }
+}
+
+/* Subtle top app bar divider when scrolled */
+.top-app-bar.is-scrolled {
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
 }
