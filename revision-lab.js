@@ -712,9 +712,10 @@
     const solWrap = $("pracSolutionWrap");
     if (ans) {
       banner.className = `ut-result-banner show ${ans.isCorrect ? "ok" : "err"}`;
+      const prevEarned = q.prevStatus === "CORRECT" || q.prevStatus === "FIXED";
       banner.textContent = ans.isCorrect
-        ? `Correct! Solved in ${fmtMMSS(ans.timeSec)}.`
-        : `Incorrect — Correct option is ${q.correctLetter}.`;
+        ? (prevEarned ? `Correct! (+0 already earned) • ${fmtMMSS(ans.timeSec)}` : `Correct! +1 mark earned • ${fmtMMSS(ans.timeSec)}`)
+        : `Incorrect (−0.25 mark deducted) — Correct option is ${q.correctLetter}.`;
       const fmtSol = typeof bridge().formatSolutionHtml === "function"
         ? bridge().formatSolutionHtml(q.solution, q.correctLetter)
         : `<div class="sol-text">${esc(q.solution || "No explanation attached yet.")}</div>`;
@@ -826,11 +827,13 @@
     let synced = false;
     let afterPct = pracSession.beforePct;
     let remainingUnsolved = Math.max(0, (pracSession.contentObj.unsolved2027 || 0) - corr);
+    let sessionDelta = null;
 
     try {
       const res = await b.apiPost(payload);
       if (res && res.ok) {
         synced = true;
+        if (res.sessionDelta) sessionDelta = res.sessionDelta;
         if (res.updatedTree) {
           treeData = res.updatedTree;
           treeRollNo = stu ? String(stu.rollNo || "").toUpperCase() : "";
@@ -857,6 +860,7 @@
       afterPct,
       remainingUnsolved,
       summary: localSummary,
+      sessionDelta,
       synced,
       questions: pracSession.questions,
       answers: pracAnswers
@@ -886,6 +890,30 @@
     $("prAvgSec").textContent = s.avgSecPerQ > 0 ? `${fmtNum(s.avgSecPerQ)}s` : "—";
     $("prAvgCorr").textContent = s.avgCorrectSec > 0 ? `${fmtNum(s.avgCorrectSec)}s` : "—";
     $("prAvgWrong").textContent = s.avgWrongSec > 0 ? `${fmtNum(s.avgWrongSec)}s` : "—";
+
+    const ldEl = $("prLedgerDelta");
+    const ldSub = $("prLedgerDeltaSub");
+    const ldTile = $("prLedgerTile");
+    if (ldEl && ldSub) {
+      let sd = r.sessionDelta;
+      if (!sd) {
+        let estNew = 0, estRep = 0;
+        r.questions.forEach((q, i) => {
+          const a = r.answers[i];
+          if (a && a.isCorrect) {
+            if (q.prevStatus === "CORRECT" || q.prevStatus === "FIXED") estRep++;
+            else estNew++;
+          }
+        });
+        const estNeg = Math.round(s.incorrect * 0.25 * 100) / 100;
+        sd = { newlyEarnedCount: estNew, alreadyEarnedCorrectCount: estRep, wrongCount: s.incorrect, negPenaltyDeducted: estNeg, netDelta: Math.round((estNew - estNeg) * 100) / 100 };
+      }
+      const d = Number(sd.netDelta) || 0;
+      ldEl.textContent = `${d < 0 ? "−" : (d > 0 ? "+" : "")}${fmtNum(Math.abs(d))}`;
+      ldEl.classList.toggle("is-neg", d < 0);
+      if (ldTile) ldTile.classList.toggle("is-neg-tile", d < 0);
+      ldSub.textContent = `+${sd.newlyEarnedCount} new • ${sd.alreadyEarnedCorrectCount} repeat (+0) • −${fmtNum(sd.negPenaltyDeducted)} wrong`;
+    }
 
     $("prProgressWrap").innerHTML = progressCardHtml({
       title: `Topic Progress: ${fmtNum(r.beforePct)}% → ${fmtNum(r.afterPct)}%`,

@@ -73,4 +73,19 @@
 ### Studio Sidebar (4 Tabs)
 - **`Import Qs`:** Defaults to **`QBANK-2027`** with `27-` prefixed `Q_ID`s.
 - **`Export` & `Attach`:** Scans/routes across both `QBANK-2026` and `QBANK-2027` via `sheetName` + `qId`.
-- **`Notes`:** Upload/update `REVISION-NOTES` via **Guided Form** (cascading dropdowns) or **JSON Batch** (auto-chunked at 45,000 chars per part).
+- **`Notes`:** Upload/update `REVISION-NOTES` via **JSON Batch** mode (single object or array; auto-chunked at 45,000 chars per part, plain-text `@` protected).
+
+---
+
+## Update (v31): Unified Scoring Ledger & 3-Mode Class Leaderboard
+
+### Unified Scoring Rule (All Channels)
+- **1-Time Mastery Credit (`+1.0` once per unique `(Bank, Q_ID)`):** First correct answer anywhere (`Google Form`, `Timed CBT`, `Error Lab`, or `Revision Practice`) latches sticky `| E:1` in `RESP::<RollNo>` and earns **`+1.0`** permanently. Answering an already-earned question correctly again earns **`+0.0`**.
+- **Unlimited Wrong Penalty (`−0.25` per wrong attempt):** Every `INCORRECT` / `ERROR_RETRY_WRONG` attempt anywhere deducts **`0.25`** marks (even on a previously earned question — `E:1` is preserved!).
+- **Negative Marks Allowed:** No zero floor is applied to session deltas or lifetime `Net Marks` / `Net Score %`.
+- **Speed Metrics Isolation:** `Timed Qs Count`, `Avg Sec / Q`, `Overtime Qs`, and `Rushed Wrong Qs` are calculated strictly from **Timed CBT** rows (`Log Type === "CBT"`).
+
+### 3-Mode Class Leaderboard (`Marks` | `Accuracy` | `Speed`)
+- **`Marks`**: Sorted by unified lifetime `Net Marks` (DESC), tie-break `Unique Earned`, `Accuracy %`, `Avg Pace`.
+- **`Accuracy`**: Sorted by all-channel `Accuracy %` (DESC), tie-break `Total Attempted`, `Net Marks`.
+- **`Speed`**: Sorted by timed CBT `Avg Sec / Q` (ASC); requires `>= MIN_TIMED_QS_FOR_SPEED_RANK` (config in `STUDENTS!G:H`, default `1`). Untimed students stay unranked (`—`) below the podium.

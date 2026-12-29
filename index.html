@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=30" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="m3-tokens.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -458,21 +458,26 @@
             <div class="lb-header">
               <div>
                 <h1 class="headline-small">Class Leaderboard</h1>
-                <p class="body-medium">Normalized +1 Right / &minus;0.25 Wrong &bull; Privacy-masked IDs</p>
+                <p class="body-medium">1 mark once per unique Q &bull; &minus;0.25 per wrong attempt (all modes, can go negative) &bull; Privacy-masked IDs</p>
               </div>
 
-              <div class="lb-segmented" role="tablist" aria-label="Leaderboard Sort">
+              <div class="lb-segmented lb-seg-3" role="tablist" aria-label="Leaderboard Sort">
                 <span class="lb-seg-indicator" id="lbSegIndicator" aria-hidden="true"></span>
-                <button type="button" class="lb-seg-btn active" data-lb-sort="netMarks" role="tab" aria-selected="true">
-                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Net Marks</span>
+                <button type="button" class="lb-seg-btn active" data-lb-sort="marks" role="tab" aria-selected="true">
+                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Marks</span>
                 </button>
-                <button type="button" class="lb-seg-btn" data-lb-sort="netScorePct" role="tab" aria-selected="false">
-                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Net Score %</span>
+                <button type="button" class="lb-seg-btn" data-lb-sort="accuracy" role="tab" aria-selected="false">
+                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Accuracy</span>
+                </button>
+                <button type="button" class="lb-seg-btn" data-lb-sort="speed" role="tab" aria-selected="false">
+                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Speed</span>
                 </button>
               </div>
             </div>
+            <p class="label-small" id="lbSpeedHint" style="display:none; color:var(--md-sys-color-on-surface-variant); margin:-6px 0 12px;"></p>
 
             <div id="lbStandingCard" class="lb-standing-card" role="status"></div>
             <div id="lbPodiumGrid" class="lb-podium"></div>
@@ -840,6 +845,7 @@
           <div class="kpi-tile primary"><span class="kpi-label">Accuracy %</span><span class="kpi-value tabular" id="prAccuracy">0%</span></div>
         </div>
         <div class="kpi-grid">
+          <div class="kpi-tile primary" id="prLedgerTile"><span class="kpi-label">Net &Delta; (Ledger)</span><span class="kpi-value tabular" id="prLedgerDelta">0</span><span class="kpi-sub tabular" id="prLedgerDeltaSub">+0 new &bull; 0 repeat &bull; &minus;0 wrong</span></div>
           <div class="kpi-tile"><span class="kpi-label">Total Elapsed</span><span class="kpi-value tabular" id="prTotalTime">00:00</span><span class="kpi-sub">Untimed Practice</span></div>
           <div class="kpi-tile"><span class="kpi-label">Avg Time / Q</span><span class="kpi-value tabular" id="prAvgSec">—</span></div>
           <div class="kpi-tile success"><span class="kpi-label">Avg Correct Time</span><span class="kpi-value tabular" id="prAvgCorr">—</span></div>
@@ -898,8 +904,8 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=30"></script>
-  <script src="revision-lab.js?v=30"></script>
+  <script src="app.js?v=31"></script>
+  <script src="revision-lab.js?v=31"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
