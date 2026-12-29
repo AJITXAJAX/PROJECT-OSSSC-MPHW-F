@@ -9,13 +9,14 @@
   <link rel="manifest" href="manifest.json" />
   <script>
     try {
-      if (localStorage.getItem("ossscDarkMode") === "1") {
-        document.documentElement.setAttribute("data-theme", "dark");
-      }
+      var _dk = localStorage.getItem("ossscDarkMode") === "1";
+      var _pal = localStorage.getItem("ossscColorPalette") || "ocean";
+      document.documentElement.setAttribute("data-theme", _dk ? "dark" : "light");
+      document.documentElement.setAttribute("data-palette", _pal);
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=35" />
-  <link rel="stylesheet" href="styles.css?v=35" />
+  <link rel="stylesheet" href="m3-tokens.css?v=36" />
+  <link rel="stylesheet" href="styles.css?v=36" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -35,7 +36,13 @@
       </div>
       <div class="topbar-right">
         <button type="button" class="profile-chip" id="studentProfileChip" aria-label="Student sign in">Sign In</button>
-        <button type="button" class="btn-icon btn-icon-plain" id="themeToggleBtn" aria-label="Toggle light or dark theme"></button>
+        <button type="button" class="btn-icon btn-icon-plain" id="soundToggleBtn" aria-pressed="true" aria-label="Mute sound effects" title="Sound On"></button>
+        <button type="button" class="btn-icon btn-icon-plain" id="paletteThemeBtn" aria-label="Appearance and pastel themes" title="Appearance">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+          </svg>
+        </button>
       </div>
       <div class="m3-linear-loader" id="homeLinearLoader" aria-hidden="true"><span></span></div>
     </header>
@@ -1219,13 +1226,57 @@
     </main>
   </section>
 
+  <!-- M3 Appearance / Pastel Theme Picker Dialog -->
+  <div id="themeDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="themeDialogTitle">
+    <div class="dialog-card theme-dialog-card">
+      <div class="dialog-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;">
+        <h2 class="title-large" id="themeDialogTitle" style="margin:0;">Appearance</h2>
+        <button type="button" class="btn-icon btn-icon-plain" id="themeDialogCloseBtn" aria-label="Close appearance dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="theme-mode-seg" role="tablist" aria-label="Color mode">
+        <button type="button" class="theme-mode-btn" id="modeLightBtn" data-mode="light" role="tab">Light</button>
+        <button type="button" class="theme-mode-btn" id="modeDarkBtn" data-mode="dark" role="tab">Dark</button>
+      </div>
+      <div class="label-medium" style="margin-bottom:8px;color:var(--md-sys-color-on-surface-variant);">Pastel Theme Palette</div>
+      <div class="theme-grid" id="themePaletteGrid">
+        <button type="button" class="theme-swatch-card" data-palette-pick="ocean">
+          <div class="swatch-bars"><span style="background:#365E9D"></span><span style="background:#D6E3FF"></span><span style="background:#6F5575"></span><span style="background:#F9F9FF"></span></div>
+          <div class="swatch-name"><span>Ocean Blue</span><span class="swatch-check">&#10003;</span></div>
+        </button>
+        <button type="button" class="theme-swatch-card" data-palette-pick="matcha">
+          <div class="swatch-bars"><span style="background:#3F6E52"></span><span style="background:#D4EBD9"></span><span style="background:#7C6A52"></span><span style="background:#F5F8F2"></span></div>
+          <div class="swatch-name"><span>Matcha Sage</span><span class="swatch-check">&#10003;</span></div>
+        </button>
+        <button type="button" class="theme-swatch-card" data-palette-pick="lavender">
+          <div class="swatch-bars"><span style="background:#635494"></span><span style="background:#E6DFFF"></span><span style="background:#8E5D7E"></span><span style="background:#F8F6FC"></span></div>
+          <div class="swatch-name"><span>Lavender Mist</span><span class="swatch-check">&#10003;</span></div>
+        </button>
+        <button type="button" class="theme-swatch-card" data-palette-pick="peach">
+          <div class="swatch-bars"><span style="background:#A3513E"></span><span style="background:#FFE0D6"></span><span style="background:#7D6072"></span><span style="background:#FDF7F4"></span></div>
+          <div class="swatch-name"><span>Peach Blossom</span><span class="swatch-check">&#10003;</span></div>
+        </button>
+        <button type="button" class="theme-swatch-card" data-palette-pick="mintsky">
+          <div class="swatch-bars"><span style="background:#2D6F7A"></span><span style="background:#CBECEF"></span><span style="background:#546894"></span><span style="background:#F2F9F9"></span></div>
+          <div class="swatch-name"><span>Mint Sky</span><span class="swatch-check">&#10003;</span></div>
+        </button>
+        <button type="button" class="theme-swatch-card" data-palette-pick="honey">
+          <div class="swatch-bars"><span style="background:#84611F"></span><span style="background:#FBEAC1"></span><span style="background:#6D5C82"></span><span style="background:#FCF9F1"></span></div>
+          <div class="swatch-name"><span>Butter Honey</span><span class="swatch-check">&#10003;</span></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- M3 Snackbar -->
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=35"></script>
-  <script src="revision-lab.js?v=35"></script>
-  <script src="skill-lab.js?v=35"></script>
+  <script src="portal-fx.js?v=36"></script>
+  <script src="app.js?v=36"></script>
+  <script src="revision-lab.js?v=36"></script>
+  <script src="skill-lab.js?v=36"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

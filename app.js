@@ -275,13 +275,64 @@
     snackTimer = setTimeout(() => sb.classList.remove("show"), 3200);
   }
 
-  function applyTheme(isDark) {
+  const PALETTE_META = {
+    ocean: { light: "#365E9D", dark: "#14171D" },
+    matcha: { light: "#3F6E52", dark: "#131814" },
+    lavender: { light: "#635494", dark: "#15131B" },
+    peach: { light: "#A3513E", dark: "#1A1413" },
+    mintsky: { light: "#2D6F7A", dark: "#111819" },
+    honey: { light: "#84611F", dark: "#181611" }
+  };
+
+  function getActivePalette() {
+    try {
+      const p = localStorage.getItem(STORAGE.palette || "ossscColorPalette") || "ocean";
+      return PALETTE_META[p] ? p : "ocean";
+    } catch (_) {
+      return "ocean";
+    }
+  }
+
+  function syncThemeDialogState() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const pal = getActivePalette();
+    el("modeLightBtn")?.classList.toggle("active", !isDark);
+    el("modeDarkBtn")?.classList.toggle("active", isDark);
+    document.querySelectorAll("[data-palette-pick]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.palettePick === pal);
+    });
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? PALETTE_META[pal].dark : PALETTE_META[pal].light);
+  }
+
+  function applyPalette(paletteId, playSound) {
+    const pal = PALETTE_META[paletteId] ? paletteId : "ocean";
+    document.documentElement.setAttribute("data-palette", pal);
+    try { localStorage.setItem(STORAGE.palette || "ossscColorPalette", pal); } catch (_) {}
+    syncThemeDialogState();
+    if (playSound) window.PortalFX?.sfx?.theme();
+  }
+
+  function applyTheme(isDark, playSound) {
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
     try { localStorage.setItem(STORAGE.theme, isDark ? "1" : "0"); } catch (_) {}
     const btn = el("themeToggleBtn");
     if (btn) btn.innerHTML = isDark ? ICON_SUN : ICON_MOON;
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#14171D" : "#F9F9FF");
+    syncThemeDialogState();
+    if (playSound) window.PortalFX?.sfx?.theme();
+  }
+
+  function openThemeDialog() {
+    syncThemeDialogState();
+    const dlg = el("themeDialog");
+    if (!dlg) return;
+    dlg.classList.add("show");
+    window.PortalFX?.sfx?.tap();
+    window.PortalFX?.dialogIn(dlg.querySelector(".dialog-card"));
+  }
+
+  function closeThemeDialog() {
+    el("themeDialog")?.classList.remove("show");
   }
 
   function showScreen(id) {
@@ -290,13 +341,31 @@
       const node = el(sid);
       if (node) node.classList.toggle("active", sid === id);
     });
+    const target = el(id);
+    if (target) window.PortalFX?.enter(target, { opacityOnly: id === "examScreen" });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function switchTab(tab) {
     activeTab = tab;
-    document.querySelectorAll(".m3-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
+    let activeBtn = null;
+    document.querySelectorAll(".m3-nav-btn").forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle("active", on);
+      if (on) activeBtn = b;
+    });
+    let activePane = null;
+    document.querySelectorAll(".tab-pane").forEach((p) => {
+      const on = p.id === "tab-" + tab;
+      p.classList.toggle("active", on);
+      if (on) activePane = p;
+    });
+    if (activeBtn) window.PortalFX?.navBounce(activeBtn);
+    if (activePane) {
+      window.PortalFX?.enter(activePane, { y: 10, duration: 0.24 });
+      window.PortalFX?.stagger(activePane.querySelectorAll(":scope > .surface-card, :scope > .kpi-grid > .kpi-tile"), { step: 0.035, maxDelay: 0.28 });
+    }
+    window.PortalFX?.sfx?.tap();
     if (tab === "errors") loadErrorLab(false);
     if (tab === "performance") {
       if (perfCache && (Date.now() - perfLoadedAt) < TAB_CACHE_TTL_MS) renderPerformanceFromData(perfCache);
@@ -1093,6 +1162,7 @@
     const timeTakenSec = Math.max(0, cbtTotalSec - cbtRemainingSec);
 
     renderScorecard({ totalQs, correct, incorrect, skipped, negPenalty, netMarks, maxMarks, netScorePct, accuracy, timeTakenSec, qPayload });
+    window.PortalFX?.sfx?.fanfare();
     showScreen("resultScreen");
 
     const submitPayload = {
@@ -2675,7 +2745,16 @@
 
   /* ---------- Event Wiring ---------- */
   function bindEvents() {
-    el("themeToggleBtn").addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") !== "dark"));
+    applyPalette(getActivePalette(), false);
+    el("themeToggleBtn")?.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") !== "dark", true));
+    el("paletteThemeBtn")?.addEventListener("click", openThemeDialog);
+    el("themeDialogCloseBtn")?.addEventListener("click", closeThemeDialog);
+    el("themeDialog")?.addEventListener("click", (e) => { if (e.target === el("themeDialog")) closeThemeDialog(); });
+    el("modeLightBtn")?.addEventListener("click", () => applyTheme(false, true));
+    el("modeDarkBtn")?.addEventListener("click", () => applyTheme(true, true));
+    document.querySelectorAll("[data-palette-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => applyPalette(btn.dataset.palettePick, true));
+    });
     document.querySelectorAll(".m3-nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     el("retrySyncBtn").addEventListener("click", flushPendingQueue);
 

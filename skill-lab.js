@@ -439,6 +439,8 @@
     $("smTimerPill").textContent = "Elapsed 00:00";
     updateMathPills();
     showSkillScreen("skillMathRunScreen");
+    window.PortalFX?.sfx?.start();
+    mathStreak = 0;
     nextMathQ();
     stopMathTimer();
     mathTimer = setInterval(() => {
@@ -447,6 +449,7 @@
     }, 1000);
   }
 
+  let mathStreak = 0;
   function submitMathAnswer() {
     if (!mathActive) return;
     const inp = $("smAnsIn");
@@ -455,9 +458,15 @@
     const card = $("smRunCard");
     if (Number(raw) === mathExpected) {
       mathSolved++;
+      mathStreak = Math.min(5, mathStreak + 1);
+      window.PortalFX?.sfx?.correct(mathStreak);
+      window.PortalFX?.burst($("smQBox") || card, "correct");
       if (card) { card.classList.remove("flash-bad"); card.classList.add("flash-ok"); setTimeout(() => card.classList.remove("flash-ok"), 220); }
     } else {
       mathWrong++;
+      mathStreak = 0;
+      window.PortalFX?.sfx?.wrong();
+      window.PortalFX?.burst($("smQBox") || card, "wrong");
       if (card) { card.classList.remove("flash-ok"); card.classList.add("flash-bad"); setTimeout(() => card.classList.remove("flash-bad"), 260); }
     }
     updateMathPills();
@@ -468,6 +477,7 @@
     if (!mathActive) return;
     mathActive = false;
     stopMathTimer();
+    window.PortalFX?.sfx?.fanfare();
     const tot = mathSolved + mathWrong;
     if (tot === 0) { backToSkillLab(); return; }
     const acc = Math.round((mathSolved / tot) * 100);
@@ -710,7 +720,8 @@
         if (!val) return;
         engLocked = true;
         const ok = val === w.word.toLowerCase();
-        if (ok) engSolved++; else engWrong++;
+        if (ok) { engSolved++; window.PortalFX?.sfx?.correct(1); window.PortalFX?.burst($("seCheckSpellBtn"), "correct"); }
+        else { engWrong++; window.PortalFX?.sfx?.wrong(); window.PortalFX?.burst($("seSpellIn"), "wrong"); }
         showEngFeedback(ok, w);
       };
       $("seCheckSpellBtn").addEventListener("click", check);
@@ -731,9 +742,11 @@
           if (engLocked) return;
           engLocked = true;
           const ok = btn.dataset.seOpt.trim().toLowerCase() === q.answer.trim().toLowerCase();
-          if (ok) { engSolved++; btn.classList.add("is-correct"); }
+          if (ok) { engSolved++; btn.classList.add("is-correct"); window.PortalFX?.sfx?.correct(1); window.PortalFX?.burst(btn, "correct"); }
           else {
             engWrong++; btn.classList.add("is-wrong");
+            window.PortalFX?.sfx?.wrong();
+            window.PortalFX?.burst(btn, "wrong");
             $("seOptsWrap").querySelectorAll("[data-se-opt]").forEach((x) => {
               if (x.dataset.seOpt.trim().toLowerCase() === q.answer.trim().toLowerCase()) x.classList.add("is-correct");
             });

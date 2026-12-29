@@ -417,6 +417,32 @@
       .replace(/(^|[^*])\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, "$1<em>$2</em>");
   }
 
+  function stripBoldStars(s) {
+    return String(s || "")
+      .trim()
+      .replace(/^\*{1,3}([\s\S]*?)\*{1,3}$/, "$1")
+      .replace(/\*+/g, "")
+      .trim();
+  }
+
+  function splitGlossaryLine(rawLine) {
+    const s = String(rawLine || "").trim();
+    // Handles: "**Term:** Def", "**Term**: Def", "*Term*: Def", "**Term :** Def"
+    const boldMatch = s.match(/^\*{1,3}([^*]+?)\*{1,3}\s*:?\s*([\s\S]*)$/);
+    if (boldMatch) {
+      const term = stripBoldStars(boldMatch[1].replace(/:\s*$/, ""));
+      const def = boldMatch[2].replace(/^:\s*/, "").replace(/^\*{1,3}\s*/, "").trim();
+      return { term, def };
+    }
+    const cIdx = s.indexOf(":");
+    if (cIdx > 0 && cIdx < 80) {
+      const term = stripBoldStars(s.slice(0, cIdx));
+      const def = s.slice(cIdx + 1).replace(/^\*{1,3}\s*/, "").trim();
+      return { term, def };
+    }
+    return null;
+  }
+
   function renderNoteBlockHtml(blockText, accent) {
     const lines = blockText.split(/\r?\n/);
     const out = [];
@@ -426,9 +452,20 @@
       const tr = raw.trim();
       if (!tr) { i++; continue; }
 
-      // Subheading ###
+      // Subheading ### (render Case Study subheadings as distinct pastel sub-cards)
       if (tr.startsWith("### ")) {
-        out.push(`<h4 class="note-subheading">${inlineMd(esc(tr.slice(4).trim()))}</h4>`);
+        const shText = stripBoldStars(tr.slice(4).trim());
+        if (accent === "success" && /^case\s*study/i.test(shText)) {
+          const caseLines = [];
+          i++;
+          while (i < lines.length && !lines[i].trim().startsWith("### ")) {
+            caseLines.push(lines[i]);
+            i++;
+          }
+          out.push(`<div class="note-case-card"><div class="note-case-title">${esc(shText)}</div><div class="note-case-body">${renderNoteBlockHtml(caseLines.join("\n"), "primary")}</div></div>`);
+          continue;
+        }
+        out.push(`<h4 class="note-subheading">${inlineMd(esc(shText))}</h4>`);
         i++; continue;
       }
 
@@ -442,7 +479,7 @@
         const parseRow = (l) => l.replace(/^\||\|$/g, "").split("|").map((c) => inlineMd(esc(c.trim())));
         const hdr = parseRow(tableLines[0]);
         const bodyRows = tableLines.slice(2).map(parseRow);
-        out.push(`<div class="table-wrap"><table class="data-table"><thead><tr>${hdr.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+        out.push(`<div class="table-wrap"><table class="m3-table note-table"><thead><tr>${hdr.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
         continue;
       }
 
@@ -462,15 +499,17 @@
         const items = [];
         while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
           const itemTxt = lines[i].trim().replace(/^[-*]\s+/, "");
-          if (accent === "glossary" && itemTxt.includes(":")) {
-            const cIdx = itemTxt.indexOf(":");
-            items.push(`<div class="glossary-item"><strong>${esc(itemTxt.slice(0, cIdx).trim())}:</strong> ${inlineMd(esc(itemTxt.slice(cIdx + 1).trim()))}</div>`);
-          } else {
-            items.push(`<li>${inlineMd(esc(itemTxt))}</li>`);
+          if (accent === "glossary") {
+            const parsed = splitGlossaryLine(itemTxt);
+            if (parsed && parsed.term) {
+              items.push(`<div class="glossary-item"><span class="glossary-term">${esc(parsed.term)}</span><span class="glossary-def">${inlineMd(esc(parsed.def))}</span></div>`);
+              i++; continue;
+            }
           }
+          items.push(`<li>${inlineMd(esc(itemTxt))}</li>`);
           i++;
         }
-        if (accent === "glossary" && items[0].startsWith("<div")) out.push(`<div class="glossary-grid">${items.join("")}</div>`);
+        if (accent === "glossary" && items.length && items[0].startsWith("<div")) out.push(`<div class="glossary-grid">${items.join("")}</div>`);
         else out.push(`<ul class="note-list">${items.join("")}</ul>`);
         continue;
       }
@@ -487,10 +526,12 @@
       }
 
       // Plain glossary Term: Definition line
-      if (accent === "glossary" && tr.includes(":") && tr.indexOf(":") < 45) {
-        const cIdx = tr.indexOf(":");
-        out.push(`<div class="glossary-item"><strong>${esc(tr.slice(0, cIdx).trim())}:</strong> ${inlineMd(esc(tr.slice(cIdx + 1).trim()))}</div>`);
-        i++; continue;
+      if (accent === "glossary") {
+        const parsed = splitGlossaryLine(tr);
+        if (parsed && parsed.term) {
+          out.push(`<div class="glossary-item"><span class="glossary-term">${esc(parsed.term)}</span><span class="glossary-def">${inlineMd(esc(parsed.def))}</span></div>`);
+          i++; continue;
+        }
       }
 
       // Paragraph
@@ -510,7 +551,7 @@
       const m = line.match(/^##\s+(.+)$/);
       if (m) {
         if (cur) sections.push(cur);
-        cur = { heading: m[1].trim(), lines: [] };
+        cur = { heading: stripBoldStars(m[1].trim()), lines: [] };
       } else {
         if (!cur) cur = { heading: "Notes", lines: [] };
         cur.lines.push(line);
@@ -523,14 +564,14 @@
 
     const jumpHtml = validSections.length >= 3
       ? `<div class="note-jump-chips">` + validSections.map((s, idx) =>
-          `<button type="button" class="chip-btn" data-note-jump="note-sec-${idx}">${esc(s.heading)}</button>`
+          `<button type="button" class="chip-btn no-check${idx === 0 ? " active" : ""}" data-note-jump="note-sec-${idx}">${esc(s.heading)}</button>`
         ).join("") + `</div>`
       : "";
 
     const bodyHtml = validSections.map((s, idx) => {
       const accent = detectNoteAccent(s.heading);
       return `<article class="note-section-card accent-${accent}" id="note-sec-${idx}">
-        <h3 class="note-sec-title">${esc(s.heading)}</h3>
+        <h3 class="note-sec-title"><span class="note-sec-dot" aria-hidden="true"></span><span>${esc(s.heading)}</span></h3>
         <div class="note-sec-body">${renderNoteBlockHtml(s.lines.join("\n"), accent)}</div>
       </article>`;
     }).join("");
@@ -587,8 +628,12 @@
   }
 
   function wireNoteJumpChips() {
+    const body = $("notesReaderBody");
+    if (body) window.PortalFX?.observeReveal(body, ".note-section-card, .glossary-item");
     document.querySelectorAll("[data-note-jump]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-note-jump]").forEach((b) => b.classList.toggle("active", b === btn));
+        window.PortalFX?.sfx?.tap();
         const t = $(btn.dataset.noteJump);
         if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
       });

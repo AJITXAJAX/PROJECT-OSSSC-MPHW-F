@@ -134,3 +134,12 @@
 - **Zero Countdown Time Limits:** Both **Skill Math** and **Skill English** use a forward-counting stopwatch (`Elapsed 00:00`) with zero auto-submit and a `Finish & Save` button (0-attempt finishes return cleanly without logging empty rows).
 - **`SKILL-XP-LOG` (`A:K`):** Appended Column `K` = **`Elapsed_Sec`**. New live endpoint **`getSkillHistory`** returns chronological `mathSessions` and `englishSessions`.
 - **Progress Line Graphs:** Both Skill Math and Skill English feature interactive, offline-safe SVG line graphs with operation/drill filter chips, `Score (Solved)` | `Accuracy %` toggle, summary KPIs (`Sessions`, `Total Solved`, `Best Score`, `Avg Acc`), inline tap/hover readout bar, and collapsible Recent Sessions (latest 5).
+
+
+---
+
+## Appearance & Sound Controls (`v36`)
+
+- **Pastel Theme Picker (Top App Bar → Palette icon):** Switch between **Light / Dark** mode and **6 pastel themes** (*Ocean Blue*, *Matcha Sage*, *Lavender Mist*, *Peach Blossom*, *Mint Sky*, *Butter Honey*). Selection is saved in `localStorage` (`ossscDarkMode`, `ossscColorPalette`) with zero flash on reload.
+- **Sound Toggle (Top App Bar → Speaker icon):** Enables or mutes gentle synthesized Web Audio study chimes (`tap`, `correct`, `wrong`, `fanfare`, `unlock`, `theme`, `start`). Defaults to **ON** and persists in `localStorage` (`ossscSoundEnabled`).
+- **Revision Notes & Glossary:** Markdown bold markers (`**Term:**`) are stripped cleanly into color-cycled `.glossary-term` pills, `### Case Study` blocks render as distinct pastel sub-cards, and tables use portal `.m3-table` styling.
