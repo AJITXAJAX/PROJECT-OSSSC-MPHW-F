@@ -47,7 +47,7 @@
     closeMenu();
     if (wasSame) return;
 
-    window.PortalFX?.sfx?.tap();
+    window.PortalFX?.sfx?.dropdown?.();
     activeSelect = sel;
     activeTrigger = trigger;
     trigger.classList.add("is-open");
@@ -110,7 +110,7 @@
           const changed = sel.value !== opt.value;
           sel.value = opt.value;
           syncSelect(sel);
-          window.PortalFX?.sfx?.tap();
+          window.PortalFX?.sfx?.tap?.();
           closeMenu();
           trigger.focus();
           if (changed) {

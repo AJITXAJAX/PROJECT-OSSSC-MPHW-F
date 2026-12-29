@@ -327,7 +327,7 @@
     const dlg = el("themeDialog");
     if (!dlg) return;
     dlg.classList.add("show");
-    window.PortalFX?.sfx?.tap();
+    window.PortalFX?.sfx?.tabSwitch?.();
     window.PortalFX?.dialogIn(dlg.querySelector(".dialog-card"));
   }
 
@@ -365,7 +365,7 @@
       window.PortalFX?.enter(activePane, { y: 10, duration: 0.24 });
       window.PortalFX?.stagger(activePane.querySelectorAll(":scope > .surface-card, :scope > .kpi-grid > .kpi-tile"), { step: 0.035, maxDelay: 0.28 });
     }
-    window.PortalFX?.sfx?.tap();
+    window.PortalFX?.sfx?.tabSwitch?.();
     if (tab === "errors") loadErrorLab(false);
     if (tab === "performance") {
       if (perfCache && (Date.now() - perfLoadedAt) < TAB_CACHE_TTL_MS) renderPerformanceFromData(perfCache);
@@ -1174,6 +1174,7 @@
 
     renderScorecard({ totalQs, correct, incorrect, skipped, negPenalty, netMarks, maxMarks, netScorePct, accuracy, timeTakenSec, qPayload });
     window.PortalFX?.sfx?.fanfare();
+    if (accuracy >= 75) window.PortalFX?.confetti?.({ count: 68 });
     showScreen("resultScreen");
 
     const submitPayload = {
@@ -3132,37 +3133,37 @@
             : (aboveVal > 0 ? Math.max(0, Math.min(100, (myVal / aboveVal) * 100)) : 0)
         ));
         const gapText = isUnranked
-          ? (mode === "speed" ? "Take a timed CBT to enter Speed Rank" : "Attempt a question to enter Accuracy Rank")
+          ? (mode === "speed" ? "Take a timed CBT to qualify" : "Attempt a question to rank")
           : isLeader
             ? (mode === "speed" ? "Fastest timed pace!" : (mode === "accuracy" ? "Highest accuracy!" : (mode === "xp" ? "Top XP earner!" : "Leading by marks!")))
             : (mode === "speed"
-                ? `${fmtNum(Math.max(0, me.avgSecPerQ - above.avgSecPerQ))}s/Q slower than Rank #${above.displayRank}`
+                ? `${fmtNum(Math.max(0, me.avgSecPerQ - above.avgSecPerQ))}s/Q behind #${above.displayRank}`
                 : (mode === "accuracy"
-                    ? `${fmtNum(Math.max(0, above.avgAccuracy - me.avgAccuracy))}% behind Rank #${above.displayRank}`
+                    ? `${fmtNum(Math.max(0, above.avgAccuracy - me.avgAccuracy))}% behind #${above.displayRank}`
                     : (mode === "xp"
-                        ? `${fmtNum(Math.max(0, above.totalXp - me.totalXp))} XP behind Rank #${above.displayRank}`
-                        : `${fmtNum(Math.max(0, above.netMarks - me.netMarks))} marks behind Rank #${above.displayRank}`)));
+                        ? `${fmtNum(Math.max(0, above.totalXp - me.totalXp))} XP behind #${above.displayRank}`
+                        : `${fmtNum(Math.max(0, above.netMarks - me.netMarks))} marks behind #${above.displayRank}`)));
         const scoreDisp = isUnranked ? "Untimed" : (mode === "speed" ? `${fmtNum(myVal)}s/Q` : (mode === "accuracy" ? `${fmtNum(myVal)}%` : (mode === "xp" ? `${fmtNum(myVal)} XP` : fmtSignedMarks(myVal))));
         const scoreSub = mode === "speed"
           ? `${me.timedQsCount} timed Q${me.timedQsCount === 1 ? "" : "s"}`
-          : (mode === "accuracy" ? `${me.attemptsCorrect} / ${me.totalAttempts} right` : (mode === "xp" ? `Bank: ${me.bankXp || 0} • Skill: ${me.skillXp || 0}` : `${me.bankCorrect} / ${me.totalBankQs} right`));
+          : (mode === "accuracy" ? `${me.attemptsCorrect}/${me.totalAttempts} right` : (mode === "xp" ? `Bank ${me.bankXp || 0} • Skill ${me.skillXp || 0}` : `${me.bankCorrect}/${me.totalBankQs} right`));
 
         standing.className = "lb-standing-card show" + (isLeader ? " is-leader" : "");
         standing.innerHTML = `
           <div class="lb-standing-top">
             <div class="lb-standing-left">
               <div class="lb-avatar md ${isLeader ? "gold" : ""}">${esc(getInitials(me.studentName))}</div>
-              <div>
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                  <span class="tonal-pill ${isLeader ? "warning" : "primary"}">${isUnranked ? "Unranked" : "Rank #" + me.displayRank}</span>
-                  <strong>${esc(me.studentName)}</strong>
+              <div class="lb-standing-info">
+                <div class="lb-standing-name-row">
+                  <span class="lb-rank-pill">${isUnranked ? "Unranked" : "Rank #" + me.displayRank}</span>
+                  <strong class="lb-standing-name">${esc(me.studentName)}</strong>
                 </div>
-                <div class="label-medium" style="opacity:0.85; margin-top:2px;">${esc(gapText)}</div>
+                <div class="lb-standing-gap">${esc(gapText)}</div>
               </div>
             </div>
             <div class="lb-standing-score">
               <div class="headline-small tabular ${mode === "marks" && myVal < 0 ? "is-neg" : ""}" id="lbStandingVal">${esc(scoreDisp)}</div>
-              <div class="label-small" style="opacity:0.8;">${esc(scoreSub)}</div>
+              <div class="label-small" style="opacity:0.82;">${esc(scoreSub)}</div>
             </div>
           </div>
           <div class="lb-standing-track" role="progressbar" aria-label="Progress toward next rank" aria-valuenow="${progressPct.toFixed(1)}" aria-valuemin="0" aria-valuemax="100">
@@ -3185,12 +3186,13 @@
         const valText = mode === "speed"
           ? `${fmtNum(r.avgSecPerQ)}s/Q`
           : (mode === "accuracy" ? `${fmtNum(r.avgAccuracy)}%` : (mode === "xp" ? `${fmtNum(r.totalXp)} XP` : fmtSignedMarks(r.netMarks)));
-        const chip1 = mode === "xp" ? `${r.totalAttempts} att` : `${fmtNum(r.totalXp)} XP`;
-        const chip2 = mode === "speed" ? `${r.timedQsCount} Q${r.timedQsCount === 1 ? "" : "s"}` : `${fmtNum(r.avgAccuracy)}% Acc`;
-        return `<div class="lb-pod-card rank-${r.displayRank}" data-pod-rank="${r.displayRank}">
+        const chip1 = mode === "xp" ? `${r.totalAttempts} att` : (mode === "accuracy" ? `${r.totalAttempts} att` : (mode === "speed" ? `${r.timedQsCount} Q${r.timedQsCount === 1 ? "" : "s"}` : `${fmtNum(r.totalXp)} XP`));
+        const chip2 = mode === "accuracy" ? `${fmtSignedMarks(r.netMarks)} Marks` : `${fmtNum(r.avgAccuracy)}% Acc`;
+        return `<div class="lb-pod-card rank-${r.displayRank}" data-pod-rank="${r.displayRank}" role="button" tabindex="0">
+          ${r.isCurrentUser ? `<span class="lb-pod-you-badge">You</span>` : ""}
           <span class="lb-pod-badge">${badgeInner}</span>
           <div class="lb-avatar ${avCls}">${esc(getInitials(r.studentName))}</div>
-          <div class="title-small">${esc(r.studentName)}${r.isCurrentUser ? ` <span class="tonal-pill primary">You</span>` : ""}</div>
+          <div class="title-small lb-pod-name">${esc(r.studentName)}</div>
           <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div>
           <div class="lb-pod-score tabular ${mode === "marks" && r.netMarks < 0 ? "is-neg" : ""}">${esc(valText)}</div>
           <div class="lb-pod-metrics">
@@ -3199,6 +3201,16 @@
           </div>
         </div>`;
       }).join("");
+      pod.querySelectorAll(".lb-pod-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          window.PortalFX?.sfx?.podiumTap?.();
+          window.PortalFX?.pop?.(card);
+          if (card.dataset.podRank === "1") {
+            const rc = card.getBoundingClientRect();
+            window.PortalFX?.confetti?.({ count: 55, originX: rc.left + rc.width * 0.5, originY: rc.top + rc.height * 0.3 });
+          }
+        });
+      });
     }
 
     // 3. Exact 8-Column Rankings Table (Rank, Student, Attempts, Errors Fixed, Net Marks, XP, Avg Accuracy, Avg Pace)

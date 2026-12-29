@@ -458,15 +458,18 @@
     const card = $("smRunCard");
     if (Number(raw) === mathExpected) {
       mathSolved++;
-      mathStreak = Math.min(5, mathStreak + 1);
+      mathStreak = Math.min(20, mathStreak + 1);
       window.PortalFX?.sfx?.correct(mathStreak);
       window.PortalFX?.burst($("smQBox") || card, "correct");
+      window.PortalFX?.floatTag?.($("smQBox") || card, mathStreak >= 3 ? `+1 XP • ${mathStreak}x!` : "+1 XP", "success");
+      if (mathStreak > 0 && mathStreak % 5 === 0) window.PortalFX?.sfx?.streakMilestone?.();
       if (card) { card.classList.remove("flash-bad"); card.classList.add("flash-ok"); setTimeout(() => card.classList.remove("flash-ok"), 220); }
     } else {
       mathWrong++;
       mathStreak = 0;
       window.PortalFX?.sfx?.wrong();
       window.PortalFX?.burst($("smQBox") || card, "wrong");
+      window.PortalFX?.floatTag?.($("smQBox") || card, "Wrong", "error");
       if (card) { card.classList.remove("flash-ok"); card.classList.add("flash-bad"); setTimeout(() => card.classList.remove("flash-bad"), 260); }
     }
     updateMathPills();
@@ -478,6 +481,8 @@
     mathActive = false;
     stopMathTimer();
     window.PortalFX?.sfx?.fanfare();
+    const acc = (mathSolved + mathWrong) > 0 ? Math.round((mathSolved / (mathSolved + mathWrong)) * 100) : 0;
+    if (mathSolved >= 10 || (mathSolved >= 5 && acc >= 90)) window.PortalFX?.confetti?.({ count: 65 });
     const tot = mathSolved + mathWrong;
     if (tot === 0) { backToSkillLab(); return; }
     const acc = Math.round((mathSolved / tot) * 100);

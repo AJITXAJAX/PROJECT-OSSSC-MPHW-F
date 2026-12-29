@@ -16,8 +16,8 @@
       document.documentElement.setAttribute("data-palette", _pal);
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=38" />
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="m3-tokens.css?v=39" />
+  <link rel="stylesheet" href="styles.css?v=39" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -1267,6 +1267,12 @@
           <div class="swatch-name"><span>Butter Honey</span><span class="swatch-check">&#10003;</span></div>
         </button>
       </div>
+      <div class="label-medium" style="margin:14px 0 8px;color:var(--md-sys-color-on-surface-variant);">Sound Effects</div>
+      <div class="sound-pack-seg" role="tablist" aria-label="Sound effects pack">
+        <button type="button" class="sound-pack-btn active" data-sound-pack="soft" role="tab" aria-selected="true">Soft Chime</button>
+        <button type="button" class="sound-pack-btn" data-sound-pack="arcade" role="tab" aria-selected="false">Arcade Pop</button>
+        <button type="button" class="sound-pack-btn" data-sound-pack="off" role="tab" aria-selected="false">Off</button>
+      </div>
     </div>
   </div>
 
@@ -1274,11 +1280,11 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="portal-fx.js?v=38"></script>
-  <script src="m3-select.js?v=38"></script>
-  <script src="app.js?v=38"></script>
-  <script src="revision-lab.js?v=38"></script>
-  <script src="skill-lab.js?v=38"></script>
+  <script src="portal-fx.js?v=39"></script>
+  <script src="m3-select.js?v=39"></script>
+  <script src="app.js?v=39"></script>
+  <script src="revision-lab.js?v=39"></script>
+  <script src="skill-lab.js?v=39"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

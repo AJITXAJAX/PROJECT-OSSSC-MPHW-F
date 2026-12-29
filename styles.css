@@ -4023,3 +4023,234 @@ select.m3-select-native {
 .top-app-bar.is-scrolled {
   border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
 }
+
+
+/* ==================== v39: LEADERBOARD POLISH, SOUND PACK SEG, RIPPLES, FLOAT TAGS & CONFETTI ==================== */
+
+/* Sound Effects 3-segment switcher inside #themeDialog */
+.sound-pack-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  gap: 2px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.sound-pack-btn {
+  appearance: none;
+  min-height: 38px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 8px;
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.sound-pack-btn.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Crisp Leaderboard Standing Card Avatar & Rank Pill */
+.lb-standing-card {
+  position: relative;
+  overflow: hidden;
+}
+.lb-standing-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: lbSheenSweep 1.1s 0.25s ease-out forwards;
+  pointer-events: none;
+}
+.lb-standing-card .lb-avatar {
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-primary);
+  border: 2px solid color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+  box-shadow: var(--md-sys-elevation-1);
+  flex-shrink: 0;
+}
+.lb-standing-card.is-leader .lb-avatar {
+  background: var(--medal-gold-badge);
+  color: var(--medal-gold-text);
+  border-color: var(--medal-gold-border);
+}
+.lb-standing-info {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.lb-standing-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.lb-rank-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.lb-standing-card.is-leader .lb-rank-pill {
+  background: var(--medal-gold-border);
+  color: #FFFFFF;
+}
+.lb-standing-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-standing-gap {
+  font-size: 12px;
+  opacity: 0.88;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-standing-top {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lb-standing-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.lb-standing-score {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* Mobile Podium Equal Height (#2 & #3) + Desktop Olympic Heights */
+.lb-pod-card {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.lb-pod-you-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  z-index: 2;
+}
+.lb-pod-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-pod-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: auto;
+}
+.lb-pod-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .lb-podium { align-items: stretch; }
+  .lb-pod-card.rank-2,
+  .lb-pod-card.rank-3 {
+    min-height: 196px;
+    height: 100%;
+  }
+}
+@media (min-width: 600px) {
+  .lb-podium { align-items: end; }
+  .lb-pod-card.rank-1 { min-height: 252px; }
+  .lb-pod-card.rank-2 { min-height: 214px; }
+  .lb-pod-card.rank-3 { min-height: 194px; }
+}
+@media (hover: hover) {
+  .lb-pod-card:hover,
+  .rev-action-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--md-sys-elevation-2);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+}
+
+/* M3 Radial Touch Ripple */
+.m3-ripple-ink {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.14;
+  transform: scale(0);
+  animation: m3RippleAnim 500ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes m3RippleAnim {
+  to { transform: scale(1); opacity: 0; }
+}
+
+/* Floating +XP / Streak Tags */
+.fx-float-tag {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: var(--md-sys-elevation-2);
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+}
+.fx-float-tag.tone-error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+/* Pastel Canvas Confetti Overlay */
+.fx-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-standing-card::after,
+  .m3-ripple-ink,
+  .fx-confetti-canvas {
+    animation: none !important;
+    display: none !important;
+  }
+}

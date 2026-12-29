@@ -1,22 +1,23 @@
-/* Shared Motion (motion.dev + WAAPI fallback) & Synthesized Web Audio FX — OSSSC MPHW(F) Portal v36 */
+/* Shared Motion v15 (+ WAAPI fallback), Confetti, Float Tags, M3 Ripples & Harmonic Audio FX — v39 */
 (function () {
   "use strict";
 
   const SOUND_KEY = "ossscSoundEnabled";
+  const PACK_KEY = "ossscSoundPack";
   const REDUCED_MQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
   function isReduced() {
     return !!(REDUCED_MQ && REDUCED_MQ.matches);
   }
 
-  /* ==================== LAZY MOTION.DEV LOADER (OFFLINE-SAFE) ==================== */
+  /* ==================== LAZY MOTION v15.0.3 LOADER (OFFLINE-SAFE) ==================== */
   let motionMod = null;
   let motionAttempted = false;
   function loadMotion() {
     if (motionAttempted || isReduced()) return;
     motionAttempted = true;
     try {
-      import("https://cdn.jsdelivr.net/npm/motion@12/+esm")
+      import("https://cdn.jsdelivr.net/npm/motion@15.0.3/+esm")
         .then((m) => { if (m && typeof m.animate === "function") motionMod = m; })
         .catch(() => { /* Offline or blocked CDN — WAAPI fallback stays active */ });
     } catch (_) {}
@@ -27,42 +28,6 @@
     node.style.transform = "";
     node.style.willChange = "";
     node.style.opacity = "";
-  }
-
-  function safeAnimate(node, keyframes, opts) {
-    if (!node || isReduced()) return null;
-    const o = Object.assign({ duration: 0.24, easing: "cubic-bezier(0.2, 0, 0, 1)" }, opts || {});
-    try {
-      if (motionMod && typeof motionMod.animate === "function" && !o.forceWaapi) {
-        const ctrl = motionMod.animate(node, keyframes, {
-          duration: o.duration,
-          delay: o.delay || 0,
-          ease: o.ease || [0.2, 0, 0, 1]
-        });
-        if (ctrl && ctrl.finished && typeof ctrl.finished.then === "function") {
-          ctrl.finished.then(() => { if (!o.keepTransform) clearInlineTransform(node); }).catch(() => {});
-        }
-        return ctrl;
-      }
-    } catch (_) {}
-
-    if (typeof node.animate === "function") {
-      try {
-        const waKeyframes = Array.isArray(keyframes) ? keyframes : toWaapiKeyframes(keyframes);
-        const anim = node.animate(waKeyframes, {
-          duration: Math.round((o.duration || 0.24) * 1000),
-          delay: Math.round((o.delay || 0) * 1000),
-          easing: o.easing || "cubic-bezier(0.2, 0, 0, 1)",
-          fill: "both"
-        });
-        anim.onfinish = () => {
-          try { anim.cancel(); } catch (_) {}
-          if (!o.keepTransform) clearInlineTransform(node);
-        };
-        return anim;
-      } catch (_) {}
-    }
-    return null;
   }
 
   function toWaapiKeyframes(obj) {
@@ -81,7 +46,46 @@
     return frames;
   }
 
+  function safeAnimate(node, keyframes, opts) {
+    if (!node || isReduced()) return null;
+    const o = Object.assign({ duration: 0.24, easing: "cubic-bezier(0.2, 0, 0, 1)" }, opts || {});
+    try {
+      if (motionMod && typeof motionMod.animate === "function" && !o.forceWaapi) {
+        const mOpts = o.type === "spring"
+          ? { type: "spring", stiffness: o.stiffness || 420, damping: o.damping || 28, bounce: o.bounce, delay: o.delay || 0 }
+          : { duration: o.duration, delay: o.delay || 0, ease: o.ease || [0.2, 0, 0, 1] };
+        const ctrl = motionMod.animate(node, keyframes, mOpts);
+        if (ctrl && ctrl.finished && typeof ctrl.finished.then === "function") {
+          ctrl.finished.then(() => { if (!o.keepTransform) clearInlineTransform(node); }).catch(() => {});
+        }
+        return ctrl;
+      }
+    } catch (_) {}
+
+    if (typeof node.animate === "function") {
+      try {
+        const waKeyframes = Array.isArray(keyframes) ? keyframes : toWaapiKeyframes(keyframes);
+        const anim = node.animate(waKeyframes, {
+          duration: Math.round((o.duration || 0.26) * 1000),
+          delay: Math.round((o.delay || 0) * 1000),
+          easing: o.type === "spring" ? "cubic-bezier(0.34, 1.56, 0.64, 1)" : (o.easing || "cubic-bezier(0.2, 0, 0, 1)"),
+          fill: "both"
+        });
+        anim.onfinish = () => {
+          try { anim.cancel(); } catch (_) {}
+          if (!o.keepTransform) clearInlineTransform(node);
+        };
+        return anim;
+      } catch (_) {}
+    }
+    return null;
+  }
+
   /* ==================== MOTION HELPERS ==================== */
+  function spring(el, keyframes, opts) {
+    return safeAnimate(el, keyframes, Object.assign({ type: "spring", stiffness: 440, damping: 28, duration: 0.34 }, opts || {}));
+  }
+
   function enter(el, opts) {
     if (!el || isReduced()) return;
     const o = opts || {};
@@ -90,6 +94,12 @@
     } else {
       safeAnimate(el, { opacity: [0, 1], y: [o.y !== undefined ? o.y : 10, 0] }, { duration: o.duration || 0.24 });
     }
+  }
+
+  function slideQuestion(el, dir) {
+    if (!el || isReduced()) return;
+    const dx = dir === "prev" ? -14 : 14;
+    safeAnimate(el, { opacity: [0.25, 1], x: [dx, 0] }, { duration: 0.22 });
   }
 
   function stagger(target, opts) {
@@ -103,8 +113,7 @@
     const dur = o.duration || 0.26;
     nodes.forEach((node, idx) => {
       if (!node || node.offsetParent === null) return;
-      const d = Math.min(maxDelay, idx * step);
-      safeAnimate(node, { opacity: [0.01, 1], y: [y, 0] }, { duration: dur, delay: d });
+      safeAnimate(node, { opacity: [0.01, 1], y: [y, 0] }, { duration: dur, delay: Math.min(maxDelay, idx * step) });
     });
   }
 
@@ -131,18 +140,18 @@
 
   function pop(el) {
     if (!el || isReduced()) return;
-    safeAnimate(el, { scale: [1, 0.96, 1.015, 1] }, { duration: 0.22 });
+    spring(el, { scale: [1, 0.94, 1.04, 1] }, { stiffness: 520, damping: 24, duration: 0.26 });
   }
 
   function navBounce(btn) {
     if (!btn || isReduced()) return;
     const pill = btn.querySelector(".m3-nav-pill") || btn;
-    safeAnimate(pill, { scale: [0.88, 1.08, 1] }, { duration: 0.28 });
+    spring(pill, { scale: [0.85, 1.1, 1] }, { stiffness: 460, damping: 22, duration: 0.3 });
   }
 
   function dialogIn(cardEl) {
     if (!cardEl || isReduced()) return;
-    safeAnimate(cardEl, { opacity: [0, 1], scale: [0.94, 1], y: [10, 0] }, { duration: 0.22 });
+    spring(cardEl, { opacity: [0, 1], scale: [0.92, 1], y: [12, 0] }, { stiffness: 420, damping: 28, duration: 0.28 });
   }
 
   function animateBars(root) {
@@ -153,7 +162,7 @@
       if (!target || target === "0%") return;
       try {
         bar.animate([{ width: "0%" }, { width: target }], {
-          duration: 420,
+          duration: 440,
           easing: "cubic-bezier(0.05, 0.7, 0.1, 1)",
           fill: "none"
         });
@@ -167,8 +176,7 @@
       safeAnimate(el, { x: [0, -6, 6, -4, 4, 0] }, { duration: 0.28, forceWaapi: true });
       return;
     }
-    // Correct: subtle pop + pastel confetti dot burst (pointer-events: none, zero layout shift)
-    safeAnimate(el, { scale: [1, 1.03, 1] }, { duration: 0.26, forceWaapi: true });
+    safeAnimate(el, { scale: [1, 1.04, 1] }, { duration: 0.26, forceWaapi: true });
     try {
       const rect = el.getBoundingClientRect();
       if (!rect || rect.width === 0) return;
@@ -195,36 +203,186 @@
         layer.appendChild(dot);
       }
       document.body.appendChild(layer);
-      setTimeout(() => { layer.remove(); }, 620);
+      setTimeout(() => layer.remove(), 620);
     } catch (_) {}
   }
 
-  /* ==================== WEB AUDIO SYNTHESIZER (ZERO EXTERNAL FILES) ==================== */
+  /* ==================== FLOATING +XP / STREAK COMBO TAGS ==================== */
+  function floatTag(anchorEl, text, tone) {
+    if (!anchorEl || isReduced() || !text) return;
+    try {
+      const rect = anchorEl.getBoundingClientRect();
+      if (!rect || rect.width === 0) return;
+      const tag = document.createElement("div");
+      tag.className = `fx-float-tag tone-${tone || "success"}`;
+      tag.textContent = text;
+      tag.style.left = `${Math.max(56, Math.min(window.innerWidth - 56, rect.left + rect.width * 0.5))}px`;
+      tag.style.top = `${Math.max(24, rect.top + 8)}px`;
+      document.body.appendChild(tag);
+      const anim = tag.animate([
+        { opacity: 0, transform: "translate(-50%, 6px) scale(0.84)" },
+        { opacity: 1, transform: "translate(-50%, -14px) scale(1.06)", offset: 0.25 },
+        { opacity: 0, transform: "translate(-50%, -44px) scale(0.96)" }
+      ], { duration: 920, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" });
+      anim.onfinish = () => tag.remove();
+      setTimeout(() => { if (tag.parentNode) tag.remove(); }, 1050);
+    } catch (_) {}
+  }
+
+  /* ==================== FULL-VIEWPORT PASTEL CANVAS CONFETTI ==================== */
+  function getThemeConfettiColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const pick = (v, fb) => (cs.getPropertyValue(v) || "").trim() || fb;
+    return [
+      pick("--md-sys-color-primary", "#365E9D"),
+      pick("--md-sys-color-tertiary", "#6F5575"),
+      pick("--chart-pass-fill", "#6BBF8E"),
+      pick("--chart-warn-fill", "#E3A864"),
+      pick("--medal-gold-badge", "#F4D078")
+    ];
+  }
+
+  function confetti(opts) {
+    if (isReduced()) return;
+    try {
+      const o = opts || {};
+      const count = Math.min(80, Math.max(18, o.count || 62));
+      const canvas = document.createElement("canvas");
+      canvas.className = "fx-confetti-canvas";
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      canvas.width = vw * dpr;
+      canvas.height = vh * dpr;
+      canvas.style.width = `${vw}px`;
+      canvas.style.height = `${vh}px`;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.scale(dpr, dpr);
+      document.body.appendChild(canvas);
+
+      const colors = getThemeConfettiColors();
+      const originX = o.originX !== undefined ? o.originX : vw * 0.5;
+      const originY = o.originY !== undefined ? o.originY : vh * 0.32;
+      const parts = Array.from({ length: count }, (_, i) => {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+        const speed = 4 + Math.random() * 7.5;
+        return {
+          x: originX + (Math.random() - 0.5) * 40,
+          y: originY + (Math.random() - 0.5) * 20,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          w: 6 + Math.random() * 5,
+          h: 4 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          color: colors[i % colors.length],
+          alpha: 1,
+          shape: i % 3 === 0 ? "circle" : "rect"
+        };
+      });
+
+      const start = performance.now();
+      const dur = o.durationMs || 1650;
+      function tick(now) {
+        const t = now - start;
+        ctx.clearRect(0, 0, vw, vh);
+        const fade = t > dur * 0.65 ? Math.max(0, 1 - (t - dur * 0.65) / (dur * 0.35)) : 1;
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i];
+          p.vy += 0.22;
+          p.vx *= 0.988;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.globalAlpha = fade * p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === "circle") {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.w * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+          }
+          ctx.restore();
+        }
+        if (t < dur) requestAnimationFrame(tick);
+        else canvas.remove();
+      }
+      requestAnimationFrame(tick);
+    } catch (_) {}
+  }
+
+  /* ==================== M3 RADIAL TOUCH RIPPLE ==================== */
+  function initRipples() {
+    document.addEventListener("pointerdown", (e) => {
+      if (isReduced()) return;
+      const target = e.target && e.target.closest ? e.target.closest(".btn, .opt-card, .rev-progress-card, .lb-pod-card, .rev-action-card, .theme-swatch-card") : null;
+      if (!target || target.disabled) return;
+      try {
+        const rect = target.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 1.4;
+        const rip = document.createElement("span");
+        rip.className = "m3-ripple-ink";
+        rip.style.width = `${size}px`;
+        rip.style.height = `${size}px`;
+        rip.style.left = `${e.clientX - rect.left - size * 0.5}px`;
+        rip.style.top = `${e.clientY - rect.top - size * 0.5}px`;
+        if (getComputedStyle(target).position === "static") target.style.position = "relative";
+        target.appendChild(rip);
+        setTimeout(() => rip.remove(), 520);
+      } catch (_) {}
+    }, { passive: true });
+  }
+
+  /* ==================== LUSH HARMONIC SOUND ENGINE (3 PACKS) ==================== */
   let audioCtx = null;
+  let masterNode = null;
+  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+
+  function getSoundPack() {
+    try {
+      const pack = localStorage.getItem(PACK_KEY);
+      if (pack === "soft" || pack === "arcade" || pack === "off") return pack;
+      const legacy = localStorage.getItem(SOUND_KEY);
+      if (legacy === "0") return "off";
+      return "soft";
+    } catch (_) {
+      return "soft";
+    }
+  }
 
   function isSoundOn() {
+    return getSoundPack() !== "off";
+  }
+
+  function setSoundPack(pack, preview) {
+    const p = (pack === "arcade" || pack === "off") ? pack : "soft";
     try {
-      const v = localStorage.getItem(SOUND_KEY);
-      return v === null ? true : v === "1";
-    } catch (_) {
-      return true;
+      localStorage.setItem(PACK_KEY, p);
+      localStorage.setItem(SOUND_KEY, p === "off" ? "0" : "1");
+    } catch (_) {}
+    syncSoundButton();
+    if (preview && p !== "off") {
+      pulseSoundIcon();
+      sfx.correct(p === "arcade" ? 2 : 0);
     }
   }
 
   function setSoundOn(enabled) {
-    try { localStorage.setItem(SOUND_KEY, enabled ? "1" : "0"); } catch (_) {}
-    syncSoundButton();
-    if (enabled) {
-      pulseSoundIcon();
-      playTone(523.25, 0.08, 0.07, "sine", 0);
-      playTone(659.25, 0.12, 0.06, "sine", 0.05);
-    }
+    setSoundPack(enabled ? (getSoundPack() === "off" ? "soft" : getSoundPack()) : "off", enabled);
   }
 
   function toggleSound() {
-    const next = !isSoundOn();
-    setSoundOn(next);
-    return next;
+    if (isSoundOn()) {
+      setSoundPack("off", false);
+      return false;
+    }
+    setSoundPack("soft", true);
+    return true;
   }
 
   function ensureAudio() {
@@ -234,33 +392,47 @@
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return null;
         audioCtx = new Ctx();
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 3400;
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.ratio.value = 4;
+        filter.connect(comp);
+        comp.connect(audioCtx.destination);
+        masterNode = filter;
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       return audioCtx;
     } catch (_) {
       return null;
     }
   }
 
-  function playTone(freq, dur, gainPeak, type, delaySec) {
+  function note(freq, dur, gainPeak, type, delaySec, bendToFreq) {
     const ctx = ensureAudio();
-    if (!ctx) return;
+    if (!ctx || !masterNode) return;
     try {
       const now = ctx.currentTime + (delaySec || 0);
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type || "sine";
       osc.frequency.setValueAtTime(freq, now);
+      if (bendToFreq) {
+        osc.frequency.exponentialRampToValueAtTime(bendToFreq, now + Math.max(0.03, dur * 0.7));
+      }
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(gainPeak || 0.08, now + 0.014);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.04, dur || 0.14));
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(masterNode);
       osc.start(now);
-      osc.stop(now + Math.max(0.06, (dur || 0.14) + 0.02));
+      osc.stop(now + Math.max(0.06, (dur || 0.14) + 0.03));
     } catch (_) {}
+  }
+
+  function jitter(f) {
+    return f * (0.97 + Math.random() * 0.06);
   }
 
   function pulseSoundIcon() {
@@ -276,50 +448,122 @@
   const ICON_SOUND_OFF = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
 
   function syncSoundButton() {
+    const pack = getSoundPack();
+    const on = pack !== "off";
     const btn = document.getElementById("soundToggleBtn");
-    if (!btn) return;
-    const on = isSoundOn();
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.setAttribute("aria-label", on ? "Mute sound effects" : "Enable sound effects");
-    btn.title = on ? "Sound On (tap to mute)" : "Sound Off (tap to enable)";
-    btn.classList.toggle("is-muted", !on);
-    btn.innerHTML = on ? ICON_SOUND_ON : ICON_SOUND_OFF;
+    if (btn) {
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("aria-label", on ? "Mute sound effects" : "Enable sound effects");
+      btn.title = on ? `Sound: ${pack === "arcade" ? "Arcade Pop" : "Soft Chime"}` : "Sound Off";
+      btn.classList.toggle("is-muted", !on);
+      btn.innerHTML = on ? ICON_SOUND_ON : ICON_SOUND_OFF;
+    }
+    document.querySelectorAll("[data-sound-pack]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.soundPack === pack);
+      b.setAttribute("aria-selected", String(b.dataset.soundPack === pack));
+    });
   }
 
   const sfx = {
     tap() {
-      playTone(440, 0.055, 0.055, "triangle", 0);
+      const p = getSoundPack();
+      if (p === "off") return;
+      if (p === "arcade") note(jitter(520), 0.06, 0.06, "triangle", 0, 620);
+      else note(jitter(420), 0.055, 0.05, "sine", 0);
+    },
+    tabSwitch() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      if (p === "arcade") {
+        note(460, 0.06, 0.055, "triangle", 0, 620);
+        note(690, 0.09, 0.05, "sine", 0.045);
+      } else {
+        note(392, 0.08, 0.045, "sine", 0);
+        note(523.25, 0.11, 0.04, "triangle", 0.04);
+      }
+    },
+    dropdown() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      note(p === "arcade" ? 480 : 360, 0.07, 0.05, "sine", 0, p === "arcade" ? 720 : 480);
+    },
+    select() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      note(jitter(p === "arcade" ? 640 : 500), 0.05, 0.045, "triangle", 0);
     },
     correct(streak) {
-      const s = Math.max(0, Math.min(5, Number(streak) || 0));
-      const mult = Math.pow(2, s / 12);
-      playTone(523.25 * mult, 0.14, 0.085, "sine", 0);
-      playTone(659.25 * mult, 0.18, 0.08, "sine", 0.075);
+      const p = getSoundPack();
+      if (p === "off") return;
+      const idx = Math.max(0, Math.min(PENTATONIC.length - 1, Number(streak) || 0));
+      const base = PENTATONIC[idx];
+      if (p === "arcade") {
+        note(base, 0.13, 0.085, "triangle", 0, base * 1.12);
+        note(base * 1.25, 0.18, 0.08, "sine", 0.065);
+        note(base * 1.5, 0.2, 0.06, "sine", 0.11);
+      } else {
+        note(base, 0.18, 0.075, "sine", 0);
+        note(base * 2, 0.14, 0.025, "sine", 0.01);
+        note(base * 1.25, 0.22, 0.07, "sine", 0.07);
+      }
+      pulseSoundIcon();
+    },
+    streakMilestone() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        note(f, p === "arcade" ? 0.18 : 0.26, 0.075, p === "arcade" ? "triangle" : "sine", i * 0.055);
+      });
       pulseSoundIcon();
     },
     wrong() {
-      playTone(164.81, 0.12, 0.08, "triangle", 0);
-      playTone(130.81, 0.18, 0.07, "sine", 0.075);
+      const p = getSoundPack();
+      if (p === "off") return;
+      note(p === "arcade" ? 210 : 175, 0.12, 0.075, "triangle", 0, 150);
+      note(p === "arcade" ? 155 : 132, 0.19, 0.065, "sine", 0.075);
     },
-    fanfare() {
-      playTone(523.25, 0.14, 0.08, "sine", 0);
-      playTone(659.25, 0.14, 0.08, "sine", 0.08);
-      playTone(783.99, 0.16, 0.085, "sine", 0.16);
-      playTone(1046.5, 0.34, 0.095, "sine", 0.25);
+    errorFixed() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      [523.25, 659.25, 783.99, 987.77].forEach((f, i) => note(f, 0.26, 0.075, "sine", i * 0.06));
       pulseSoundIcon();
     },
     unlock() {
-      playTone(659.25, 0.09, 0.065, "sine", 0);
-      playTone(880.0, 0.11, 0.07, "sine", 0.055);
-      playTone(1174.66, 0.18, 0.065, "sine", 0.11);
+      const p = getSoundPack();
+      if (p === "off") return;
+      [659.25, 880, 1174.66].forEach((f, i) => note(f, 0.19, 0.06, "sine", i * 0.055));
     },
-    theme() {
-      playTone(392.0, 0.11, 0.055, "sine", 0);
-      playTone(587.33, 0.16, 0.05, "sine", 0.045);
+    rankSwitch() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      note(p === "arcade" ? 560 : 440, 0.08, 0.05, "triangle", 0, p === "arcade" ? 780 : 587.33);
+    },
+    podiumTap() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      [587.33, 880, 1174.66].forEach((f, i) => note(f, 0.22, 0.065, "sine", i * 0.05));
+      pulseSoundIcon();
     },
     start() {
-      playTone(440.0, 0.09, 0.07, "triangle", 0);
-      playTone(587.33, 0.16, 0.08, "sine", 0.07);
+      const p = getSoundPack();
+      if (p === "off") return;
+      [440, 554.37, 659.25].forEach((f, i) => note(f, 0.14, 0.07, p === "arcade" ? "triangle" : "sine", i * 0.06));
+    },
+    fanfare() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, 0.22, 0.08, p === "arcade" ? "triangle" : "sine", i * 0.075));
+      note(523.25, 0.55, 0.045, "sine", 0.30);
+      note(659.25, 0.55, 0.045, "sine", 0.30);
+      note(1046.5, 0.60, 0.05, "sine", 0.30);
+      pulseSoundIcon();
+    },
+    theme() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      note(392, 0.18, 0.05, "sine", 0);
+      note(523.25, 0.22, 0.045, "sine", 0.04);
+      note(659.25, 0.26, 0.04, "sine", 0.08);
     }
   };
 
@@ -327,21 +571,24 @@
   function initGlobalFx() {
     loadMotion();
     syncSoundButton();
+    initRipples();
     const sBtn = document.getElementById("soundToggleBtn");
-    if (sBtn) {
-      sBtn.addEventListener("click", () => { toggleSound(); });
-    }
-    // Tactile press feedback on interactive controls
+    if (sBtn) sBtn.addEventListener("click", () => { toggleSound(); });
+    document.querySelectorAll("[data-sound-pack]").forEach((b) => {
+      b.addEventListener("click", () => setSoundPack(b.dataset.soundPack, true));
+    });
     document.addEventListener("pointerdown", (e) => {
       const target = e.target && e.target.closest ? e.target.closest(".btn, .filter-chip, .chip-btn, .seg-btn, .opt-card, .rev-progress-card, .theme-swatch-card") : null;
       if (target && !target.disabled && !isReduced()) {
-        safeAnimate(target, { scale: [1, 0.97, 1] }, { duration: 0.16, forceWaapi: true });
+        spring(target, { scale: [1, 0.96, 1] }, { stiffness: 520, damping: 28, duration: 0.18, forceWaapi: true });
       }
     }, { passive: true });
   }
 
   window.PortalFX = {
+    spring,
     enter,
+    slideQuestion,
     stagger,
     observeReveal,
     pop,
@@ -349,7 +596,12 @@
     dialogIn,
     animateBars,
     burst,
+    floatTag,
+    confetti,
+    initRipples,
     sfx,
+    getSoundPack,
+    setSoundPack,
     isSoundOn,
     setSoundOn,
     toggleSound,
