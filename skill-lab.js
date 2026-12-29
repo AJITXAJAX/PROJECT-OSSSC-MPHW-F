@@ -171,7 +171,13 @@
     const metric = opts.metric === "accuracy" ? "accuracy" : "solved";
     const n = sessions.length;
     if (!n) {
-      hostEl.innerHTML = `<div class="empty-state">Complete a practice session to see your score trend here.</div>`;
+      hostEl.innerHTML = `<div class="sk-empty-state">
+        <span class="sk-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
+        <div class="title-small">No practice sessions yet</div>
+        <div class="body-medium">Complete a practice session to plot your score trend here.</div>
+      </div>`;
       return;
     }
 
@@ -229,20 +235,22 @@
     ).join("");
 
     hostEl.innerHTML = `
-      <div class="sk-kpi-strip">
-        <div class="sk-mini-kpi"><span class="label-small">Sessions</span><strong class="tabular">${n}</strong></div>
-        <div class="sk-mini-kpi"><span class="label-small">Total Solved</span><strong class="tabular">${totalSolved}</strong></div>
-        <div class="sk-mini-kpi"><span class="label-small">Best Score</span><strong class="tabular">${bestScore}</strong></div>
-        <div class="sk-mini-kpi"><span class="label-small">Avg Acc</span><strong class="tabular">${fmtNum(avgAcc)}%</strong></div>
+      <div class="kpi-grid" style="margin-bottom:12px;">
+        <div class="kpi-tile"><span class="kpi-label">Sessions</span><span class="kpi-value tabular">${n}</span></div>
+        <div class="kpi-tile"><span class="kpi-label">Total Solved</span><span class="kpi-value tabular">${totalSolved}</span></div>
+        <div class="kpi-tile primary"><span class="kpi-label">Best Score</span><span class="kpi-value tabular">${bestScore}</span></div>
+        <div class="kpi-tile success"><span class="kpi-label">Avg Acc</span><span class="kpi-value tabular">${fmtNum(avgAcc)}%</span></div>
       </div>
-      <div class="sk-readout tabular" id="${esc(opts.readoutId)}">${esc(readoutText(sessions[n - 1]))}</div>
-      <div class="sk-svg-wrap">
-        <svg viewBox="0 0 ${W} ${H}" class="sk-svg" role="img" aria-label="${esc(opts.label || "Progress graph")}">
-          ${ticks}
-          ${shapeHtml}
-          ${dots}
-          ${xLabels}
-        </svg>
+      <div class="sk-chart-frame">
+        <div class="sk-readout tabular" id="${esc(opts.readoutId)}">${esc(readoutText(sessions[n - 1]))}</div>
+        <div class="sk-svg-wrap">
+          <svg viewBox="0 0 ${W} ${H}" class="sk-svg" role="img" aria-label="${esc(opts.label || "Progress graph")}">
+            ${ticks}
+            ${shapeHtml}
+            ${dots}
+            ${xLabels}
+          </svg>
+        </div>
       </div>
       <details class="sk-recent-details">
         <summary class="label-medium" style="cursor:pointer;padding:8px 0;">Recent Sessions (Latest ${Math.min(5, n)})</summary>
@@ -335,12 +343,14 @@
       else if (p === "2-10") mathTablesSel = [2,3,4,5,6,7,8,9,10];
       else mathTablesSel = [11,12,13,14,15,16,17,18,19,20];
       renderTablePicker();
+      updateLaunchPreviews();
     }));
     tWrap.querySelectorAll("[data-tbl-n]").forEach((b) => b.addEventListener("click", () => {
       const n = Number(b.dataset.tblN);
       if (mathTablesSel.includes(n)) mathTablesSel = mathTablesSel.filter((x) => x !== n);
       else mathTablesSel.push(n);
       renderTablePicker();
+      updateLaunchPreviews();
     }));
   }
 
@@ -559,7 +569,9 @@
           <div class="voc-word">${esc(w.word)}</div>
           <div class="voc-pron">${w.phonetic ? `<span>${esc(w.phonetic)}</span> • ` : ""}<span class="voc-odia">${esc(w.odiaPronunciation)}</span></div>
         </div>
-        <button type="button" class="btn btn-tonal btn-compact" data-speak="${esc(w.word)}">Audio</button>
+        <button type="button" class="voc-audio-btn" data-speak="${esc(w.word)}" aria-label="Pronounce ${esc(w.word)}" title="Listen">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
       </div>
       <div class="voc-mean"><strong>EN:</strong> ${esc(w.englishMeaning)}</div>
       <div class="voc-mean voc-odia"><strong>ଓଡ଼ିଆ:</strong> ${esc(w.odiaMeaning)}</div>
@@ -785,16 +797,36 @@
   }
 
   /* ==================== BIND EVENTS ==================== */
+  function updateLaunchPreviews() {
+    const mp = $("smPreviewPill");
+    if (mp) {
+      const opLbl = { add: "Add (+)", sub: "Subtract (−)", mul: "Multiply (×)", div: "Divide (÷)", sq: "Square (x²)", cb: "Cube (x³)", sqrt: "Square Root (√)", cbrt: "Cube Root (∛)", tables: "Tables (1–20)", mixed: "Mixed" }[mathOp] || mathOp;
+      const rLbl = mathOp === "tables" ? (mathTablesSel.length ? `Tables ${mathTablesSel.slice(0, 3).join(",")}${mathTablesSel.length > 3 ? "…" : ""}` : "Tables 1–20") : `${mathDigits}-Digit`;
+      mp.textContent = `${rLbl} • ${opLbl} • Unlimited`;
+    }
+    const ep = $("sePreviewPill");
+    if (ep) {
+      const pLbl = engPool === "today" ? "Today's 5 Words" : "All DB Words";
+      const mLbl = { en_meaning: "English Meaning", od_meaning: "Odia Meaning", od_spelling: "Odia → Spelling", syn: "Synonyms", ant: "Antonyms", mixed: "Mixed All 5" }[engMode] || engMode;
+      ep.textContent = `${pLbl} • ${mLbl} • Unlimited`;
+    }
+  }
+
   function bindEvents() {
-    document.querySelectorAll("[data-skill-sub]").forEach((b) => b.addEventListener("click", () => switchSkillSubTab(b.dataset.skillSub)));
+    document.querySelectorAll("[data-skill-sub]").forEach((b) => b.addEventListener("click", () => {
+      switchSkillSubTab(b.dataset.skillSub);
+      document.querySelectorAll("[data-skill-sub]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    }));
     document.querySelectorAll("[data-sm-digit]").forEach((b) => b.addEventListener("click", () => {
       mathDigits = Number(b.dataset.smDigit);
       document.querySelectorAll("[data-sm-digit]").forEach((x) => x.classList.toggle("active", x === b));
+      updateLaunchPreviews();
     }));
     document.querySelectorAll("[data-sm-op]").forEach((b) => b.addEventListener("click", () => {
       mathOp = b.dataset.smOp;
       document.querySelectorAll("[data-sm-op]").forEach((x) => x.classList.toggle("active", x === b));
       renderTablePicker();
+      updateLaunchPreviews();
     }));
     // Graph filters & metric toggles
     document.querySelectorAll("[data-sm-gfilter]").forEach((b) => b.addEventListener("click", () => {
@@ -852,12 +884,15 @@
     document.querySelectorAll("[data-se-pool]").forEach((b) => b.addEventListener("click", () => {
       engPool = b.dataset.sePool;
       document.querySelectorAll("[data-se-pool]").forEach((x) => x.classList.toggle("active", x === b));
+      updateLaunchPreviews();
     }));
     document.querySelectorAll("[data-se-mode]").forEach((b) => b.addEventListener("click", () => {
       engMode = b.dataset.seMode;
       document.querySelectorAll("[data-se-mode]").forEach((x) => x.classList.toggle("active", x === b));
+      updateLaunchPreviews();
     }));
     renderTablePicker();
+    updateLaunchPreviews();
   }
 
   window.SkillLab = {
