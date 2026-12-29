@@ -309,6 +309,9 @@
         loadLeaderboard(false);
       }
     }
+    if (tab === "revision" && window.RevisionLab && typeof window.RevisionLab.open === "function") {
+      window.RevisionLab.open();
+    }
   }
 
   /* ---------- Reusable M3 Loading Toolkit ---------- */
@@ -1105,6 +1108,7 @@
     };
 
     const syncEl = el("resSyncStatus");
+    if (window.RevisionLab && typeof window.RevisionLab.invalidateCache === "function") window.RevisionLab.invalidateCache();
     if (syncEl) {
       syncEl.className = "tonal-pill";
       syncEl.innerHTML = `${spinnerSvg(14)}<span>Saving to sheet...</span>`;
@@ -1436,6 +1440,7 @@
     }
     return apiPost(payload)
       .then(() => {
+        if (window.RevisionLab && typeof window.RevisionLab.invalidateCache === "function") window.RevisionLab.invalidateCache();
         if (syncPill) {
           syncPill.className = "tonal-pill success";
           syncPill.textContent = "Saved ✓";
@@ -2155,19 +2160,27 @@
   }
 
   /* ---------- Recent Test History (Tests Tab), Past Test Analysis & Direct Reattempt ---------- */
+  function isAbandonedAttempt(h) {
+    return Boolean(h && h.isAbandoned) || (h && h.source !== "Google Form" && ((Number(h.correct) || 0) + (Number(h.incorrect) || 0)) === 0);
+  }
+
   function histCardHtml(h) {
     const isForm = h.source === "Google Form";
+    const isAbandoned = isAbandonedAttempt(h);
     const dt = h.timestamp ? new Date(h.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
     const pace = (isForm || !h.timeTakenSec) ? "Untimed Form" : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? " (" + fmtNum(h.avgSecPerQ) + "s/Q)" : ""}`;
     const attId = esc(h.attemptId || "");
     const reattDisabled = isForm || !h.attemptId;
+    const statusBadge = isAbandoned
+      ? `<span class="tonal-pill warning">Abandoned (0 att)</span>`
+      : `<span class="tonal-pill primary tabular">${fmtNum(h.netScorePct)}%</span>`;
     return `<article class="hist-card">
       <div class="hist-card-top">
         <div style="min-width:0;">
           <div class="title-small">${esc(h.title || h.mode || "Test")}</div>
           <div class="label-small" style="color:var(--md-sys-color-on-surface-variant);">${esc(dt)} &bull; ${esc(h.source || "CBT")} &bull; ${esc(pace)}</div>
         </div>
-        <span class="tonal-pill primary tabular">${fmtNum(h.netScorePct)}%</span>
+        ${statusBadge}
       </div>
       <div class="hist-card-metrics">
         <span>Marks: <strong>${fmtNum(h.netMarks)} / ${fmtNum(h.maxMarks)}</strong></span>
@@ -2228,6 +2241,7 @@
     el("resTitle").textContent = "Loading analysis...";
     el("resMeta").textContent = "";
     const syncEl = el("resSyncStatus");
+    if (window.RevisionLab && typeof window.RevisionLab.invalidateCache === "function") window.RevisionLab.invalidateCache();
     if (syncEl) {
       syncEl.className = "tonal-pill";
       syncEl.innerHTML = `${spinnerSvg(14)}<span>Loading...</span>`;
@@ -2387,11 +2401,13 @@
         .trim();
       const shortSrc = h.source === "Google Form" ? "Form" : "CBT";
       const att = (Number(h.correct) || 0) + (Number(h.incorrect) || 0);
+      const isAbandoned = isAbandonedAttempt(h);
+      const abTag = isAbandoned ? " • Abandoned (0 att)" : "";
       return {
         attemptId: h.attemptId || "",
         label: rawTitle || "Test",
-        metaDesk: `${dt} • ${shortSrc} • ${att} attempted • ${h.correct}/${h.incorrect} • ${fmtNum(h.netMarks)}/${fmtNum(h.maxMarks)} marks${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
-        metaMob: `${dt} • ${shortSrc} • ${att} att • ${fmtNum(h.netMarks)}/${fmtNum(h.maxMarks)}`,
+        metaDesk: `${dt} • ${shortSrc}${abTag} • ${att} attempted • ${h.correct}/${h.incorrect} • ${fmtNum(h.netMarks)}/${fmtNum(h.maxMarks)} marks${h.avgSecPerQ > 0 ? " • " + fmtNum(h.avgSecPerQ) + "s/Q" : ""}`,
+        metaMob: `${dt} • ${shortSrc}${isAbandoned ? " • Abandoned" : ""} • ${att} att • ${fmtNum(h.netMarks)}/${fmtNum(h.maxMarks)}`,
         sortTs: ts,
         attempted: att,
         acc: h.accuracy || 0,
@@ -2425,9 +2441,10 @@
           : `${fmtMMSS(h.timeTakenSec)}${h.avgSecPerQ > 0 ? ` (${fmtNum(h.avgSecPerQ)}s/Q)` : ""}`;
         const attId = esc(h.attemptId || "");
         const reattDisabled = isForm || !h.attemptId;
+        const abBadge = isAbandonedAttempt(h) ? ` <span class="tonal-pill warning" style="margin-left:6px;font-size:11px;padding:2px 8px;">Abandoned (0 att)</span>` : "";
         return `<tr>
           <td class="tabular">${esc(dt)}</td>
-          <td><strong>${esc(h.title || h.mode)}</strong></td>
+          <td><strong>${esc(h.title || h.mode)}</strong>${abBadge}</td>
           <td>${esc(h.source)}</td>
           <td class="tabular">${h.correct} / ${h.incorrect}</td>
           <td class="tabular"><strong>${fmtNum(h.netMarks)}</strong> / ${fmtNum(h.maxMarks)}</td>
@@ -2464,23 +2481,34 @@
   function renderPerformanceFromData(data) {
     if (!data) return;
     const s = data.summary || {};
-    const bankTot = Number(catalog.totals?.total || 0);
-    const bankUnatt = Number(catalog.totals?.unattempted || 0);
+    const bankTot = Number(s.bankTotalQs) || Number(catalog.totals?.total || 0);
+    const hasUniqueSeen = s.uniqueBankSeen !== undefined && s.uniqueBankSeen !== null && Number(s.bankTotalQs) > 0;
+    const fallbackUnatt = Number(catalog.totals?.unattempted || 0);
+    const bankSeen = hasUniqueSeen ? Number(s.uniqueBankSeen) : Math.max(0, bankTot - fallbackUnatt);
+    const bankUnatt = hasUniqueSeen ? Number(s.uniqueBankUnattempted) : Math.max(0, bankTot - bankSeen);
+    const totalQAttempts = Number(s.totalQAttempts !== undefined ? s.totalQAttempts : s.totalQs) || 0;
+    const repeatQ = s.repeatQAttempts !== undefined ? Number(s.repeatQAttempts) : Math.max(0, totalQAttempts - bankSeen);
+    const abandoned = Number(s.abandonedTests) || 0;
+    const covPct = bankTot > 0 ? Math.min(100, (bankSeen / bankTot) * 100) : (Number(s.bankCoverage) || 0);
 
     el("perfNetMarks").textContent = fmtNum(s.netMarks);
-    el("perfMaxMarksSub").textContent = `out of ${fmtNum(s.maxMarks)} max • ${s.testsTaken || 0} tests`;
+    el("perfMaxMarksSub").textContent = `out of ${fmtNum(s.maxMarks)} max • ${s.testsTaken || 0} tests${abandoned > 0 ? " • " + abandoned + " abandoned excl." : ""}`;
     el("perfNetScorePct").textContent = `${fmtNum(s.netScorePct)}%`;
     if (el("perfAccuracyPct")) el("perfAccuracyPct").textContent = `${fmtNum(s.accuracy)}%`;
     if (el("perfAttempted")) el("perfAttempted").textContent = fmtNum(s.attempted || 0);
-    if (el("perfAttemptedSub")) el("perfAttemptedSub").textContent = `${s.correct || 0} right / ${s.incorrect || 0} wrong`;
+    if (el("perfAttemptedSub")) {
+      el("perfAttemptedSub").textContent = repeatQ > 0
+        ? `${fmtNum(s.correct || 0)} right / ${fmtNum(s.incorrect || 0)} wrong • ${fmtNum(repeatQ)} repeat Qs`
+        : `${fmtNum(s.correct || 0)} right / ${fmtNum(s.incorrect || 0)} wrong`;
+    }
     if (el("perfCorrect")) el("perfCorrect").textContent = fmtNum(s.correct || 0);
     if (el("perfIncorrect")) el("perfIncorrect").textContent = fmtNum(s.incorrect || 0);
     if (el("perfNegLostSub")) el("perfNegLostSub").textContent = `−${fmtNum(s.negPenalty)} marks lost`;
     if (el("perfSkipped")) el("perfSkipped").textContent = fmtNum(s.unattempted || 0);
-    if (el("perfBankUnattempted")) el("perfBankUnattempted").textContent = bankTot > 0 ? `${bankUnatt}` : "—";
+    if (el("perfBankUnattempted")) el("perfBankUnattempted").textContent = bankTot > 0 ? `${fmtNum(bankSeen)} / ${fmtNum(bankTot)}` : "—";
     if (el("perfCoverageSub")) {
       el("perfCoverageSub").textContent = bankTot > 0
-        ? `of ${bankTot} bank Qs • ${fmtNum(s.bankCoverage)}% • ${s.errorsFixed || 0} fixed`
+        ? `${fmtNum(bankUnatt)} left • ${fmtNum(covPct)}% • ${s.errorsFixed || 0} fixed`
         : `${fmtNum(s.bankCoverage)}% covered • ${s.errorsFixed || 0} fixed`;
     }
 
@@ -3065,6 +3093,21 @@
     if (pendingErrorBatch.length) flushErrorBatch(false);
     await loadInitPortal();
   }
+
+  // Expose clean integration bridge for modular labs (revision-lab.js)
+  window.OSSSC_APP = {
+    apiGet,
+    apiPost,
+    enqueue,
+    getStudent: () => currentStudent,
+    getCutoffPct: () => Number(runtimeCfg && runtimeCfg.TARGET_CUTOFF_PCT) || 75,
+    switchTab,
+    formatSolutionHtml,
+    openSignIn: () => {
+      const chip = el("studentProfileChip");
+      if (chip) chip.click();
+    }
+  };
 
   init();
 })();

@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=28" />
-  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="m3-tokens.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -66,6 +66,12 @@
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           </span>
           <span class="m3-nav-label">Ranks</span>
+        </button>
+        <button type="button" class="m3-nav-btn" data-tab="revision">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
+          </span>
+          <span class="m3-nav-label">Revision</span>
         </button>
       </nav>
 
@@ -251,7 +257,7 @@
               <span class="kpi-sub">Correct / Attempted</span>
             </div>
             <div class="kpi-tile">
-              <span class="kpi-label">Total Attempted</span>
+              <span class="kpi-label">Question Attempts</span>
               <span class="kpi-value tabular" id="perfAttempted">0</span>
               <span class="kpi-sub tabular" id="perfAttemptedSub">0 right / 0 wrong</span>
             </div>
@@ -271,9 +277,9 @@
               <span class="kpi-sub">Left blank in tests</span>
             </div>
             <div class="kpi-tile">
-              <span class="kpi-label">Unattempted (In Bank)</span>
-              <span class="kpi-value tabular" id="perfBankUnattempted">0</span>
-              <span class="kpi-sub tabular" id="perfCoverageSub">0% covered &bull; 0 fixed</span>
+              <span class="kpi-label">Unique Bank Coverage</span>
+              <span class="kpi-value tabular" id="perfBankUnattempted">0 / 0</span>
+              <span class="kpi-sub tabular" id="perfCoverageSub">0 left &bull; 0% &bull; 0 fixed</span>
             </div>
           </div>
 
@@ -480,6 +486,27 @@
               </table>
             </div>
             <div id="lbMobileList" class="lb-mobile-list"></div>
+          </section>
+        </div>
+        <!-- ==================== TAB 5: REVISION LAB (QBANK-2027 + NOTES) ==================== -->
+        <div id="tab-revision" class="tab-pane">
+          <section class="surface-card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h1 class="headline-small">Revision Lab</h1>
+                <p class="body-medium">Structured Notes &amp; untimed QBANK-2027 mastery (Section &rarr; Subject &rarr; Unit &rarr; Content).</p>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="tonal-pill primary tabular" id="revOverallPill">0% Overall</span>
+                <button type="button" class="btn btn-outlined btn-compact" id="revRefreshBtn">Refresh</button>
+              </div>
+            </div>
+            <div id="revSectionStrip" class="rev-section-strip" aria-label="Sectional Progress"></div>
+          </section>
+
+          <section class="surface-card">
+            <div id="revBreadcrumb" class="rev-breadcrumb"></div>
+            <div id="revLabBody"></div>
           </section>
         </div>
       </main>
@@ -736,11 +763,143 @@
     </div>
   </div>
 
+  <!-- ==================== SCREEN 4: REVISION NOTES READER ==================== -->
+  <section id="notesScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left" style="min-width:0; gap:8px;">
+        <button type="button" class="btn btn-outlined btn-compact" id="notesBackBtn">&larr; Back</button>
+        <div style="min-width:0;">
+          <div class="brand-title" id="notesTitle" style="font-size:15px;">Content Notes</div>
+          <div class="label-small" id="notesSub" style="color:var(--md-sys-color-on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn btn-filled cbt-top-btn" id="notesGoPracticeBtn">Practice &rarr;</button>
+      </div>
+    </header>
+    <main class="main-content rev-reader-main">
+      <div id="notesJumpHost"></div>
+      <div id="notesReaderBody"></div>
+    </main>
+  </section>
+
+  <!-- ==================== SCREEN 5: UNTIMED PRACTICE PROBLEMS RUNNER ==================== -->
+  <section id="practiceScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left" style="min-width:0; gap:8px;">
+        <button type="button" class="btn btn-outlined btn-compact" id="pracExitBtn">&larr; Exit</button>
+        <span class="brand-title" id="pracHeaderTitle" style="font-size:15px;">Practice</span>
+      </div>
+      <div class="topbar-right">
+        <span class="tonal-pill primary tabular" id="pracElapsedPill">Practice &bull; 00:00</span>
+        <button type="button" class="btn btn-outlined cbt-top-btn" id="pracPaletteBtn"><span class="tabular" id="pracProgressLabel">0 / 0</span></button>
+        <button type="button" class="btn btn-filled cbt-top-btn" id="pracSubmitBtn">Save &amp; Submit</button>
+      </div>
+    </header>
+    <div class="cbt-layout">
+      <div class="cbt-main">
+        <div class="question-area">
+          <div class="q-meta-row">
+            <span class="label-medium tabular" id="pracMetaSub" style="color:var(--md-sys-color-on-surface-variant);"></span>
+            <span class="tonal-pill tabular" id="pracQTimerPill">Q Time 00:00</span>
+          </div>
+          <div class="q-text" id="pracQuestionText"></div>
+          <div class="options-list" id="pracOptionsWrap"></div>
+          <div class="ut-result-banner" id="pracFeedbackBanner" role="status"></div>
+          <div class="sol-box" id="pracSolutionWrap" style="display:none; margin-top:14px;"></div>
+        </div>
+        <footer class="cbt-bottom-bar">
+          <div class="btn-row">
+            <button type="button" class="btn btn-outlined" id="pracPrevBtn">&larr; Prev</button>
+            <button type="button" class="btn btn-filled" id="pracNextBtn">Next &rarr;</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 6: PRACTICE SESSION ANALYSIS ==================== -->
+  <section id="practiceResultScreen" class="screen">
+    <header class="top-app-bar">
+      <div class="topbar-left">
+        <span class="brand-title" id="prTitle">Practice Analysis</span>
+      </div>
+      <div class="topbar-right">
+        <span class="tonal-pill success" id="prSyncPill">Synced</span>
+      </div>
+    </header>
+    <main class="main-content">
+      <section class="surface-card">
+        <div id="prProgressWrap" style="margin-bottom:14px;"></div>
+        <div class="perf-kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi-tile"><span class="kpi-label">Total Qs</span><span class="kpi-value tabular" id="prTotal">0</span></div>
+          <div class="kpi-tile"><span class="kpi-label">Attempted</span><span class="kpi-value tabular" id="prAttempted">0</span></div>
+          <div class="kpi-tile success"><span class="kpi-label">Correct</span><span class="kpi-value tabular" id="prCorrect">0</span></div>
+          <div class="kpi-tile error"><span class="kpi-label">Incorrect</span><span class="kpi-value tabular" id="prIncorrect">0</span></div>
+          <div class="kpi-tile warning"><span class="kpi-label">Skipped</span><span class="kpi-value tabular" id="prSkipped">0</span></div>
+          <div class="kpi-tile primary"><span class="kpi-label">Accuracy %</span><span class="kpi-value tabular" id="prAccuracy">0%</span></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-tile"><span class="kpi-label">Total Elapsed</span><span class="kpi-value tabular" id="prTotalTime">00:00</span><span class="kpi-sub">Untimed Practice</span></div>
+          <div class="kpi-tile"><span class="kpi-label">Avg Time / Q</span><span class="kpi-value tabular" id="prAvgSec">—</span></div>
+          <div class="kpi-tile success"><span class="kpi-label">Avg Correct Time</span><span class="kpi-value tabular" id="prAvgCorr">—</span></div>
+          <div class="kpi-tile error"><span class="kpi-label">Avg Wrong Time</span><span class="kpi-value tabular" id="prAvgWrong">—</span></div>
+        </div>
+        <div class="btn-row" style="margin-top:14px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-filled" id="prBackLabBtn">Back to Revision Lab</button>
+          <button type="button" class="btn btn-tonal" id="prOpenNotesBtn">Open Notes</button>
+          <button type="button" class="btn btn-outlined" id="prPracticeRemBtn" style="display:none;">Practice Remaining Unsolved</button>
+        </div>
+      </section>
+      <section class="surface-card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <h2 class="title-large">Question-by-Question Review</h2>
+          <div class="chip-row" style="margin:0;">
+            <button type="button" class="chip-btn active" data-pr-filter="all">All</button>
+            <button type="button" class="chip-btn" data-pr-filter="correct">Correct</button>
+            <button type="button" class="chip-btn" data-pr-filter="incorrect">Incorrect</button>
+            <button type="button" class="chip-btn" data-pr-filter="skipped">Skipped</button>
+          </div>
+        </div>
+        <div id="prReviewList"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- Practice Palette Dialog -->
+  <div id="pracPaletteDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-label="Practice Question Palette">
+    <div class="dialog-card" style="max-width:420px;">
+      <div class="card-header" style="margin-bottom:12px;">
+        <h2 class="title-large">Practice Palette</h2>
+        <button type="button" class="btn btn-outlined btn-compact" id="pracPaletteCloseBtn">Close</button>
+      </div>
+      <div id="pracPaletteGrid" class="palette-grid"></div>
+    </div>
+  </div>
+
+  <!-- Practice Save & Submit Dialog -->
+  <div id="pracSubmitDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-label="Save and Submit Practice">
+    <div class="dialog-card" style="max-width:420px;">
+      <h2 class="title-large" style="margin-bottom:8px;">Save &amp; Submit Practice?</h2>
+      <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr); margin-bottom:12px;">
+        <div class="kpi-tile success"><span class="kpi-label">Correct</span><span class="kpi-value tabular" id="psCorrect">0</span></div>
+        <div class="kpi-tile error"><span class="kpi-label">Incorrect</span><span class="kpi-value tabular" id="psIncorrect">0</span></div>
+        <div class="kpi-tile warning"><span class="kpi-label">Skipped</span><span class="kpi-value tabular" id="psSkipped">0</span></div>
+        <div class="kpi-tile primary"><span class="kpi-label">Elapsed Time</span><span class="kpi-value tabular" id="psTime">00:00</span></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outlined" id="psCancelBtn">Keep Practicing</button>
+        <button type="button" class="btn btn-filled" id="psConfirmBtn">Save &amp; Submit</button>
+      </div>
+    </div>
+  </div>
+
   <!-- M3 Snackbar -->
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=30"></script>
+  <script src="revision-lab.js?v=30"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

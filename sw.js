@@ -1,5 +1,5 @@
 /* App-Shell Service Worker — OSSSC MPHW(F) Practice Portal */
-const CACHE_NAME = "osssc-portal-v28";
+const CACHE_NAME = "osssc-portal-v30";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const SHELL_ASSETS = [
   "./styles.css",
   "./config.js",
   "./app.js",
+  "./revision-lab.js",
   "./manifest.json"
 ];
 

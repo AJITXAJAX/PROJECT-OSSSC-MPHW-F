@@ -50,3 +50,27 @@
 2. Replace `Code.gs` and `Studio.gs` (remove old `QAEnrichment.gs` if still present in the Apps Script editor).
 3. Click **Deploy → Manage deployments → Edit → New version → Deploy**.
 4. Reload the Google Sheet. On first consolidation, run **4. Consolidate & Clean Legacy Tabs** once.
+
+---
+
+## Update (v30): Split Question Banks (`QBANK-2026` / `QBANK-2027`), `REVISION-NOTES` & Revision Lab
+
+### 8 Essential Google Sheet Tabs
+1. `PERFORMANCE` (`A:AD`) — Cumulative CBT/Form KPIs (`Total Q-Attempts`, `Excluded Abandoned CBTs`) + Unique Bank metrics (`Unique Bank Seen`, `Unique Bank Unattempted`, `Repeat Q-Attempts`, `Bank Total Qs`).
+2. `STUDENTS` (`A:E` roster + `G:H` config including `TARGET_CUTOFF_PCT` and `REV_AVG_ONLY_POPULATED`).
+3. `SYLLABUS-TRACKER` (`A:O`) — Official hierarchy + `Total Bank Qs`, difficulty counts, accuracy, weakness priority, plus `N:O` (`QBANK-2026 Qs`, `QBANK-2027 Qs`).
+4. `ATTEMPT-LOG` (`A:AA`) — All test & `Revision Practice` sessions (`Source = "Revision Practice"` rows are excluded from competitive CBT rankings and timed speed metrics).
+5. `QUESTION-LOG` (`A:R`) — Per-question event log (`CBT`, `ERROR_REATTEMPT`, `REVISION_PRACTICE`) with Column `R` = `Bank` (`QBANK-2026` / `QBANK-2027`).
+6. `QBANK-2026` (`A:O` + `P+` `RESP::`) — Legacy ~4,807 deduplicated questions (read-only by default in Studio).
+7. `QBANK-2027` (`A:O` + `P+` `RESP::`) — Active new-format bank (`<SUBJ>27-0001` IDs). Drives **Revision Lab** progress bars and untimed Content **Practice Problems**.
+8. `REVISION-NOTES` (`A:J`) — Dynamic structured Markdown/Odia Content Notes (`Note_ID`, `Section`, `Subject`, `Unit`, `Content`, `Part`, `Title`, `Notes_Body` plain text `@`, `Status`, `Updated_At`).
+
+### Canonical `New` vs. `Old` Pool Rule
+- **`New` (`pool = "new"`):** Cell is **empty** OR starts with **`SKIPPED`**.
+- **`Old` (`pool = "old"`):** Cell starts with **`CORRECT`**, **`INCORRECT`**, or **`FIXED`**.
+- A `SKIPPED` response in a new CBT never overwrites an existing `CORRECT`, `INCORRECT`, or `FIXED` cell.
+
+### Studio Sidebar (4 Tabs)
+- **`Import Qs`:** Defaults to **`QBANK-2027`** with `27-` prefixed `Q_ID`s.
+- **`Export` & `Attach`:** Scans/routes across both `QBANK-2026` and `QBANK-2027` via `sheetName` + `qId`.
+- **`Notes`:** Upload/update `REVISION-NOTES` via **Guided Form** (cascading dropdowns) or **JSON Batch** (auto-chunked at 45,000 chars per part).
