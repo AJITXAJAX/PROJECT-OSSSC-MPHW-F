@@ -771,14 +771,24 @@
     renderUnitsFor("selUnitSubj", "selUnitOnly");
   }
 
+  function naturalSortMixedLast(a, b) {
+    const sa = String(a || "").trim();
+    const sb = String(b || "").trim();
+    const aMix = /^mixed$/i.test(sa);
+    const bMix = /^mixed$/i.test(sb);
+    if (aMix !== bMix) return aMix ? 1 : -1;
+    return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: "base" });
+  }
+
   function renderUnitsFor(subjId, unitId, afterCb) {
     const sub = allSubjects().find((s) => s.subject === el(subjId)?.value);
     const uNode = el(unitId);
     if (!uNode) return;
-    const units = sub && Array.isArray(sub.units) ? sub.units : [];
+    const units = (sub && Array.isArray(sub.units) ? sub.units.slice() : []).sort((a, b) => naturalSortMixedLast(a.unit, b.unit));
     const prev = uNode.value;
     uNode.innerHTML = `<option value="">All Units</option>` + units.map((u) => `<option value="${esc(u.unit)}">${esc(u.unit)} (${u.total} Qs, ${u.unattempted} new)</option>`).join("");
     if (prev && units.some((u) => u.unit === prev)) uNode.value = prev;
+    window.M3Select?.sync(uNode);
     if (typeof afterCb === "function") afterCb();
   }
 
@@ -787,8 +797,9 @@
     const un = sub ? (sub.units || []).find((u) => u.unit === el(unitId)?.value) : null;
     const cNode = el(topicId);
     if (!cNode) return;
-    const contents = un && Array.isArray(un.contents) ? un.contents : [];
+    const contents = (un && Array.isArray(un.contents) ? un.contents.slice() : []).sort((a, b) => naturalSortMixedLast(a.content, b.content));
     cNode.innerHTML = `<option value="">All Contents</option>` + contents.map((c) => `<option value="${esc(c.content)}">${esc(c.content)} (${c.total} Qs, ${c.unattempted} new)</option>`).join("");
+    window.M3Select?.sync(cNode);
   }
 
   function renderSectionCards() {
@@ -1982,7 +1993,9 @@
     }
     const metricKey = (opts && opts.metricKey) || "subj";
     const cutoff = getCutoffPct();
-    let activeMetric = perfMetricModes[metricKey] === "acc" ? "acc" : "net";
+    // v37: Net Score % toggle retired — default cleanly to Accuracy %
+    let activeMetric = "acc";
+    perfMetricModes[metricKey] = "acc";
 
     const renderRowsHtml = (metric) => {
       const sorted = sortPerfPoints(points, metricKey);
@@ -2020,10 +2033,6 @@
 
     host.innerHTML = `
       <div class="metric-seg-bar">
-        <div class="metric-seg" role="tablist" aria-label="Select chart metric">
-          <button type="button" class="metric-seg-btn ${activeMetric === "net" ? "active" : ""}" data-metric="net" role="tab" aria-selected="${activeMetric === "net"}">${CHECK_ICON_SVG}<span>Net Score %</span></button>
-          <button type="button" class="metric-seg-btn ${activeMetric === "acc" ? "active" : ""}" data-metric="acc" role="tab" aria-selected="${activeMetric === "acc"}">${CHECK_ICON_SVG}<span>Accuracy %</span></button>
-        </div>
         <div class="hb-legend-inline">
           <span class="hb-target-chip"><span class="hb-target-swatch" aria-hidden="true"></span>${fmtNum(cutoff)}% Target</span>
           <span class="hb-target-chip"><span class="hb-pass-dot" aria-hidden="true"></span>&ge; ${fmtNum(cutoff)}%</span>
@@ -2607,9 +2616,10 @@
     if (el("perfXpSplitSub")) el("perfXpSplitSub").textContent = `Bank: ${fmtNum(bankXp)} • Skill: ${fmtNum(skillXp)}`;
     if (el("skillXpBadge")) el("skillXpBadge").textContent = `${fmtNum(skillXp)} Skill XP`;
 
-    // Solving Speed & Time Efficiency
-    const hasTimed = Number(s.timedQs) > 0;
-    if (el("perfTimedCountPill")) el("perfTimedCountPill").textContent = `${s.timedQs || 0} Timed Qs`;
+    // Solving Speed & Time Efficiency (defensive guard against stale Date coercion)
+    const timedQs = (Number.isFinite(Number(s.timedQs)) && Number(s.timedQs) >= 0 && Number(s.timedQs) < 1e7) ? Math.round(Number(s.timedQs)) : 0;
+    const hasTimed = timedQs > 0;
+    if (el("perfTimedCountPill")) el("perfTimedCountPill").textContent = `${timedQs} Timed Qs`;
     if (el("perfSpeedHint")) {
       el("perfSpeedHint").textContent = hasTimed
         ? `Measured strictly from timed CBT questions (Target: ${cbtPerQSec}s / Q). Unmeasured historical Form rows are excluded.`
@@ -2622,16 +2632,17 @@
     if (el("perfOvertimeCountSub")) el("perfOvertimeCountSub").textContent = `${s.overtimeQs || 0} Qs > 60s`;
     if (el("perfRushedWrong")) el("perfRushedWrong").textContent = hasTimed ? String(s.rushedWrongQs || 0) : "—";
 
-    // Populate Subject/Unit dropdowns
-    const subjNames = Array.from(new Set(Object.keys(s.subjectBreakdown || {}).map((x) => cleanMixedLabel(x, "Mixed")).filter((x) => x !== "Mixed"))).sort();
+    // Populate Subject/Unit dropdowns (natural numeric order, Mixed last)
+    const subjNames = Array.from(new Set(Object.keys(s.subjectBreakdown || {}).map((x) => cleanMixedLabel(x, "Mixed")).filter((x) => x !== "Mixed"))).sort(naturalSortMixedLast);
     ["perfUnitSubjFilter", "perfContSubjFilter"].forEach((id) => {
       const node = el(id);
       if (!node) return;
       const cur = node.value;
       node.innerHTML = `<option value="">All Subjects</option>` + subjNames.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
       if (cur && subjNames.includes(cur)) node.value = cur;
+      window.M3Select?.sync(node);
     });
-    const contUnits = Array.from(new Set((data.contentBreakdown || []).map((c) => cleanMixedLabel(c.unit, "Mixed")).filter((x) => x !== "Mixed"))).sort();
+    const contUnits = Array.from(new Set((data.contentBreakdown || []).map((c) => cleanMixedLabel(c.unit, "Mixed")).filter((x) => x !== "Mixed"))).sort(naturalSortMixedLast);
     if (el("perfContUnitFilter")) {
       const curU = el("perfContUnitFilter").value;
       el("perfContUnitFilter").innerHTML = `<option value="">All Units</option>` + contUnits.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
@@ -3049,10 +3060,11 @@
       }
     }
 
-    // Capture FLIP vertical offsets before re-rendering
+    // Capture FLIP vertical offsets before re-rendering (desktop rows + mobile cards)
     const prevTops = {};
-    document.querySelectorAll("#lbTableBody [data-student-id]").forEach((tr) => {
-      prevTops[tr.dataset.studentId] = tr.getBoundingClientRect().top;
+    document.querySelectorAll("#lbTableBody [data-student-id], #lbMobileList [data-student-id]").forEach((node) => {
+      const key = `${node.tagName}:${node.dataset.studentId}`;
+      prevTops[key] = node.getBoundingClientRect().top;
     });
 
     const withFlags = lbRows.map((r) => {
@@ -3227,7 +3239,8 @@
           ? `${fmtNum(r.avgSecPerQ)}s/Q (${r.timedQsCount}Q)`
           : "Untimed";
         const rankLbl = r.isRanked ? `#${r.displayRank}` : "— Unranked";
-        return `<article class="lb-m-card ${r.isCurrentUser ? "is-you" : ""}" data-lb-row>
+        const sid = esc(r.maskedId || r.studentName);
+        return `<article class="lb-m-card ${r.isCurrentUser ? "is-you" : ""}" data-lb-row data-student-id="${sid}">
           <div class="lb-m-top">
             <div>
               <div class="title-small"><span class="tabular">${esc(rankLbl)}</span> &nbsp;${esc(r.studentName)}${r.isCurrentUser ? `<span class="lb-you-tag">You</span>` : ""}</div>
@@ -3245,39 +3258,43 @@
       }).join("") || `<div class="empty-state">No active students ranked yet.</div>`;
     }
 
-    // 4. FLIP Row Reorder + Motion.dev Choreographed Animations
-    if (!prefersReducedMotion()) {
-      getMotion().then((m) => {
-        if (!m || !m.animate) return;
-        document.querySelectorAll("#lbTableBody [data-student-id]").forEach((tr) => {
-          const sid = tr.dataset.studentId;
-          if (prevTops[sid] === undefined) return;
-          const deltaY = prevTops[sid] - tr.getBoundingClientRect().top;
-          if (Math.abs(deltaY) > 1) {
-            m.animate(tr, { transform: [`translateY(${deltaY}px)`, "translateY(0px)"] }, { type: "spring", stiffness: 380, damping: 30 })
-              .finished.then(() => { tr.style.transform = ""; }).catch(() => {});
-          }
-        });
-      });
-    }
-
-    // 4. Motion.dev Staggered Podium, Row & Standing Progress Bar Animations
+    // 4. FLIP Row/Card Reorder (Desktop Table + Mobile Cards) + Motion.dev Celebration
     const barNodes = document.querySelectorAll("#lbStandingCard [data-bar-pct]");
     if (prefersReducedMotion()) {
       barNodes.forEach((b) => { b.style.width = `${b.dataset.barPct}%`; });
       return;
     }
 
+    if (standing && standing.classList.contains("show")) {
+      window.PortalFX?.enter(standing, { y: 8, duration: 0.28 });
+    }
+
     getMotion().then((m) => {
-      if (m && m.animate && m.stagger) {
-        const order = ["2", "3", "1"].map((rk) => pod?.querySelector(`[data-pod-rank="${rk}"]`)).filter(Boolean);
-        if (order.length) {
-          m.animate(order, { opacity: [0, 1], transform: ["translateY(18px)", "translateY(0px)"] }, { duration: 0.42, delay: m.stagger(0.08) })
-            .finished.then(() => { order.forEach((elNode) => { elNode.style.transform = ""; }); }).catch(() => {});
+      if (m && m.animate) {
+        document.querySelectorAll("#lbTableBody [data-student-id], #lbMobileList [data-student-id]").forEach((node) => {
+          const key = `${node.tagName}:${node.dataset.studentId}`;
+          if (prevTops[key] === undefined) return;
+          const deltaY = prevTops[key] - node.getBoundingClientRect().top;
+          if (Math.abs(deltaY) > 1) {
+            m.animate(node, { transform: [`translateY(${deltaY}px)`, "translateY(0px)"] }, { type: "spring", stiffness: 380, damping: 30 })
+              .finished.then(() => { node.style.transform = ""; }).catch(() => {});
+          }
+        });
+
+        const p2 = pod?.querySelector(`[data-pod-rank="2"]`);
+        const p3 = pod?.querySelector(`[data-pod-rank="3"]`);
+        const p1 = pod?.querySelector(`[data-pod-rank="1"]`);
+        if (p2) m.animate(p2, { opacity: [0, 1], transform: ["translateY(20px) scale(0.96)", "translateY(0px) scale(1)"] }, { duration: 0.4, delay: 0.06 }).finished.then(() => { p2.style.transform = ""; }).catch(() => {});
+        if (p3) m.animate(p3, { opacity: [0, 1], transform: ["translateY(20px) scale(0.96)", "translateY(0px) scale(1)"] }, { duration: 0.4, delay: 0.13 }).finished.then(() => { p3.style.transform = ""; }).catch(() => {});
+        if (p1) {
+          m.animate(p1, { opacity: [0, 1], transform: ["translateY(24px) scale(0.93)", "translateY(0px) scale(1)"] }, { type: "spring", stiffness: 300, damping: 20, delay: 0.20 })
+            .finished.then(() => { p1.style.transform = ""; }).catch(() => {});
+          setTimeout(() => window.PortalFX?.burst?.(p1.querySelector(".lb-pod-badge") || p1, "correct"), 320);
         }
+
         const rows = document.querySelectorAll("#tab-ranks [data-lb-row]");
-        if (rows.length) {
-          m.animate(rows, { opacity: [0, 1], transform: ["translateY(10px)", "translateY(0px)"] }, { duration: 0.3, delay: m.stagger(0.04) })
+        if (rows.length && m.stagger) {
+          m.animate(rows, { opacity: [0, 1], transform: ["translateY(10px)", "translateY(0px)"] }, { duration: 0.28, delay: m.stagger(0.035) })
             .finished.then(() => { rows.forEach((rNode) => { rNode.style.transform = ""; }); }).catch(() => {});
         }
         barNodes.forEach((b) => {
