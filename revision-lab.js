@@ -77,7 +77,8 @@
     const attrs = opts.attrs || "";
     const tag = opts.staticCard ? "div" : "button";
     const typeAttr = opts.staticCard ? "" : ' type="button"';
-    const cls = `rev-progress-card ${tier}${opts.active ? " is-active" : ""}${opts.compact ? " is-compact" : ""}${opts.staticCard ? " is-static" : ""}`;
+    const parentCls = opts.parentLevel ? ` rev-parent-card rev-parent-${opts.parentLevel}` : "";
+    const cls = `rev-progress-card ${tier}${opts.active ? " is-active" : ""}${opts.compact ? " is-compact" : ""}${opts.staticCard ? " is-static" : ""}${parentCls}`;
     const chev = opts.staticCard ? "" : `<span class="rev-prog-chev" aria-hidden="true">›</span>`;
     const badge = opts.badge ? `<span class="rev-code-badge">${esc(opts.badge)}</span>` : "";
     const pills = opts.pillsHtml ? `<div class="rev-prog-pills">${opts.pillsHtml}</div>` : "";
@@ -268,7 +269,8 @@
           title: c.content,
           pct: c.progressPct,
           staticCard: true,
-          badge: "Content",
+          parentLevel: "content",
+          badge: "CONTENT",
           meta: `${c.solvedCorrect2027} / ${c.total2027} solved (QBANK-2027) • ${c.incorrect2027 || 0} wrong • ${fmtNum(c.progressPct)}% mastered`
         }) +
         `<div class="rev-action-grid">
@@ -304,9 +306,11 @@
           title: u.unit,
           pct: u.progressPct,
           staticCard: true,
-          badge: "Unit",
+          parentLevel: "unit",
+          badge: "UNIT",
           meta: `${(u.contents || []).length} Contents • ${u.solvedCorrect2027}/${u.total2027} Qs (2027) • ${u.notesCount || 0} Notes`
         }) +
+        `<div class="rev-list-heading">Contents in ${esc(u.unit)} (${(u.contents || []).length})</div>` +
         `<div class="rev-list-stack">` +
         (u.contents || []).map((c, idx) => {
           const pills = [];
@@ -341,9 +345,11 @@
           title: s.subject,
           pct: s.progressPct,
           staticCard: true,
-          badge: "Subject",
+          parentLevel: "subject",
+          badge: "SUBJECT",
           meta: `${(s.units || []).length} Units • ${s.solvedCorrect2027}/${s.total2027} Qs (2027) • ${s.notesCount || 0} Notes`
         }) +
+        `<div class="rev-list-heading">Units in ${esc(s.subject)} (${(s.units || []).length})</div>` +
         `<div class="rev-list-stack">` +
         (s.units || []).map((u, idx) => progressCardHtml({
           title: u.unit,
@@ -712,10 +718,9 @@
     const solWrap = $("pracSolutionWrap");
     if (ans) {
       banner.className = `ut-result-banner show ${ans.isCorrect ? "ok" : "err"}`;
-      const prevEarned = q.prevStatus === "CORRECT" || q.prevStatus === "FIXED";
       banner.textContent = ans.isCorrect
-        ? (prevEarned ? `Correct! (+0 already earned) • ${fmtMMSS(ans.timeSec)}` : `Correct! +1 mark earned • ${fmtMMSS(ans.timeSec)}`)
-        : `Incorrect (−0.25 mark deducted) — Correct option is ${q.correctLetter}.`;
+        ? `Correct! +0 marks • +10 XP • ${fmtMMSS(ans.timeSec)}`
+        : `Incorrect — +0 marks • +2 XP (Correct: ${q.correctLetter})`;
       const fmtSol = typeof bridge().formatSolutionHtml === "function"
         ? bridge().formatSolutionHtml(q.solution, q.correctLetter)
         : `<div class="sol-text">${esc(q.solution || "No explanation attached yet.")}</div>`;
@@ -908,11 +913,11 @@
         const estNeg = Math.round(s.incorrect * 0.25 * 100) / 100;
         sd = { newlyEarnedCount: estNew, alreadyEarnedCorrectCount: estRep, wrongCount: s.incorrect, negPenaltyDeducted: estNeg, netDelta: Math.round((estNew - estNeg) * 100) / 100 };
       }
-      const d = Number(sd.netDelta) || 0;
-      ldEl.textContent = `${d < 0 ? "−" : (d > 0 ? "+" : "")}${fmtNum(Math.abs(d))}`;
-      ldEl.classList.toggle("is-neg", d < 0);
-      if (ldTile) ldTile.classList.toggle("is-neg-tile", d < 0);
-      ldSub.textContent = `+${sd.newlyEarnedCount} new • ${sd.alreadyEarnedCorrectCount} repeat (+0) • −${fmtNum(sd.negPenaltyDeducted)} wrong`;
+      const xpTotal = sd && sd.xpEarned !== undefined ? Number(sd.xpEarned) : ((s.correct * 10) + (s.incorrect * 2));
+      ldEl.textContent = `+${fmtNum(xpTotal)} XP`;
+      ldEl.classList.remove("is-neg");
+      if (ldTile) ldTile.classList.remove("is-neg-tile");
+      ldSub.textContent = `+0 exam marks • ${s.correct} right / ${s.incorrect} wrong`;
     }
 
     $("prProgressWrap").innerHTML = progressCardHtml({

@@ -89,3 +89,21 @@
 - **`Marks`**: Sorted by unified lifetime `Net Marks` (DESC), tie-break `Unique Earned`, `Accuracy %`, `Avg Pace`.
 - **`Accuracy`**: Sorted by all-channel `Accuracy %` (DESC), tie-break `Total Attempted`, `Net Marks`.
 - **`Speed`**: Sorted by timed CBT `Avg Sec / Q` (ASC); requires `>= MIN_TIMED_QS_FOR_SPEED_RANK` (config in `STUDENTS!G:H`, default `1`). Untimed students stay unranked (`—`) below the podium.
+
+---
+
+## Update (v32): Fresh-Only Marks + Universal XP + 9-Tab Schema + 4-Mode Leaderboard + Skill Lab
+
+### 9 Essential Google Sheet Tabs
+`PERFORMANCE` (`A:AA`), `STUDENTS` (`A:E` + `G:H` config incl. XP rates), `SYLLABUS-TRACKER` (`A:O`), `ATTEMPT-LOG` (`A:AA`), `QUESTION-LOG` (`A:R`), `QBANK-2026`, `QBANK-2027`, `REVISION-NOTES` (`A:J`), and **`SKILL-XP-LOG` (`A:J`)**.
+
+### Fresh-Only Marks & Universal XP Model
+- **Marks (`+1` / `−0.25`, negative allowed):** Earned/lost **only once** on a question's **fresh graded attempt** (latched as sticky `| F:C` or `| F:W` in `RESP::<RollNo>`). Reattempts in CBT, Error Lab retries, and Revision Lab Practice earn **`0` marks** (never deduct `−0.25`!).
+- **Revision Lab Practice (`P:1`):** Advances `QBANK-2027` progress bars without latching `F:C`/`F:W` or affecting exam marks.
+- **Universal XP (configurable in `STUDENTS!G:H`):**
+  - `XP_QBANK_CORRECT = 10` | `XP_QBANK_INCORRECT = 2` | `XP_ERROR_FIXED_BONUS = 5`
+  - `XP_SKILL_CORRECT = 5` | `XP_SKILL_WRONG = 1`
+- **`SKILL-XP-LOG` (`A:J`):** Tracks Mental Math & English Mastery sprints (`recordSkillXp`, idempotent on `Session ID`). Never alters exam marks, Q-Bank attempts, accuracy, or timed pace.
+
+### 4-Mode Class Leaderboard
+`Marks` | `XP` | `Accuracy` | `Speed` — exact 8 columns: `Rank`, `Student`, `Attempts`, `Errors Fixed`, `Net Marks` (`<right>/<total> right • <wrong> wrong`), `XP`, `Avg Accuracy`, `Avg Pace`.

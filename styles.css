@@ -1189,13 +1189,13 @@ select.search-input {
   }
 }
 
-/* Sliding Segmented Button (3 Equal Modes: Marks | Accuracy | Speed) */
+/* Sliding Segmented Button (4 Equal Modes: Marks | XP | Accuracy | Speed) */
 .lb-segmented {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   width: 100%;
-  max-width: 390px;
+  max-width: 440px;
   min-height: 48px;
   padding: 4px;
   border-radius: var(--md-sys-shape-full);
@@ -1208,7 +1208,7 @@ select.search-input {
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc((100% - 8px) / 3);
+  width: calc((100% - 8px) / 4);
   border-radius: var(--md-sys-shape-full);
   background: var(--md-sys-color-primary-container);
   pointer-events: none;
@@ -1838,24 +1838,16 @@ select.search-input {
 @media (min-width: 600px) {
   .hb-row {
     display: grid;
-    grid-template-columns: minmax(180px, 270px) minmax(0, 1fr) 56px;
+    grid-template-columns: minmax(190px, 280px) minmax(0, 1fr) minmax(68px, auto);
     align-items: center;
-    gap: 14px;
-    padding: 9px 10px;
+    gap: 16px;
+    padding: 10px 12px;
   }
-  .hb-head {
-    display: contents;
-  }
-  .hb-label-col {
-    min-width: 0;
-  }
-  .hb-val {
-    order: 3;
-    text-align: right;
-  }
-  .hb-track-wrap {
-    order: 2;
-  }
+  .hb-head { display: contents; }
+  .hb-label-col { order: 1; min-width: 0; }
+  .hb-track-wrap { order: 2; width: 100%; }
+  .hb-val-wrap { order: 3; justify-self: end; }
+  .hb-val { text-align: right; }
 }
 
 /* Horizontal Shimmer Chart Skeleton */
@@ -2802,4 +2794,118 @@ body.modal-open {
 
 @media (prefers-reduced-motion: reduce) {
   .rev-prog-fill { transition: none !important; }
+}
+
+/* ==================== v32: 6-TAB MOBILE NAV (360px SAFE) ==================== */
+@media (max-width: 599px) {
+  .m3-nav { padding: 0 2px env(safe-area-inset-bottom, 0); }
+  .m3-nav-btn { flex: 1 1 0; min-width: 0; padding: 5px 1px; gap: 2px; min-height: 48px; }
+  .m3-nav-pill { width: 44px; height: 28px; }
+  .m3-nav-pill svg { width: 20px; height: 20px; }
+  .m3-nav-label { font-size: 9.5px; line-height: 12px; letter-spacing: 0.01em; }
+}
+
+/* ==================== v32: DISTINCT REVISION LAB PARENT HEADERS ==================== */
+.rev-parent-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.rev-parent-card .rev-prog-title {
+  font-size: 16.5px;
+}
+.rev-parent-subject {
+  background: var(--md-sys-color-primary-container);
+  border-color: var(--md-sys-color-primary);
+  border-left: 4px solid var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary-container);
+}
+.rev-parent-subject .rev-code-badge {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.rev-parent-unit {
+  background: var(--md-sys-color-tertiary-container);
+  border-color: var(--md-sys-color-tertiary);
+  border-left: 4px solid var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+.rev-parent-unit .rev-code-badge {
+  background: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary);
+}
+.rev-parent-content {
+  background: var(--md-sys-color-primary-container);
+  border-color: var(--md-sys-color-primary);
+  border-left: 4px solid var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary-container);
+}
+.rev-parent-content .rev-code-badge {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.rev-parent-card .rev-prog-meta {
+  color: inherit;
+  opacity: 0.85;
+}
+.rev-parent-card .rev-prog-fill {
+  opacity: 0.22;
+}
+.rev-list-heading {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--md-sys-color-on-surface-variant);
+  margin: 14px 2px 2px;
+}
+.rev-progress-card:not(.rev-parent-card) {
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+/* ==================== v32: SKILL LAB TRAINERS ==================== */
+.skill-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.skill-switcher {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.skill-frame-wrap {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.skill-frame-wrap iframe {
+  display: block;
+  width: 100%;
+  min-height: 78vh;
+  border: 0;
+  background: transparent;
+}
+.skill-frame-wrap.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  border-radius: 0;
+  border: 0;
+}
+.skill-frame-wrap.is-fullscreen iframe {
+  min-height: 100dvh;
+  height: 100vh;
+}
+@keyframes lbPulseCell {
+  0% { background-color: var(--md-sys-color-primary-container); }
+  100% { background-color: transparent; }
+}
+.lb-pulse-cell {
+  animation: lbPulseCell 520ms var(--md-sys-motion-easing);
 }

@@ -14,8 +14,8 @@
       }
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=31" />
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="m3-tokens.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -72,6 +72,12 @@
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>
           </span>
           <span class="m3-nav-label">Revision</span>
+        </button>
+        <button type="button" class="m3-nav-btn" data-tab="skills">
+          <span class="m3-nav-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </span>
+          <span class="m3-nav-label">Skill Lab</span>
         </button>
       </nav>
 
@@ -242,44 +248,49 @@
         <div id="tab-performance" class="tab-pane">
           <div class="perf-kpi-grid" id="perfSummaryGrid">
             <div class="kpi-tile primary">
-              <span class="kpi-label">Total Score (Net Marks)</span>
+              <span class="kpi-label">Net Marks</span>
               <span class="kpi-value tabular" id="perfNetMarks">0</span>
-              <span class="kpi-sub tabular" id="perfMaxMarksSub">out of 0 max &bull; 0 tests</span>
+              <span class="kpi-sub tabular" id="perfMaxMarksSub">+0 gained / &minus;0 lost</span>
             </div>
             <div class="kpi-tile">
-              <span class="kpi-label">Net Score %</span>
-              <span class="kpi-value tabular" id="perfNetScorePct">0%</span>
-              <span class="kpi-sub">Normalized (+1 / &minus;0.25)</span>
-            </div>
-            <div class="kpi-tile success">
-              <span class="kpi-label">Accuracy %</span>
-              <span class="kpi-value tabular" id="perfAccuracyPct">0%</span>
-              <span class="kpi-sub">Correct / Attempted</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Question Attempts</span>
-              <span class="kpi-value tabular" id="perfAttempted">0</span>
-              <span class="kpi-sub tabular" id="perfAttemptedSub">0 right / 0 wrong</span>
+              <span class="kpi-label">Database Questions</span>
+              <span class="kpi-value tabular" id="perfBankTotalQs">0</span>
+              <span class="kpi-sub tabular" id="perfBankSplitSub">2026: 0 &bull; 2027: 0</span>
             </div>
             <div class="kpi-tile success">
               <span class="kpi-label">Correct (+1)</span>
               <span class="kpi-value tabular" id="perfCorrect">0</span>
-              <span class="kpi-sub">Right answers</span>
+              <span class="kpi-sub tabular" id="perfMarksGainedSub">+0 marks gained &bull; fresh</span>
             </div>
             <div class="kpi-tile error">
-              <span class="kpi-label">Incorrect / Neg. Lost</span>
+              <span class="kpi-label">Incorrect (&minus;0.25)</span>
               <span class="kpi-value tabular" id="perfIncorrect">0</span>
-              <span class="kpi-sub tabular" id="perfNegLostSub">&minus;0 marks lost</span>
+              <span class="kpi-sub tabular" id="perfNegLostSub">&minus;0 marks lost &bull; fresh</span>
             </div>
             <div class="kpi-tile warning">
-              <span class="kpi-label">Skipped (In Tests)</span>
+              <span class="kpi-label">Skipped / New</span>
               <span class="kpi-value tabular" id="perfSkipped">0</span>
-              <span class="kpi-sub">Left blank in tests</span>
+              <span class="kpi-sub">remaining in database</span>
             </div>
             <div class="kpi-tile">
-              <span class="kpi-label">Unique Bank Coverage</span>
-              <span class="kpi-value tabular" id="perfBankUnattempted">0 / 0</span>
-              <span class="kpi-sub tabular" id="perfCoverageSub">0 left &bull; 0% &bull; 0 fixed</span>
+              <span class="kpi-label">Total Attempts</span>
+              <span class="kpi-value tabular" id="perfAttempted">0</span>
+              <span class="kpi-sub tabular" id="perfAttemptedSub">0 correct / 0 incorrect</span>
+            </div>
+            <div class="kpi-tile success">
+              <span class="kpi-label">Avg Accuracy %</span>
+              <span class="kpi-value tabular" id="perfAccuracyPct">0%</span>
+              <span class="kpi-sub">across all fresh &amp; reattempts</span>
+            </div>
+            <div class="kpi-tile success">
+              <span class="kpi-label">Errors Corrected</span>
+              <span class="kpi-value tabular" id="perfErrorsFixed">0</span>
+              <span class="kpi-sub">fixed in Error Lab</span>
+            </div>
+            <div class="kpi-tile primary">
+              <span class="kpi-label">Total XP</span>
+              <span class="kpi-value tabular" id="perfTotalXp">0 XP</span>
+              <span class="kpi-sub tabular" id="perfXpSplitSub">Bank: 0 &bull; Skill: 0</span>
             </div>
           </div>
 
@@ -458,23 +469,15 @@
             <div class="lb-header">
               <div>
                 <h1 class="headline-small">Class Leaderboard</h1>
-                <p class="body-medium">1 mark once per unique Q &bull; &minus;0.25 per wrong attempt (all modes, can go negative) &bull; Privacy-masked IDs</p>
+                <p class="body-medium">Fresh attempts: +1 / &minus;0.25 &bull; Reattempts, Practice &amp; Skill Lab earn XP &bull; Privacy-masked IDs</p>
               </div>
 
-              <div class="lb-segmented lb-seg-3" role="tablist" aria-label="Leaderboard Sort">
+              <div class="lb-segmented lb-seg-4" role="tablist" aria-label="Leaderboard Sort">
                 <span class="lb-seg-indicator" id="lbSegIndicator" aria-hidden="true"></span>
-                <button type="button" class="lb-seg-btn active" data-lb-sort="marks" role="tab" aria-selected="true">
-                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Marks</span>
-                </button>
-                <button type="button" class="lb-seg-btn" data-lb-sort="accuracy" role="tab" aria-selected="false">
-                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Accuracy</span>
-                </button>
-                <button type="button" class="lb-seg-btn" data-lb-sort="speed" role="tab" aria-selected="false">
-                  <svg class="lb-seg-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Speed</span>
-                </button>
+                <button type="button" class="lb-seg-btn active" data-lb-sort="marks" role="tab" aria-selected="true"><span>Marks</span></button>
+                <button type="button" class="lb-seg-btn" data-lb-sort="xp" role="tab" aria-selected="false"><span>XP</span></button>
+                <button type="button" class="lb-seg-btn" data-lb-sort="accuracy" role="tab" aria-selected="false"><span>Accuracy</span></button>
+                <button type="button" class="lb-seg-btn" data-lb-sort="speed" role="tab" aria-selected="false"><span>Speed</span></button>
               </div>
             </div>
             <p class="label-small" id="lbSpeedHint" style="display:none; color:var(--md-sys-color-on-surface-variant); margin:-6px 0 12px;"></p>
@@ -485,7 +488,7 @@
             <div class="table-wrap lb-table-wrap">
               <table class="m3-table">
                 <thead>
-                  <tr><th>Rank</th><th>Student</th><th>Tests</th><th>Right / Wrong</th><th>Net Marks</th><th>Net %</th><th>Acc %</th><th>Avg Pace</th></tr>
+                  <tr><th>Rank</th><th>Student</th><th>Attempts</th><th>Errors Fixed</th><th>Net Marks</th><th>XP</th><th>Avg Accuracy</th><th>Avg Pace</th></tr>
                 </thead>
                 <tbody id="lbTableBody"></tbody>
               </table>
@@ -512,6 +515,31 @@
           <section class="surface-card">
             <div id="revBreadcrumb" class="rev-breadcrumb"></div>
             <div id="revLabBody"></div>
+          </section>
+        </div>
+
+        <!-- ==================== TAB 6: SKILL LAB (XP-ONLY TRAINERS) ==================== -->
+        <div id="tab-skills" class="tab-pane">
+          <section class="surface-card" style="padding:16px;">
+            <div class="skill-toolbar" style="margin-bottom:12px;">
+              <div>
+                <h1 class="headline-small">Skill Lab</h1>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+                  <span class="tonal-pill primary tabular" id="skillXpBadge">0 Skill XP</span>
+                  <span class="tonal-pill">XP Only &bull; No Exam Marks or Q-Bank Attempts Affected</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <div class="skill-switcher" role="tablist" aria-label="Skill Trainer">
+                  <button type="button" class="chip-btn active" data-skill-src="trainers/mental-math.html">Mental Math (1-Min)</button>
+                  <button type="button" class="chip-btn" data-skill-src="trainers/english-mastery.html">English Mastery (5-Min)</button>
+                </div>
+                <button type="button" class="btn btn-outlined btn-compact" id="skillFullscreenBtn">Fullscreen</button>
+              </div>
+            </div>
+            <div class="skill-frame-wrap" id="skillFrameWrap">
+              <iframe id="skillTrainerFrame" title="Skill Trainer" loading="lazy"></iframe>
+            </div>
           </section>
         </div>
       </main>
@@ -904,8 +932,8 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=31"></script>
-  <script src="revision-lab.js?v=31"></script>
+  <script src="app.js?v=32"></script>
+  <script src="revision-lab.js?v=32"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

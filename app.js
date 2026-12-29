@@ -14,7 +14,7 @@
     student: "ossscStudentV5",
     syllabusCache: "ossscSyllabusCacheV5",
     syllabusMeta: "ossscSyllabusMetaV1",
-    portalCachePrefix: "ossscPortalCacheV1_",
+    portalCachePrefix: "ossscPortalCacheV2_",
     pendingQueue: "ossscPendingSyncV5",
     errorBatch: "ossscPendingErrorBatchV1"
   };
@@ -312,6 +312,9 @@
     }
     if (tab === "revision" && window.RevisionLab && typeof window.RevisionLab.open === "function") {
       window.RevisionLab.open();
+    }
+    if (tab === "skills") {
+      initSkillLabIfNeeded();
     }
   }
 
@@ -1138,11 +1141,13 @@
         syncEl.className = "tonal-pill success";
         if (res && res.sessionDelta) {
           const sd = res.sessionDelta;
-          const sign = sd.netDelta >= 0 ? "+" : "−";
-          syncEl.textContent = `Synced ✓ • Net Δ ${sign}${fmtNum(Math.abs(sd.netDelta))}`;
+          const xp = Number(sd.xpEarned) || 0;
+          const nd = Number(sd.netDelta) || 0;
+          const ndTxt = `${nd < 0 ? "−" : (nd > 0 ? "+" : "")}${fmtNum(Math.abs(nd))}`;
+          syncEl.textContent = `Synced ✓ • Fresh ${ndTxt} • +${xp} XP`;
           const metaEl = el("resMeta");
           if (metaEl) {
-            metaEl.textContent += ` • +${sd.newlyEarnedCount} new • ${sd.alreadyEarnedCorrectCount} repeat (+0) • −${fmtNum(sd.negPenaltyDeducted)} wrong`;
+            metaEl.textContent += ` • Fresh: +${sd.freshCorrectCount || 0} / −${sd.freshWrongCount || 0} • Reattempts: ${((sd.reattCorrectCount || 0) + (sd.reattWrongCount || 0))} (XP only)`;
           }
         } else {
           syncEl.textContent = "Synced ✓";
@@ -1809,13 +1814,11 @@
         const banner = el("untimedResultBanner");
         if (banner) {
           banner.className = "ut-result-banner " + (isCorrect ? "is-correct" : "is-wrong");
-          const wasEarned = Boolean(item.alreadyEarned);
           banner.textContent = isCorrect
-            ? (wasEarned
-                ? `Correct! (+0 — 1 mark already earned for this question)`
-                : `Correct! +1 mark earned. (${reattemptTimeSec}s)`)
-            : `Incorrect (−0.25 mark deducted). Review the solution carefully.`;
-          if (isCorrect) item.alreadyEarned = true;
+            ? (wasUnsolved
+                ? `Fixed! +0 exam marks • +15 XP (10 + 5 fix bonus) • ${reattemptTimeSec}s`
+                : `Correct! +0 exam marks • +10 XP • ${reattemptTimeSec}s`)
+            : `Incorrect — +0 exam marks (no penalty) • +2 XP. Review the solution below.`;
           banner.style.display = "block";
         }
 
@@ -2492,45 +2495,47 @@
     }
   }
 
-  /* ---------- Performance Analytics ---------- */
+  /* ---------- Performance Analytics (Simplified v32: Fresh-Only Marks + XP) ---------- */
   function renderPerformanceFromData(data) {
     if (!data) return;
     const s = data.summary || {};
-    const bankTot = Number(s.bankTotalQs) || Number(catalog.totals?.total || 0);
-    const hasUniqueSeen = s.uniqueBankSeen !== undefined && s.uniqueBankSeen !== null && Number(s.bankTotalQs) > 0;
-    const fallbackUnatt = Number(catalog.totals?.unattempted || 0);
-    const bankSeen = hasUniqueSeen ? Number(s.uniqueBankSeen) : Math.max(0, bankTot - fallbackUnatt);
-    const bankUnatt = hasUniqueSeen ? Number(s.uniqueBankUnattempted) : Math.max(0, bankTot - bankSeen);
-    const totalQAttempts = Number(s.totalQAttempts !== undefined ? s.totalQAttempts : s.totalQs) || 0;
-    const repeatQ = s.repeatQAttempts !== undefined ? Number(s.repeatQAttempts) : Math.max(0, totalQAttempts - bankSeen);
-    const abandoned = Number(s.abandonedTests) || 0;
-    const covPct = bankTot > 0 ? Math.min(100, (bankSeen / bankTot) * 100) : (Number(s.bankCoverage) || 0);
-
+    const bankTot = Number(s.totalBankQs || s.bankTotalQs) || Number(catalog.totals?.total || 0);
+    const b26 = Number(s.bank2026Total || catalog.totals?.bank2026Total || 0);
+    const b27 = Number(s.bank2027Total || catalog.totals?.bank2027Total || 0);
+    const bCorr = Number(s.bankCorrect) || 0;
+    const bInc = Number(s.bankIncorrect) || 0;
+    const bSkip = s.bankSkipped !== undefined ? Number(s.bankSkipped) : Math.max(0, bankTot - bCorr - bInc);
+    const mGain = Number(s.marksGained !== undefined ? s.marksGained : bCorr) || 0;
+    const mLost = Number(s.marksLost !== undefined ? s.marksLost : (bInc * 0.25)) || 0;
     const netNum = Number(s.netMarks) || 0;
-    const pctNum = Number(s.netScorePct) || 0;
-    const earnedN = Number(s.uniqueEarned) || 0;
-    el("perfNetMarks").textContent = netNum < 0 ? `−${fmtNum(Math.abs(netNum))}` : fmtNum(netNum);
-    el("perfNetMarks").classList.toggle("is-neg", netNum < 0);
-    el("perfMaxMarksSub").textContent = earnedN > 0 || Number(s.negPenalty) > 0
-      ? `Earned +${fmtNum(earnedN)} / −${fmtNum(s.negPenalty)} wrong • out of ${fmtNum(bankTot || s.maxMarks)} bank Qs`
-      : `out of ${fmtNum(s.maxMarks)} max • ${s.testsTaken || 0} tests${abandoned > 0 ? " • " + abandoned + " abandoned excl." : ""}`;
-    el("perfNetScorePct").textContent = `${pctNum < 0 ? "−" : ""}${fmtNum(Math.abs(pctNum))}%`;
-    el("perfNetScorePct").classList.toggle("is-neg", pctNum < 0);
-    if (el("perfAccuracyPct")) el("perfAccuracyPct").textContent = `${fmtNum(s.accuracy)}%`;
-    if (el("perfAttempted")) el("perfAttempted").textContent = fmtNum(s.attempted || 0);
-    if (el("perfAttemptedSub")) {
-      el("perfAttemptedSub").textContent = `${fmtNum(s.correct || 0)} right / ${fmtNum(s.incorrect || 0)} wrong (all modes)`;
+    const totAtt = Number(s.totalAttempts !== undefined ? s.totalAttempts : s.attempted) || 0;
+    const attCorr = Number(s.attemptsCorrect !== undefined ? s.attemptsCorrect : s.correct) || 0;
+    const attInc = Number(s.attemptsIncorrect !== undefined ? s.attemptsIncorrect : s.incorrect) || 0;
+    const avgAcc = Number(s.avgAccuracy !== undefined ? s.avgAccuracy : s.accuracy) || 0;
+    const errFixed = Number(s.errorsCorrected !== undefined ? s.errorsCorrected : s.errorsFixed) || 0;
+    const totalXp = Number(s.totalXp) || 0;
+    const bankXp = Number(s.bankXp) || 0;
+    const skillXp = Number(s.skillXp) || 0;
+
+    if (el("perfNetMarks")) {
+      el("perfNetMarks").textContent = netNum < 0 ? `−${fmtNum(Math.abs(netNum))}` : fmtNum(netNum);
+      el("perfNetMarks").classList.toggle("is-neg", netNum < 0);
     }
-    if (el("perfCorrect")) el("perfCorrect").textContent = fmtNum(s.correct || 0);
-    if (el("perfIncorrect")) el("perfIncorrect").textContent = fmtNum(s.incorrect || 0);
-    if (el("perfNegLostSub")) el("perfNegLostSub").textContent = `−${fmtNum(s.negPenalty)} marks lost`;
-    if (el("perfSkipped")) el("perfSkipped").textContent = fmtNum(s.unattempted || 0);
-    if (el("perfBankUnattempted")) el("perfBankUnattempted").textContent = bankTot > 0 ? `${fmtNum(bankSeen)} / ${fmtNum(bankTot)}` : "—";
-    if (el("perfCoverageSub")) {
-      el("perfCoverageSub").textContent = bankTot > 0
-        ? `${fmtNum(bankUnatt)} left • ${fmtNum(covPct)}% • ${s.errorsFixed || 0} fixed`
-        : `${fmtNum(s.bankCoverage)}% covered • ${s.errorsFixed || 0} fixed`;
-    }
+    if (el("perfMaxMarksSub")) el("perfMaxMarksSub").textContent = `+${fmtNum(mGain)} gained / −${fmtNum(mLost)} lost`;
+    if (el("perfBankTotalQs")) el("perfBankTotalQs").textContent = fmtNum(bankTot);
+    if (el("perfBankSplitSub")) el("perfBankSplitSub").textContent = `2026: ${fmtNum(b26)} • 2027: ${fmtNum(b27)}`;
+    if (el("perfCorrect")) el("perfCorrect").textContent = fmtNum(bCorr);
+    if (el("perfMarksGainedSub")) el("perfMarksGainedSub").textContent = `+${fmtNum(mGain)} marks gained • fresh`;
+    if (el("perfIncorrect")) el("perfIncorrect").textContent = fmtNum(bInc);
+    if (el("perfNegLostSub")) el("perfNegLostSub").textContent = `−${fmtNum(mLost)} marks lost • fresh`;
+    if (el("perfSkipped")) el("perfSkipped").textContent = fmtNum(bSkip);
+    if (el("perfAttempted")) el("perfAttempted").textContent = fmtNum(totAtt);
+    if (el("perfAttemptedSub")) el("perfAttemptedSub").textContent = `${fmtNum(attCorr)} correct / ${fmtNum(attInc)} incorrect`;
+    if (el("perfAccuracyPct")) el("perfAccuracyPct").textContent = `${fmtNum(avgAcc)}%`;
+    if (el("perfErrorsFixed")) el("perfErrorsFixed").textContent = fmtNum(errFixed);
+    if (el("perfTotalXp")) el("perfTotalXp").textContent = `${fmtNum(totalXp)} XP`;
+    if (el("perfXpSplitSub")) el("perfXpSplitSub").textContent = `Bank: ${fmtNum(bankXp)} • Skill: ${fmtNum(skillXp)}`;
+    if (el("skillXpBadge")) el("skillXpBadge").textContent = `${fmtNum(skillXp)} Skill XP`;
 
     // Solving Speed & Time Efficiency
     const hasTimed = Number(s.timedQs) > 0;
@@ -2892,10 +2897,10 @@
   function moveLbSegmentIndicator() {
     const ind = el("lbSegIndicator");
     if (!ind) return;
-    const xPct = lbSortKey === "speed" ? "200%" : (lbSortKey === "accuracy" ? "100%" : "0%");
+    const xPct = lbSortKey === "speed" ? "300%" : (lbSortKey === "accuracy" ? "200%" : (lbSortKey === "xp" ? "100%" : "0%"));
     getMotion().then((m) => {
       if (m && m.animate && m.spring) {
-        m.animate(ind, { transform: `translateX(${xPct})` }, { type: "spring", stiffness: 420, damping: 32 });
+        m.animate(ind, { transform: `translateX(${xPct})` }, { type: "spring", stiffness: 460, damping: 32 });
       } else {
         ind.style.transform = `translateX(${xPct})`;
       }
@@ -2954,7 +2959,7 @@
   }
 
   function renderLeaderboard() {
-    const mode = (lbSortKey === "accuracy" || lbSortKey === "speed") ? lbSortKey : "marks";
+    const mode = (lbSortKey === "xp" || lbSortKey === "accuracy" || lbSortKey === "speed") ? lbSortKey : "marks";
     const speedHint = el("lbSpeedHint");
     if (speedHint) {
       if (mode === "speed") {
@@ -2965,14 +2970,36 @@
       }
     }
 
+    // Capture FLIP vertical offsets before re-rendering
+    const prevTops = {};
+    document.querySelectorAll("#lbTableBody [data-student-id]").forEach((tr) => {
+      prevTops[tr.dataset.studentId] = tr.getBoundingClientRect().top;
+    });
+
     const withFlags = lbRows.map((r) => {
       const timedN = Number(r.timedQsCount) || 0;
       const avgS = Number(r.avgSecPerQ) || 0;
-      const totAtt = Number(r.totalAttempted !== undefined ? r.totalAttempted : ((Number(r.correct) || 0) + (Number(r.incorrect) || 0))) || 0;
+      const totAtt = Number(r.totalAttempts !== undefined ? r.totalAttempts : r.totalAttempted) || 0;
+      const attCorr = Number(r.attemptsCorrect !== undefined ? r.attemptsCorrect : r.correct) || 0;
+      const attInc = Number(r.attemptsIncorrect !== undefined ? r.attemptsIncorrect : r.incorrect) || 0;
+      const avgAcc = Number(r.avgAccuracy !== undefined ? r.avgAccuracy : r.accuracy) || 0;
+      const bCorr = Number(r.bankCorrect) || 0;
+      const bInc = Number(r.bankIncorrect) || 0;
+      const bTot = Number(r.totalBankQs || r.maxMarks) || 0;
+      const errFix = Number(r.errorsCorrected) || 0;
+      const totalXp = Number(r.totalXp) || 0;
       return Object.assign({}, r, {
         timedQsCount: timedN,
         avgSecPerQ: avgS,
-        totalAttempted: totAtt,
+        totalAttempts: totAtt,
+        attemptsCorrect: attCorr,
+        attemptsIncorrect: attInc,
+        avgAccuracy: avgAcc,
+        bankCorrect: bCorr,
+        bankIncorrect: bInc,
+        totalBankQs: bTot,
+        errorsCorrected: errFix,
+        totalXp,
         isSpeedEligible: r.isSpeedEligible !== undefined ? Boolean(r.isSpeedEligible) : (timedN >= lbMinTimedQs && avgS > 0),
         isAccuracyEligible: r.isAccuracyEligible !== undefined ? Boolean(r.isAccuracyEligible) : (totAtt > 0)
       });
@@ -2980,18 +3007,17 @@
 
     let rankCounter = 0;
     const sorted = withFlags.slice().sort((a, b) => {
+      if (mode === "xp") return (b.totalXp - a.totalXp) || (b.totalAttempts - a.totalAttempts) || (b.netMarks - a.netMarks);
       if (mode === "accuracy") {
         if (a.isAccuracyEligible !== b.isAccuracyEligible) return a.isAccuracyEligible ? -1 : 1;
-        return (b.accuracy - a.accuracy) || (b.totalAttempted - a.totalAttempted) || (b.netMarks - a.netMarks);
+        return (b.avgAccuracy - a.avgAccuracy) || (b.totalAttempts - a.totalAttempts) || (b.netMarks - a.netMarks);
       }
       if (mode === "speed") {
         if (a.isSpeedEligible !== b.isSpeedEligible) return a.isSpeedEligible ? -1 : 1;
-        if (a.isSpeedEligible) return (a.avgSecPerQ - b.avgSecPerQ) || (b.accuracy - a.accuracy) || (b.timedQsCount - a.timedQsCount);
+        if (a.isSpeedEligible) return (a.avgSecPerQ - b.avgSecPerQ) || (b.avgAccuracy - a.avgAccuracy) || (b.timedQsCount - a.timedQsCount);
         return (b.netMarks - a.netMarks);
       }
-      const sa = a.timedQsCount > 0 ? a.avgSecPerQ : Infinity;
-      const sb = b.timedQsCount > 0 ? b.avgSecPerQ : Infinity;
-      return (b.netMarks - a.netMarks) || ((b.uniqueEarned || 0) - (a.uniqueEarned || 0)) || (b.accuracy - a.accuracy) || (sa - sb);
+      return (b.netMarks - a.netMarks) || (b.bankCorrect - a.bankCorrect) || (b.avgAccuracy - a.avgAccuracy) || (b.totalXp - a.totalXp);
     }).map((r) => {
       const eligible = mode === "speed" ? r.isSpeedEligible : (mode === "accuracy" ? r.isAccuracyEligible : true);
       const displayRank = eligible ? ++rankCounter : 0;
@@ -3007,8 +3033,8 @@
         const isUnranked = !me.isRanked;
         const isLeader = !isUnranked && me.displayRank === 1;
         const above = (!isLeader && !isUnranked) ? sorted[meIdx - 1] : me;
-        const myVal = mode === "speed" ? me.avgSecPerQ : (mode === "accuracy" ? me.accuracy : me.netMarks);
-        const aboveVal = mode === "speed" ? above.avgSecPerQ : (mode === "accuracy" ? above.accuracy : above.netMarks);
+        const myVal = mode === "speed" ? me.avgSecPerQ : (mode === "accuracy" ? me.avgAccuracy : (mode === "xp" ? me.totalXp : me.netMarks));
+        const aboveVal = mode === "speed" ? above.avgSecPerQ : (mode === "accuracy" ? above.avgAccuracy : (mode === "xp" ? above.totalXp : above.netMarks));
         const progressPct = isUnranked ? 0 : (isLeader ? 100 : (
           mode === "speed"
             ? (myVal > 0 ? Math.max(0, Math.min(100, (aboveVal / myVal) * 100)) : 0)
@@ -3017,16 +3043,18 @@
         const gapText = isUnranked
           ? (mode === "speed" ? "Take a timed CBT to enter Speed Rank" : "Attempt a question to enter Accuracy Rank")
           : isLeader
-            ? (mode === "speed" ? "Fastest timed pace!" : (mode === "accuracy" ? "Highest accuracy!" : "Leading by marks!"))
+            ? (mode === "speed" ? "Fastest timed pace!" : (mode === "accuracy" ? "Highest accuracy!" : (mode === "xp" ? "Top XP earner!" : "Leading by marks!")))
             : (mode === "speed"
                 ? `${fmtNum(Math.max(0, me.avgSecPerQ - above.avgSecPerQ))}s/Q slower than Rank #${above.displayRank}`
                 : (mode === "accuracy"
-                    ? `${fmtNum(Math.max(0, above.accuracy - me.accuracy))}% behind Rank #${above.displayRank}`
-                    : `${fmtNum(Math.max(0, above.netMarks - me.netMarks))} marks behind Rank #${above.displayRank}`));
-        const scoreDisp = isUnranked ? "Untimed" : (mode === "speed" ? `${fmtNum(myVal)}s/Q` : (mode === "accuracy" ? `${fmtNum(myVal)}%` : fmtSignedMarks(myVal)));
+                    ? `${fmtNum(Math.max(0, above.avgAccuracy - me.avgAccuracy))}% behind Rank #${above.displayRank}`
+                    : (mode === "xp"
+                        ? `${fmtNum(Math.max(0, above.totalXp - me.totalXp))} XP behind Rank #${above.displayRank}`
+                        : `${fmtNum(Math.max(0, above.netMarks - me.netMarks))} marks behind Rank #${above.displayRank}`)));
+        const scoreDisp = isUnranked ? "Untimed" : (mode === "speed" ? `${fmtNum(myVal)}s/Q` : (mode === "accuracy" ? `${fmtNum(myVal)}%` : (mode === "xp" ? `${fmtNum(myVal)} XP` : fmtSignedMarks(myVal))));
         const scoreSub = mode === "speed"
           ? `${me.timedQsCount} timed Q${me.timedQsCount === 1 ? "" : "s"}`
-          : (mode === "accuracy" ? `${me.correct} / ${me.totalAttempted} right` : `${fmtNum(me.netScorePct)}% Net Score`);
+          : (mode === "accuracy" ? `${me.attemptsCorrect} / ${me.totalAttempts} right` : (mode === "xp" ? `Bank: ${me.bankXp || 0} • Skill: ${me.skillXp || 0}` : `${me.bankCorrect} / ${me.totalBankQs} right`));
 
         standing.className = "lb-standing-card show" + (isLeader ? " is-leader" : "");
         standing.innerHTML = `
@@ -3055,7 +3083,7 @@
       }
     }
 
-    // 2. Stepped Olympic M3 Podium (ONLY eligible ranked students — untimed never on Speed Podium)
+    // 2. Stepped Olympic M3 Podium (ONLY eligible ranked students)
     const CROWN_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>`;
     const pod = el("lbPodiumGrid");
     if (pod) {
@@ -3065,10 +3093,9 @@
         const badgeInner = r.displayRank === 1 ? `${CROWN_SVG}<span>#1</span>` : `#${r.displayRank}`;
         const valText = mode === "speed"
           ? `${fmtNum(r.avgSecPerQ)}s/Q`
-          : (mode === "accuracy" ? `${fmtNum(r.accuracy)}%` : fmtSignedMarks(r.netMarks));
-        const extraChip = mode === "speed"
-          ? `<span class="lb-pod-chip">${r.timedQsCount} Q${r.timedQsCount === 1 ? "" : "s"}</span>`
-          : `<span class="lb-pod-chip">${fmtNum(r.accuracy)}% Acc</span>`;
+          : (mode === "accuracy" ? `${fmtNum(r.avgAccuracy)}%` : (mode === "xp" ? `${fmtNum(r.totalXp)} XP` : fmtSignedMarks(r.netMarks)));
+        const chip1 = mode === "xp" ? `${r.totalAttempts} att` : `${fmtNum(r.totalXp)} XP`;
+        const chip2 = mode === "speed" ? `${r.timedQsCount} Q${r.timedQsCount === 1 ? "" : "s"}` : `${fmtNum(r.avgAccuracy)}% Acc`;
         return `<div class="lb-pod-card rank-${r.displayRank}" data-pod-rank="${r.displayRank}">
           <span class="lb-pod-badge">${badgeInner}</span>
           <div class="lb-avatar ${avCls}">${esc(getInitials(r.studentName))}</div>
@@ -3076,36 +3103,40 @@
           <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div>
           <div class="lb-pod-score tabular ${mode === "marks" && r.netMarks < 0 ? "is-neg" : ""}">${esc(valText)}</div>
           <div class="lb-pod-metrics">
-            <span class="lb-pod-chip">${r.testsTaken} tests</span>
-            ${extraChip}
+            <span class="lb-pod-chip">${esc(chip1)}</span>
+            <span class="lb-pod-chip">${esc(chip2)}</span>
           </div>
         </div>`;
       }).join("");
     }
 
-    // 3. Simplified Rankings Table (Plain Tabular Numbers Only)
+    // 3. Exact 8-Column Rankings Table (Rank, Student, Attempts, Errors Fixed, Net Marks, XP, Avg Accuracy, Avg Pace)
     const tbody = el("lbTableBody");
     if (tbody) {
       tbody.innerHTML = sorted.map((r) => {
         const paceText = r.timedQsCount > 0 && r.avgSecPerQ > 0
-          ? `${fmtNum(r.avgSecPerQ)}s/Q (${r.timedQsCount} Q${r.timedQsCount === 1 ? "" : "s"})`
+          ? `${fmtNum(r.avgSecPerQ)}s/Q (${r.timedQsCount}Q)`
           : "Untimed";
         const rankLbl = r.isRanked ? String(r.displayRank) : "—";
-        return `<tr class="${r.isCurrentUser ? "lb-you-row" : ""}" data-lb-row>
+        const sid = esc(r.maskedId || r.studentName);
+        return `<tr class="${r.isCurrentUser ? "lb-you-row" : ""}" data-lb-row data-student-id="${sid}">
           <td class="tabular"><strong>${rankLbl}</strong></td>
           <td>
             <strong>${esc(r.studentName)}</strong>${r.isCurrentUser ? `<span class="lb-you-tag">You</span>` : ""}
             <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)}</div>
           </td>
-          <td class="tabular">${r.testsTaken}</td>
-          <td class="tabular"><span class="lb-rw-right">${r.correct}</span> / <span class="lb-rw-wrong">${r.incorrect}</span></td>
-          <td class="tabular ${mode === "marks" ? "lb-col-active" : ""}">
-            <strong class="${r.netMarks < 0 ? "is-neg" : ""}">${fmtSignedMarks(r.netMarks)}</strong> <span class="label-small" style="opacity:0.75;">/ ${fmtNum(r.maxMarks)}</span>
-            ${r.uniqueEarned > 0 ? `<div class="label-small" style="opacity:0.72;">Earned: ${r.uniqueEarned}</div>` : ""}
+          <td class="tabular">
+            <strong>${fmtNum(r.totalAttempts)}</strong>
+            <div class="label-small" style="opacity:0.75;"><span class="lb-rw-right">${r.attemptsCorrect}✓</span> / <span class="lb-rw-wrong">${r.attemptsIncorrect}✗</span></div>
           </td>
-          <td class="tabular ${r.netScorePct < 0 ? "is-neg" : ""}">${fmtSignedMarks(r.netScorePct)}%</td>
-          <td class="tabular ${mode === "accuracy" ? "lb-col-active" : ""}">${fmtNum(r.accuracy)}%</td>
-          <td class="tabular ${mode === "speed" ? "lb-col-active" : ""}">${esc(paceText)}</td>
+          <td class="tabular"><strong>${fmtNum(r.errorsCorrected)}</strong></td>
+          <td class="tabular ${mode === "marks" ? "lb-col-active lb-pulse-cell" : ""}">
+            <strong class="${r.netMarks < 0 ? "is-neg" : ""}">${fmtSignedMarks(r.netMarks)}</strong>
+            <div class="label-small" style="opacity:0.78;">${r.bankCorrect} / ${r.totalBankQs} right &bull; ${r.bankIncorrect} wrong</div>
+          </td>
+          <td class="tabular ${mode === "xp" ? "lb-col-active lb-pulse-cell" : ""}"><strong>${fmtNum(r.totalXp)} XP</strong></td>
+          <td class="tabular ${mode === "accuracy" ? "lb-col-active lb-pulse-cell" : ""}">${fmtNum(r.avgAccuracy)}%</td>
+          <td class="tabular ${mode === "speed" ? "lb-col-active lb-pulse-cell" : ""}">${esc(paceText)}</td>
         </tr>`;
       }).join("") || `<tr><td colspan="8" class="empty-state">No active students ranked yet.</td></tr>`;
     }
@@ -3114,25 +3145,41 @@
     if (mList) {
       mList.innerHTML = sorted.map((r) => {
         const paceText = r.timedQsCount > 0 && r.avgSecPerQ > 0
-          ? `${fmtNum(r.avgSecPerQ)}s/Q (${r.timedQsCount} Q${r.timedQsCount === 1 ? "" : "s"})`
+          ? `${fmtNum(r.avgSecPerQ)}s/Q (${r.timedQsCount}Q)`
           : "Untimed";
         const rankLbl = r.isRanked ? `#${r.displayRank}` : "— Unranked";
         return `<article class="lb-m-card ${r.isCurrentUser ? "is-you" : ""}" data-lb-row>
           <div class="lb-m-top">
             <div>
               <div class="title-small"><span class="tabular">${esc(rankLbl)}</span> &nbsp;${esc(r.studentName)}${r.isCurrentUser ? `<span class="lb-you-tag">You</span>` : ""}</div>
-              <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)} &bull; ${r.testsTaken} tests</div>
+              <div class="label-small" style="opacity:0.75;">${esc(r.maskedId)} &bull; ${r.errorsCorrected} fixed</div>
             </div>
-            <span class="label-medium tabular" style="opacity:0.85;">${esc(paceText)}</span>
+            <span class="tonal-pill primary tabular">${fmtNum(r.totalXp)} XP</span>
           </div>
           <div class="lb-m-grid">
-            <div><span class="label-small" style="opacity:0.75;">Net Marks</span><div class="title-small tabular ${r.netMarks < 0 ? "is-neg" : ""}">${fmtSignedMarks(r.netMarks)} / ${fmtNum(r.maxMarks)}</div></div>
-            <div><span class="label-small" style="opacity:0.75;">Right / Wrong</span><div class="title-small tabular"><span class="lb-rw-right">${r.correct}</span> / <span class="lb-rw-wrong">${r.incorrect}</span></div></div>
-            <div><span class="label-small" style="opacity:0.75;">Net %</span><div class="title-small tabular ${r.netScorePct < 0 ? "is-neg" : ""}">${fmtSignedMarks(r.netScorePct)}%</div></div>
-            <div><span class="label-small" style="opacity:0.75;">Acc %</span><div class="title-small tabular">${fmtNum(r.accuracy)}%</div></div>
+            <div><span class="label-small" style="opacity:0.75;">Net Marks</span><div class="title-small tabular ${r.netMarks < 0 ? "is-neg" : ""}">${fmtSignedMarks(r.netMarks)}</div><div class="label-small" style="opacity:0.75;">${r.bankCorrect}/${r.totalBankQs} right &bull; ${r.bankIncorrect} wrong</div></div>
+            <div><span class="label-small" style="opacity:0.75;">Attempts</span><div class="title-small tabular">${fmtNum(r.totalAttempts)}</div><div class="label-small" style="opacity:0.75;">${r.attemptsCorrect}✓ / ${r.attemptsIncorrect}✗</div></div>
+            <div><span class="label-small" style="opacity:0.75;">Avg Accuracy</span><div class="title-small tabular">${fmtNum(r.avgAccuracy)}%</div></div>
+            <div><span class="label-small" style="opacity:0.75;">Avg Pace</span><div class="title-small tabular">${esc(paceText)}</div></div>
           </div>
         </article>`;
       }).join("") || `<div class="empty-state">No active students ranked yet.</div>`;
+    }
+
+    // 4. FLIP Row Reorder + Motion.dev Choreographed Animations
+    if (!prefersReducedMotion()) {
+      getMotion().then((m) => {
+        if (!m || !m.animate) return;
+        document.querySelectorAll("#lbTableBody [data-student-id]").forEach((tr) => {
+          const sid = tr.dataset.studentId;
+          if (prevTops[sid] === undefined) return;
+          const deltaY = prevTops[sid] - tr.getBoundingClientRect().top;
+          if (Math.abs(deltaY) > 1) {
+            m.animate(tr, { transform: [`translateY(${deltaY}px)`, "translateY(0px)"] }, { type: "spring", stiffness: 380, damping: 30 })
+              .finished.then(() => { tr.style.transform = ""; }).catch(() => {});
+          }
+        });
+      });
     }
 
     // 4. Motion.dev Staggered Podium, Row & Standing Progress Bar Animations
@@ -3179,6 +3226,77 @@
     if (pendingErrorBatch.length) flushErrorBatch(false);
     await loadInitPortal();
   }
+
+  /* ---------- Skill Lab Trainers & XP Bridge (v32) ---------- */
+  let skillLabInited = false;
+  function syncSkillFrameTheme() {
+    const f = el("skillTrainerFrame");
+    if (f && f.contentWindow) {
+      const t = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      try { f.contentWindow.postMessage({ type: "OSSSC_THEME", theme: t }, window.location.origin); } catch (_) {}
+    }
+  }
+  function initSkillLabIfNeeded() {
+    const f = el("skillTrainerFrame");
+    if (!f) return;
+    if (!skillLabInited) {
+      skillLabInited = true;
+      f.src = "trainers/mental-math.html";
+      f.addEventListener("load", syncSkillFrameTheme);
+      document.querySelectorAll("[data-skill-src]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-skill-src]").forEach((x) => x.classList.toggle("active", x === btn));
+          f.src = btn.dataset.skillSrc;
+        });
+      });
+      const fsBtn = el("skillFullscreenBtn");
+      const wrap = el("skillFrameWrap");
+      if (fsBtn && wrap) {
+        fsBtn.addEventListener("click", () => {
+          const on = wrap.classList.toggle("is-fullscreen");
+          fsBtn.textContent = on ? "Exit Fullscreen" : "Fullscreen";
+        });
+      }
+    } else {
+      syncSkillFrameTheme();
+    }
+  }
+
+  window.addEventListener("message", async (e) => {
+    if (e.origin !== window.location.origin) return;
+    const d = e.data;
+    if (!d || d.type !== "OSSSC_SKILL_XP") return;
+    if (!currentStudent) {
+      showSnack("Sign in to save your Skill XP to the Class Leaderboard!");
+      return;
+    }
+    const payload = {
+      action: "recordSkillXp",
+      rollNo: currentStudent.rollNo,
+      studentName: currentStudent.name,
+      sessionId: d.sessionId || ("sk-" + Date.now()),
+      trainer: d.trainer || "mental_math",
+      mode: d.mode || "sprint",
+      solved: Number(d.solved) || 0,
+      wrong: Number(d.wrong) || 0
+    };
+    try {
+      const res = await apiPost(payload);
+      if (res && res.ok) {
+        const xp = Number(res.xpEarned) || 0;
+        if (el("skillXpBadge") && res.skillXp !== undefined) el("skillXpBadge").textContent = `${fmtNum(res.skillXp)} Skill XP`;
+        lbLoadedAt = 0; perfLoadedAt = 0;
+        showSnack(`+${xp} Skill XP earned!`);
+        try {
+          const f = el("skillTrainerFrame");
+          if (f && f.contentWindow) f.contentWindow.postMessage({ type: "OSSSC_SKILL_XP_ACK", xpEarned: xp }, window.location.origin);
+        } catch (_) {}
+      }
+    } catch (_) {
+      enqueue(payload);
+      showSnack("Skill XP saved offline — will sync automatically.");
+    }
+  });
 
   // Expose clean integration bridge for modular labs (revision-lab.js)
   window.OSSSC_APP = {

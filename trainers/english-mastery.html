@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Mastery Trainer (5-Min)</title>
+  <style>
+    :root {
+      --bg:#F9F9FF; --card:#FFFFFF; --tonal:#EDEDF4; --out:#C4C6D0;
+      --ink:#191C20; --mut:#44474E; --pri:#365E9D; --pri-c:#D6E3FF; --on-pri-c:#001B3E;
+      --suc:#1E6D43; --suc-c:#C6F0D5; --err:#B3261E; --err-c:#FFDAD6;
+    }
+    html[data-theme="dark"] {
+      --bg:#12151B; --card:#1B1F27; --tonal:#252A34; --out:#3B4250;
+      --ink:#E6E9F0; --mut:#AEB5C4; --pri:#A8C7FA; --pri-c:#1E3A66; --on-pri-c:#D6E3FF;
+      --suc:#8EC9A6; --suc-c:#1F382B; --err:#F2B8B5; --err-c:#4A2022;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;padding:16px;font-family:Roboto,'Noto Sans Oriya',system-ui,sans-serif;background:var(--bg);color:var(--ink);}
+    .wrap{max-width:600px;margin:0 auto;}
+    .card{background:var(--card);border:1px solid var(--out);border-radius:18px;padding:18px;margin-bottom:12px;}
+    h1{margin:0 0 4px;font-size:20px;}
+    .sub{margin:0 0 12px;font-size:13px;color:var(--mut);}
+    .pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+    .pill{padding:4px 12px;border-radius:9999px;font-size:12px;font-weight:700;background:var(--tonal);font-variant-numeric:tabular-nums;}
+    .pill.pri{background:var(--pri-c);color:var(--on-pri-c);}
+    .pill.suc{background:var(--suc-c);color:var(--suc);}
+    .modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+    .md{border:1px solid var(--out);background:var(--bg);color:var(--ink);border-radius:9999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+    .md.active{background:var(--pri-c);color:var(--on-pri-c);border-color:transparent;}
+    .q-txt{font-size:18px;font-weight:700;line-height:1.45;margin:10px 0 14px;}
+    .opt{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--out);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;margin-bottom:8px;cursor:pointer;}
+    .opt.ok{background:var(--suc-c);border-color:var(--suc);color:var(--suc);font-weight:700;}
+    .opt.bad{background:var(--err-c);border-color:var(--err);color:var(--err);font-weight:700;}
+    .note{padding:10px 12px;border-radius:12px;background:var(--tonal);font-size:13px;margin:8px 0;line-height:1.5;}
+    .btn{width:100%;min-height:48px;border:0;border-radius:9999px;background:var(--pri);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px;}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;}
+    .kpi{background:var(--tonal);border-radius:12px;padding:12px;text-align:center;}
+    .kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums;}
+    .kpi span{font-size:11px;color:var(--mut);}
+    .hide{display:none;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="startCard">
+      <h1>English Mastery Trainer</h1>
+      <p class="sub">HSC Vocabulary &amp; Grammar Sprints &bull; Earns Skill XP only (no exam marks affected)</p>
+      <div class="pills">
+        <span class="pill pri" id="runsPill">Sessions: 0</span>
+      </div>
+      <div class="modes">
+        <button class="md active" data-mode="english_vocab">Vocabulary Sprint</button>
+        <button class="md" data-mode="english_grammar">Grammar Sprint</button>
+      </div>
+      <button class="btn" id="startBtn">Start 5-Min Sprint</button>
+    </div>
+
+    <div class="card hide" id="runCard">
+      <div class="pills" style="justify-content:space-between;">
+        <span class="pill pri" id="timerPill">05:00</span>
+        <span class="pill suc" id="scorePill">Solved: 0</span>
+        <span class="pill" id="wrongPill">Wrong: 0</span>
+      </div>
+      <div class="q-txt" id="qTxt"></div>
+      <div id="optsWrap"></div>
+      <div class="note hide" id="expNote"></div>
+      <button class="btn hide" id="nextBtn">Next Question &rarr;</button>
+      <button class="btn" id="finishBtn" style="background:var(--tonal);color:var(--ink);">Finish &amp; Claim XP</button>
+    </div>
+
+    <div class="card hide" id="sumCard">
+      <h1>Sprint Complete!</h1>
+      <div class="grid">
+        <div class="kpi"><b id="sSolved">0</b><span>Solved</span></div>
+        <div class="kpi"><b id="sWrong">0</b><span>Wrong</span></div>
+        <div class="kpi"><b id="sAcc">0%</b><span>Accuracy</span></div>
+      </div>
+      <div class="pills"><span class="pill suc hide" id="xpAckPill">XP Synced</span></div>
+      <button class="btn" id="againBtn">Start Another Sprint</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var BANK = {
+        english_vocab: [
+          { q: "Choose the synonym of 'Benevolent':", o: ["Kind", "Cruel", "Silent", "Greedy"], a: 0, e: "Benevolent = ଦୟାଳୁ / Kind & generous." },
+          { q: "Choose the antonym of 'Ancient':", o: ["Old", "Modern", "Historic", "Weak"], a: 1, e: "Ancient (ପୁରାତନ) × Modern (ଆଧୁନିକ)." },
+          { q: "One word for 'A person who treats patients':", o: ["Pilot", "Physician", "Sculptor", "Baker"], a: 1, e: "Physician = ଚିକିତ୍ସକ / Doctor." },
+          { q: "Choose the correct spelling:", o: ["Occured", "Occurred", "Ocured", "Occurrd"], a: 1, e: "Correct spelling: Occurred (double c, double r)." },
+          { q: "Synonym of 'Courage':", o: ["Fear", "Bravery", "Anger", "Doubt"], a: 1, e: "Courage = ସାହସ / Bravery." },
+          { q: "Antonym of 'Scarce':", o: ["Rare", "Abundant", "Tiny", "Few"], a: 1, e: "Scarce (ଅଭାବ) × Abundant (ପ୍ରଚୁର)." }
+        ],
+        english_grammar: [
+          { q: "She ___ to the clinic every morning.", o: ["go", "goes", "going", "gone"], a: 1, e: "Simple Present with singular subject 'She' takes 'goes'." },
+          { q: "They ___ living here since 2020.", o: ["are", "were", "have been", "had"], a: 2, e: "'since 2020' uses Present Perfect Continuous: have been." },
+          { q: "Passive voice: 'The nurse gave the vaccine.'", o: ["The vaccine was given by the nurse.", "The vaccine is given by the nurse.", "The vaccine gave the nurse.", "The nurse was given the vaccine."], a: 0, e: "Simple Past passive: was/were + V3 (was given)." },
+          { q: "He is senior ___ me by two years.", o: ["than", "to", "from", "with"], a: 1, e: "Adjectives ending in -ior (senior, junior) take 'to'." },
+          { q: "___ honest person is respected by all.", o: ["A", "An", "The", "No article"], a: 1, e: "'honest' starts with a silent 'h' (vowel sound) → 'An'." },
+          { q: "Neither Rita nor her friends ___ present.", o: ["is", "was", "are", "has"], a: 2, e: "With 'neither...nor', verb agrees with nearer subject ('friends' → are)." }
+        ]
+      };
+      var mode = "english_vocab", list = [], idx = 0, solved = 0, wrong = 0, t = 300, timer = null, locked = false;
+      var $ = function (id) { return document.getElementById(id); };
+      function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+      function loadRuns() { $("runsPill").textContent = "Sessions: " + (localStorage.getItem("eng_runs_v1") || "0"); }
+      function renderQ() {
+        locked = false;
+        var item = list[idx % list.length];
+        $("qTxt").textContent = item.q;
+        $("expNote").classList.add("hide");
+        $("nextBtn").classList.add("hide");
+        $("optsWrap").innerHTML = item.o.map(function (txt, i) {
+          return "<button class='opt' data-i='" + i + "'>" + String.fromCharCode(65 + i) + ". " + txt + "</button>";
+        }).join("");
+        $("optsWrap").querySelectorAll(".opt").forEach(function (b) {
+          b.addEventListener("click", function () {
+            if (locked) return;
+            locked = true;
+            var pick = Number(b.dataset.i);
+            if (pick === item.a) { solved++; b.classList.add("ok"); }
+            else { wrong++; b.classList.add("bad"); $("optsWrap").children[item.a].classList.add("ok"); }
+            $("scorePill").textContent = "Solved: " + solved;
+            $("wrongPill").textContent = "Wrong: " + wrong;
+            $("expNote").textContent = item.e;
+            $("expNote").classList.remove("hide");
+            $("nextBtn").classList.remove("hide");
+          });
+        });
+      }
+      function start() {
+        list = (BANK[mode] || BANK.english_vocab).slice().sort(function () { return Math.random() - 0.5; });
+        idx = 0; solved = 0; wrong = 0; t = 300;
+        $("startCard").classList.add("hide");
+        $("sumCard").classList.add("hide");
+        $("runCard").classList.remove("hide");
+        $("xpAckPill").classList.add("hide");
+        $("scorePill").textContent = "Solved: 0";
+        $("wrongPill").textContent = "Wrong: 0";
+        $("timerPill").textContent = mmss(t);
+        renderQ();
+        clearInterval(timer);
+        timer = setInterval(function () {
+          t--;
+          $("timerPill").textContent = mmss(Math.max(0, t));
+          if (t <= 0) finishSprint();
+        }, 1000);
+      }
+      function finishSprint() {
+        clearInterval(timer);
+        $("runCard").classList.add("hide");
+        $("sumCard").classList.remove("hide");
+        var tot = solved + wrong;
+        var acc = tot > 0 ? Math.round((solved / tot) * 100) : 0;
+        $("sSolved").textContent = solved;
+        $("sWrong").textContent = wrong;
+        $("sAcc").textContent = acc + "%";
+        localStorage.setItem("eng_runs_v1", String(Number(localStorage.getItem("eng_runs_v1") || 0) + 1));
+        loadRuns();
+        if (window.parent && window.parent !== window && tot > 0) {
+          window.parent.postMessage({
+            type: "OSSSC_SKILL_XP",
+            sessionId: "eng-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100),
+            trainer: mode,
+            mode: "sprint_5m",
+            solved: solved,
+            wrong: wrong,
+            accuracy: acc
+          }, window.location.origin);
+        }
+      }
+      document.querySelectorAll("[data-mode]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          mode = b.dataset.mode;
+          document.querySelectorAll("[data-mode]").forEach(function (x) { x.classList.toggle("active", x === b); });
+        });
+      });
+      $("startBtn").addEventListener("click", start);
+      $("againBtn").addEventListener("click", start);
+      $("nextBtn").addEventListener("click", function () { idx++; renderQ(); });
+      $("finishBtn").addEventListener("click", finishSprint);
+      window.addEventListener("message", function (e) {
+        if (!e.data) return;
+        if (e.data.type === "OSSSC_THEME") document.documentElement.setAttribute("data-theme", e.data.theme === "dark" ? "dark" : "light");
+        if (e.data.type === "OSSSC_SKILL_XP_ACK") {
+          $("xpAckPill").textContent = "XP Synced (+" + (e.data.xpEarned || 0) + " XP)";
+          $("xpAckPill").classList.remove("hide");
+        }
+      });
+      loadRuns();
+    })();
+  </script>
+</body>
+</html>
