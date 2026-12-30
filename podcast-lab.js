@@ -1,18 +1,17 @@
-/* Native M3 Audio Podcast Player & Episode Library — OSSSC MPHW(F) Practice Portal v41 */
+/* Minimalist Color-Coded Podcast List & Inline M3 Player — OSSSC MPHW(F) Portal v42 */
 (function () {
   "use strict";
 
-  const PROG_KEY = "ossscPodcastProgress_v1";
-  const SPEEDS = [0.75, 1, 1.25, 1.5];
-  const CATEGORIES = ["All", "Motivation & Support", "Communication Skills", "Presentation Skills", "Exam Mindset", "Nursing & Career", "General"];
-
+  const SPEEDS = [1, 1.25, 1.5];
   let episodes = [];
   let loaded = false;
   let loading = false;
-  let activeCat = "All";
-  let searchQ = "";
   let currentEp = null;
-  let speedIdx = 1;
+  let fetchingId = "";
+  let currentMode = "blob"; // "blob" | "embed"
+  let currentEmbedUrl = "";
+  let loadError = "";
+  let speedIdx = 0;
   let lastSavedSec = -1;
   const audioCache = {}; // fileId -> { mode: "blob"|"embed", url }
   const audioEl = new Audio();
@@ -22,6 +21,24 @@
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const bridge = () => window.OSSSC_APP || {};
 
+  function stateKey() {
+    const stu = typeof bridge().getStudent === "function" ? bridge().getStudent() : null;
+    const roll = stu && stu.rollNo ? String(stu.rollNo).trim().toUpperCase() : "ANON";
+    return `ossscPodcastState_v2_${roll}`;
+  }
+
+  function readState() {
+    try { return JSON.parse(localStorage.getItem(stateKey()) || "{}") || {}; } catch (_) { return {}; }
+  }
+
+  function saveState(podId, patch) {
+    if (!podId) return;
+    const map = readState();
+    const prev = map[podId] || {};
+    map[podId] = Object.assign({}, prev, patch);
+    try { localStorage.setItem(stateKey(), JSON.stringify(map)); } catch (_) {}
+  }
+
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(Number(sec) || 0));
     const m = Math.floor(s / 60);
@@ -29,37 +46,32 @@
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
-  function readProgress() {
-    try { return JSON.parse(localStorage.getItem(PROG_KEY) || "{}") || {}; } catch (_) { return {}; }
-  }
-  function saveProgress(podId, posSec, durSec) {
-    if (!podId) return;
-    const map = readProgress();
-    const prev = map[podId] || {};
-    const done = durSec > 0 && (posSec / durSec) >= 0.90;
-    map[podId] = { pos: Math.floor(posSec), dur: Math.floor(durSec || prev.dur || 0), done: prev.done || done };
-    try { localStorage.setItem(PROG_KEY, JSON.stringify(map)); } catch (_) {}
-    if (done && !prev.done) {
-      window.PortalFX?.sfx?.correct?.(2);
-      renderEpisodes();
-    }
+  function fmtDate(iso) {
+    const s = String(iso || "").trim();
+    if (!s) return "";
+    const parts = s.split("-");
+    if (parts.length !== 3) return s;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]} ${parts[0]}`;
   }
 
   function updateHeroBanner() {
     const b = $("latestPodcastBanner");
     if (!b) return;
-    if (!episodes.length) { b.style.display = "none"; return; }
-    const ep = episodes[0];
+    const st = readState();
+    const nextEp = episodes.find((ep) => !(st[ep.podcastId] && st[ep.podcastId].done));
+    if (!nextEp) { b.style.display = "none"; return; }
     b.style.display = "flex";
     const t = $("latestPodcastTitle");
     const m = $("latestPodcastMeta");
-    if (t) t.textContent = ep.title;
-    if (m) m.textContent = `${ep.category}${ep.duration ? " • " + ep.duration : ""}`;
+    if (t) t.textContent = nextEp.title;
+    if (m) m.textContent = fmtDate(nextEp.dateAdded);
   }
 
   async function load(force) {
     if (loading) return;
-    if (loaded && !force) { renderAll(); return; }
+    if (loaded && !force) { renderList(); return; }
     loading = true;
     const list = $("podEpisodeList");
     if (list) list.innerHTML = `<div class="m3-skel skel-card"></div><div class="m3-skel skel-card"></div>`;
@@ -69,7 +81,7 @@
       episodes = Array.isArray(res.podcasts) ? res.podcasts : [];
       loaded = true;
       updateHeroBanner();
-      renderAll();
+      renderList();
     } catch (err) {
       if (list) list.innerHTML = `<div class="empty-state">${esc(err.message || "Failed to load podcasts.")}</div>`;
     } finally {
@@ -77,89 +89,139 @@
     }
   }
 
-  function renderChips() {
-    const host = $("podCatChips");
-    if (!host) return;
-    host.innerHTML = CATEGORIES.map((cat) =>
-      `<button type="button" class="chip-btn no-check${activeCat === cat ? " active" : ""}" data-pod-cat="${esc(cat)}">${esc(cat)}</button>`
-    ).join("");
-    host.querySelectorAll("[data-pod-cat]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeCat = btn.dataset.podCat;
-        renderChips();
-        renderEpisodes();
-        window.PortalFX?.sfx?.tap?.();
-      });
-    });
+  function syncInlineProgress() {
+    if (!currentEp || currentMode !== "blob") return;
+    const cur = audioEl.currentTime || 0;
+    const dur = audioEl.duration || 0;
+    const curNode = $("podInlineCur");
+    const durNode = $("podInlineDur");
+    const rng = $("podInlineSeek");
+    if (curNode) curNode.textContent = fmtTime(cur);
+    if (durNode && dur > 0) durNode.textContent = fmtTime(dur);
+    if (rng && dur > 0) rng.value = String((cur / dur) * 100);
   }
 
-  function renderEpisodes() {
+  function renderList() {
     const pill = $("podCountPill");
-    if (pill) pill.textContent = `${episodes.length} Episode${episodes.length === 1 ? "" : "s"}`;
     const list = $("podEpisodeList");
+    const st = readState();
+    let listenedCnt = 0;
+    episodes.forEach((ep) => { if (st[ep.podcastId] && st[ep.podcastId].done) listenedCnt++; });
+    const pendingCnt = Math.max(0, episodes.length - listenedCnt);
+    if (pill) {
+      pill.textContent = episodes.length
+        ? `${pendingCnt} Pending • ${listenedCnt} Listened`
+        : "0 Episodes";
+    }
     if (!list) return;
-    const q = searchQ.trim().toLowerCase();
-    const prog = readProgress();
-    const filtered = episodes.filter((ep) => {
-      if (activeCat !== "All" && ep.category !== activeCat) return false;
-      if (q && !(`${ep.title} ${ep.description} ${ep.category}`.toLowerCase().includes(q))) return false;
-      return true;
-    });
-    if (!filtered.length) {
-      list.innerHTML = `<div class="empty-state">${episodes.length ? "No episodes match your filter." : "No podcasts published yet. Upload your first episode from the Sheet Studio → Podcast tab!"}</div>`;
+    if (!episodes.length) {
+      list.innerHTML = `<div class="empty-state">No podcasts published yet. Add one from Sheet Studio → Podcast tab!</div>`;
       return;
     }
-    list.innerHTML = filtered.map((ep) => {
-      const p = prog[ep.podcastId] || {};
-      const isPlayingThis = currentEp && currentEp.podcastId === ep.podcastId && !audioEl.paused;
-      const badge = p.done
-        ? `<span class="tonal-pill success">Listened &#10003;</span>`
-        : (p.pos > 5 ? `<span class="tonal-pill primary">Resume ${fmtTime(p.pos)}</span>` : "");
-      return `<article class="pod-ep-card${currentEp && currentEp.podcastId === ep.podcastId ? " is-active" : ""}">
-        <div class="pod-ep-body">
-          <div class="pod-ep-meta">
-            <span class="tonal-pill primary">${esc(ep.category)}</span>
-            <span class="tonal-pill">${esc(ep.language)}</span>
-            ${ep.duration ? `<span class="tonal-pill tabular">${esc(ep.duration)}</span>` : ""}
-            ${badge}
+
+    const PLAY_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+    const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+    const SPIN_SVG = `<svg class="pod-spinner" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>`;
+
+    list.innerHTML = episodes.map((ep) => {
+      const p = st[ep.podcastId] || {};
+      const isDone = !!p.done;
+      const isCurrent = !!(currentEp && currentEp.podcastId === ep.podcastId);
+      const isFetching = fetchingId === ep.podcastId;
+      const isPlaying = isCurrent && currentMode === "blob" && !audioEl.paused && !isFetching;
+
+      const cardCls = `pod-min-card ${isDone ? "is-listened" : "is-pending"}${isCurrent ? " is-playing" : ""}`;
+      const btnIcon = isFetching ? SPIN_SVG : (isPlaying ? PAUSE_SVG : PLAY_SVG);
+      const statusBadge = isDone
+        ? `<span class="pod-status-pill is-done">Listened &#10003;</span>`
+        : `<span class="pod-status-pill is-new">New</span>`;
+
+      let inlinePlayer = "";
+      if (isCurrent) {
+        if (loadError) {
+          inlinePlayer = `<div class="pod-inline-bar"><div class="label-small" style="color:var(--md-sys-color-error);">${esc(loadError)}</div></div>`;
+        } else if (isFetching) {
+          inlinePlayer = `<div class="pod-inline-bar"><div class="label-small" style="opacity:0.8;">Loading audio…</div></div>`;
+        } else if (currentMode === "embed") {
+          inlinePlayer = `<div class="pod-inline-bar">
+            <iframe src="${esc(currentEmbedUrl)}" class="pod-embed-frame" allow="autoplay" title="${esc(ep.title)}"></iframe>
+            <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+              <button type="button" class="btn btn-tonal btn-compact" data-pod-mark="${esc(ep.podcastId)}">${isDone ? "Mark as New" : "Mark Listened ✓"}</button>
+            </div>
+          </div>`;
+        } else {
+          const cur = audioEl.currentTime || 0;
+          const dur = audioEl.duration || 0;
+          const pct = dur > 0 ? (cur / dur) * 100 : 0;
+          inlinePlayer = `<div class="pod-inline-bar">
+            <div class="pod-scrub-row">
+              <span class="label-small tabular" id="podInlineCur">${fmtTime(cur)}</span>
+              <input type="range" id="podInlineSeek" min="0" max="100" value="${pct.toFixed(1)}" step="0.2" class="pod-seek-range" aria-label="Seek audio" />
+              <span class="label-small tabular" id="podInlineDur">${fmtTime(dur)}</span>
+            </div>
+            <div class="pod-inline-ctrls">
+              <button type="button" class="btn btn-outlined btn-compact" id="podInlineBack">&minus;10s</button>
+              <button type="button" class="btn btn-filled btn-compact" id="podInlinePlay">${isPlaying ? "Pause" : "Play"}</button>
+              <button type="button" class="btn btn-outlined btn-compact" id="podInlineFwd">+10s</button>
+              <button type="button" class="btn btn-tonal btn-compact tabular" id="podInlineSpd">${SPEEDS[speedIdx]}x</button>
+            </div>
+          </div>`;
+        }
+      }
+
+      return `<article class="${cardCls}">
+        <div class="pod-min-row">
+          <button type="button" class="pod-min-play" data-pod-play="${esc(ep.podcastId)}" aria-label="${isPlaying ? "Pause" : "Play"} ${esc(ep.title)}">${btnIcon}</button>
+          <div class="pod-min-meta">
+            <div class="pod-min-title">${esc(ep.title)}</div>
+            <div class="pod-min-sub">
+              <span>${esc(fmtDate(ep.dateAdded))}</span>
+              ${statusBadge}
+            </div>
           </div>
-          <h3 class="title-medium pod-ep-title">${esc(ep.title)}</h3>
-          ${ep.description ? `<p class="body-medium pod-ep-desc">${esc(ep.description)}</p>` : ""}
-          <div class="label-small" style="color:var(--md-sys-color-on-surface-variant);">${esc(ep.dateAdded || "")}</div>
         </div>
-        <button type="button" class="pod-play-fab" data-pod-play="${esc(ep.podcastId)}" aria-label="${isPlayingThis ? "Pause" : "Play"} ${esc(ep.title)}">
-          ${isPlayingThis
-            ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
-            : `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`}
-        </button>
+        ${inlinePlayer}
       </article>`;
     }).join("");
+
     list.querySelectorAll("[data-pod-play]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const ep = episodes.find((x) => x.podcastId === btn.dataset.podPlay);
         if (ep) toggleEpisode(ep);
       });
     });
-  }
-
-  function renderAll() {
-    renderChips();
-    renderEpisodes();
-  }
-
-  function updatePlayerUi() {
-    const card = $("podPlayerCard");
-    if (!card || !currentEp) return;
-    card.style.display = "block";
-    const title = $("podNowTitle");
-    const sub = $("podNowSub");
-    const playBtn = $("podPlayPauseBtn");
-    if (title) title.textContent = currentEp.title;
-    if (sub) sub.textContent = `${currentEp.category} • ${currentEp.language}`;
-    if (playBtn) playBtn.innerHTML = audioEl.paused
-      ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Play</span>`
-      : `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span>Pause</span>`;
-    renderEpisodes();
+    list.querySelectorAll("[data-pod-mark]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.podMark;
+        const curDone = !!(readState()[id] && readState()[id].done);
+        saveState(id, { done: !curDone });
+        updateHeroBanner();
+        renderList();
+      });
+    });
+    $("podInlinePlay")?.addEventListener("click", () => {
+      if (audioEl.paused) audioEl.play().catch(() => {});
+      else audioEl.pause();
+      renderList();
+    });
+    $("podInlineBack")?.addEventListener("click", () => {
+      audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 10);
+      syncInlineProgress();
+    });
+    $("podInlineFwd")?.addEventListener("click", () => {
+      audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 10);
+      syncInlineProgress();
+    });
+    $("podInlineSpd")?.addEventListener("click", (e) => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      audioEl.playbackRate = SPEEDS[speedIdx];
+      e.currentTarget.textContent = `${SPEEDS[speedIdx]}x`;
+    });
+    $("podInlineSeek")?.addEventListener("input", (e) => {
+      if (!audioEl.duration) return;
+      audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+      syncInlineProgress();
+    });
   }
 
   function setupMediaSession(ep) {
@@ -167,34 +229,29 @@
       if (!("mediaSession" in navigator)) return;
       navigator.mediaSession.metadata = new MediaMetadata({
         title: ep.title,
-        artist: "OSSSC MPHW(F) Portal",
-        album: ep.category
+        artist: "OSSSC MPHW(F) Portal"
       });
-      navigator.mediaSession.setActionHandler("play", () => { audioEl.play().catch(() => {}); updatePlayerUi(); });
-      navigator.mediaSession.setActionHandler("pause", () => { audioEl.pause(); updatePlayerUi(); });
+      navigator.mediaSession.setActionHandler("play", () => { audioEl.play().catch(() => {}); renderList(); });
+      navigator.mediaSession.setActionHandler("pause", () => { audioEl.pause(); renderList(); });
       navigator.mediaSession.setActionHandler("seekbackward", () => { audioEl.currentTime = Math.max(0, audioEl.currentTime - 10); });
       navigator.mediaSession.setActionHandler("seekforward", () => { audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + 10); });
     } catch (_) {}
   }
 
   async function toggleEpisode(ep) {
-    if (currentEp && currentEp.podcastId === ep.podcastId && audioEl.src) {
+    if (currentEp && currentEp.podcastId === ep.podcastId && currentMode === "blob" && audioEl.src && !loadError && !fetchingId) {
       if (audioEl.paused) await audioEl.play().catch(() => {});
       else audioEl.pause();
-      updatePlayerUi();
+      renderList();
       return;
     }
+
     currentEp = ep;
+    loadError = "";
+    fetchingId = ep.podcastId;
     lastSavedSec = -1;
-    const card = $("podPlayerCard");
-    const status = $("podLoadStatus");
-    const embedHost = $("podEmbedHost");
-    const controlsHost = $("podNativeControls");
-    if (card) card.style.display = "block";
-    if (embedHost) { embedHost.innerHTML = ""; embedHost.style.display = "none"; }
-    if (controlsHost) controlsHost.style.display = "block";
-    if (status) { status.textContent = "Loading audio…"; status.style.display = "block"; }
     audioEl.pause();
+    renderList();
 
     try {
       let srcInfo = null;
@@ -207,8 +264,7 @@
           const bin = atob(res.base64);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const blob = new Blob([bytes], { type: res.mimeType || "audio/mpeg" });
-          srcInfo = { mode: "blob", url: URL.createObjectURL(blob) };
+          srcInfo = { mode: "blob", url: URL.createObjectURL(new Blob([bytes], { type: res.mimeType || "audio/mpeg" })) };
         } else {
           srcInfo = { mode: "embed", url: res.embedUrl || `https://drive.google.com/file/d/${ep.audioFileId}/preview` };
         }
@@ -217,84 +273,72 @@
         srcInfo = { mode: "blob", url: ep.audioUrl };
       }
 
-      if (status) status.style.display = "none";
       if (!srcInfo) throw new Error("No audio source available.");
+      fetchingId = "";
 
       if (srcInfo.mode === "embed") {
-        if (controlsHost) controlsHost.style.display = "none";
-        if (embedHost) {
-          embedHost.style.display = "block";
-          embedHost.innerHTML = `<iframe src="${esc(srcInfo.url)}" class="pod-embed-frame" allow="autoplay" title="${esc(ep.title)}"></iframe>`;
-        }
-        updatePlayerUi();
+        currentMode = "embed";
+        currentEmbedUrl = srcInfo.url;
+        renderList();
         return;
       }
 
+      currentMode = "blob";
       audioEl.src = srcInfo.url;
       audioEl.playbackRate = SPEEDS[speedIdx];
-      const saved = readProgress()[ep.podcastId];
+      const saved = readState()[ep.podcastId];
       audioEl.onloadedmetadata = () => {
         if (saved && saved.pos > 5 && !saved.done && saved.pos < (audioEl.duration || 0) - 5) {
           audioEl.currentTime = saved.pos;
         }
-        if ($("podDurTime")) $("podDurTime").textContent = fmtTime(audioEl.duration || 0);
+        syncInlineProgress();
       };
       await audioEl.play().catch(() => {});
       setupMediaSession(ep);
-      updatePlayerUi();
+      renderList();
     } catch (err) {
-      if (status) { status.textContent = err.message || "Could not play audio."; status.style.display = "block"; }
+      fetchingId = "";
+      loadError = err.message || "Could not play audio.";
+      renderList();
     }
   }
 
   function wireEvents() {
     $("podRefreshBtn")?.addEventListener("click", () => load(true));
-    $("podSearchInput")?.addEventListener("input", (e) => { searchQ = e.target.value || ""; renderEpisodes(); });
-    $("podPlayPauseBtn")?.addEventListener("click", () => {
-      if (!currentEp) return;
-      if (audioEl.paused) audioEl.play().catch(() => {});
-      else audioEl.pause();
-      updatePlayerUi();
-    });
-    $("podBack10Btn")?.addEventListener("click", () => { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 10); });
-    $("podFwd10Btn")?.addEventListener("click", () => { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 10); });
-    $("podSpeedBtn")?.addEventListener("click", (e) => {
-      speedIdx = (speedIdx + 1) % SPEEDS.length;
-      audioEl.playbackRate = SPEEDS[speedIdx];
-      e.currentTarget.textContent = `${SPEEDS[speedIdx]}x`;
-    });
-    $("podSeekRange")?.addEventListener("input", (e) => {
-      if (!audioEl.duration) return;
-      audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
-    });
     $("latestPodcastBanner")?.addEventListener("click", () => {
       window.OSSSC_APP?.switchTab?.("skills");
       window.SkillLab?.switchSubTab?.("podcast");
     });
-
     audioEl.addEventListener("timeupdate", () => {
+      syncInlineProgress();
       const cur = audioEl.currentTime || 0;
       const dur = audioEl.duration || 0;
-      if ($("podCurTime")) $("podCurTime").textContent = fmtTime(cur);
-      if ($("podDurTime") && dur > 0) $("podDurTime").textContent = fmtTime(dur);
-      if ($("podSeekRange") && dur > 0) $("podSeekRange").value = String((cur / dur) * 100);
       if (currentEp && Math.abs(cur - lastSavedSec) >= 3) {
         lastSavedSec = cur;
-        saveProgress(currentEp.podcastId, cur, dur);
+        const prev = readState()[currentEp.podcastId] || {};
+        const done = prev.done || (dur > 0 && cur / dur >= 0.85);
+        saveState(currentEp.podcastId, { pos: Math.floor(cur), dur: Math.floor(dur), done });
+        if (done && !prev.done) {
+          window.PortalFX?.sfx?.correct?.(2);
+          updateHeroBanner();
+          renderList();
+        }
       }
     });
-    audioEl.addEventListener("play", updatePlayerUi);
-    audioEl.addEventListener("pause", updatePlayerUi);
+    audioEl.addEventListener("play", renderList);
+    audioEl.addEventListener("pause", renderList);
     audioEl.addEventListener("ended", () => {
-      if (currentEp) saveProgress(currentEp.podcastId, audioEl.duration || 1, audioEl.duration || 1);
-      updatePlayerUi();
+      if (currentEp) {
+        saveState(currentEp.podcastId, { pos: 0, done: true });
+        updateHeroBanner();
+        renderList();
+      }
     });
   }
 
-  window.PodcastLab = { load, toggleEpisode };
+  window.PodcastLab = { load, toggleEpisode, refreshState: () => { updateHeroBanner(); renderList(); } };
   document.addEventListener("DOMContentLoaded", () => {
     wireEvents();
-    // Lightweight background check so Hero "Latest Podcast" pill appears automatically if episodes exist
     setTimeout(() => { if (!loaded) load(false); }, 1800);
   });
 })();

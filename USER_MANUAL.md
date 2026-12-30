@@ -154,3 +154,12 @@
 - **Skill English Voice Selector:** Persistent **Female Voice** (default) / **Male Voice** toggle (`ossscVocabVoiceGender`) with `en-IN` priority and natural pitch fallback.
 - **`PODCASTS` Sheet (`A:J`) & Drive Folder (`OSSSC-PORTAL-PODCASTS`):** Upload audio files (≤15 MB) directly from the Studio **Podcast** tab or paste a Google Drive / direct audio URL. Students listen in **Skill Lab → Podcasts** with seek, `±10s`, speed toggle (`0.75x`–`1.5x`), resume timestamps, and lock-screen Media Session controls.
 - **Deployment Reminder:** After updating `apps-script/Code.gs` and `apps-script/Studio.gs`, deploy a **New version** of the Web App and run **OSSSC Portal Admin → Apply M3 Theme & Verify Schema** once to create `PODCASTS` and strip any legacy `Phonetic` column.
+
+
+---
+
+## Simplified Podcast Workflow (`v42`)
+
+- **`PODCASTS` Sheet (`A:F`):** `Podcast_ID | Title | Audio_File_ID | Audio_URL | Date_Added | Status`. Running **Apply M3 Theme & Verify Schema** safely removes legacy `Category`, `Language`, `Description`, and `Duration` columns while keeping existing rows intact.
+- **Studio → `Podcast` Tab:** Only **2 fields** (**`Podcast Title *`** + **`Google Drive File Link *`**) and **`Add Podcast`** / **`Clear`**. Drive file ID is extracted automatically and shared as view-only when permitted.
+- **Portal → `Skill Lab → Podcasts`:** Minimalist color-coded vertical list (**New/Pending** in soft primary tint vs. **Listened ✓** in soft success tint) with docked inline player (`Play/Pause`, `−10s`/`+10s`, seek bar, `1x/1.25x/1.5x`). Per-student progress saves locally (`ossscPodcastState_v2_<ROLLNO>`).

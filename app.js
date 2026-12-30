@@ -1622,17 +1622,129 @@
     showSnackbar("Reattempt this question first to unlock the solution");
   }
 
+  const HISTORY_ICON_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`;
+
+  function fmtAttemptTimestamp(rawTs) {
+    if (!rawTs) return "Date not recorded";
+    const d = new Date(rawTs);
+    if (isNaN(d.getTime())) return String(rawTs);
+    try {
+      const dateStr = d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      const timeStr = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase();
+      return `${dateStr} • ${timeStr}`;
+    } catch (_) {
+      return d.toISOString().slice(0, 16).replace("T", " ");
+    }
+  }
+
   function renderAttemptTrailHtml(it) {
     const origLtr = String(it.originalWrongLetter || it.studentSelected || "-").toUpperCase();
     const chips = [`<span class="attempt-chip wrong">Exam: ${esc(origLtr)} (Wrong)</span>`];
     const list = Array.isArray(it.reattempts) ? it.reattempts : [];
-    list.forEach((ra) => {
+    const visible = list.slice(-2);
+    const hiddenCount = Math.max(0, list.length - visible.length);
+    if (hiddenCount > 0) {
+      chips.push(`<span class="attempt-arrow" aria-hidden="true">&hellip;</span>`);
+    }
+    const startIdx = list.length - visible.length;
+    visible.forEach((ra, vIdx) => {
       const cls = ra.isCorrect ? "right" : "wrong";
-      const lbl = ra.isCorrect ? "Correct" : "Wrong";
+      const num = startIdx + vIdx + 1;
+      const mark = ra.isCorrect ? "&#10003;" : "&#10007;";
       chips.push(`<span class="attempt-arrow" aria-hidden="true">&rarr;</span>`);
-      chips.push(`<span class="attempt-chip ${cls}">${esc(ra.tag)}: ${esc(ra.selectedLetter || "-")} (${lbl})</span>`);
+      chips.push(`<span class="attempt-chip ${cls}">#${num}: ${esc(ra.selectedLetter || "-")} ${mark}</span>`);
     });
+    if (list.length > 0) {
+      const btnLabel = hiddenCount > 0
+        ? `Reattempt History (${list.length})`
+        : `History (${list.length})`;
+      chips.push(`<button type="button" class="attempt-history-btn" data-err-history-sheet="${esc(it.sheetName)}" data-err-history-qid="${esc(it.qId)}">${HISTORY_ICON_SVG}<span>${esc(btnLabel)}</span></button>`);
+    }
     return `<div class="attempt-trail" aria-label="Attempt history">${chips.join("")}</div>`;
+  }
+
+  function closeErrorHistoryDialog() {
+    el("errHistoryDialog")?.classList.remove("show");
+    syncBodyModalLock();
+  }
+
+  function openErrorHistoryDialog(item) {
+    if (!item) return;
+    const dlg = el("errHistoryDialog");
+    if (!dlg) return;
+    const list = Array.isArray(item.reattempts) ? item.reattempts : [];
+    const corrCnt = list.filter((r) => r.isCorrect).length;
+    const wrongCnt = list.length - corrCnt;
+
+    const qHost = el("errHistoryQuestion");
+    if (qHost) {
+      const subj = cleanMixedLabel(item.subject, "Mixed");
+      const unit = cleanMixedLabel(item.unit, "Mixed");
+      qHost.innerHTML = `<div class="label-small" style="color:var(--md-sys-color-on-surface-variant);margin-bottom:4px;">${esc(subj)} &bull; ${esc(unit)}</div><div class="title-small">${esc(item.question)}</div>`;
+    }
+    const sumHost = el("errHistorySummary");
+    if (sumHost) {
+      sumHost.innerHTML = `
+        <div class="err-hist-kpi"><span class="label-small">Total</span><strong class="title-medium tabular">${list.length}</strong></div>
+        <div class="err-hist-kpi is-ok"><span class="label-small">Correct</span><strong class="title-medium tabular">${corrCnt}</strong></div>
+        <div class="err-hist-kpi is-bad"><span class="label-small">Wrong</span><strong class="title-medium tabular">${wrongCnt}</strong></div>`;
+    }
+
+    const optTextFor = (ltr) => {
+      const idx = LETTERS.indexOf(String(ltr || "").toUpperCase());
+      return (idx >= 0 && Array.isArray(item.options) && item.options[idx]) ? item.options[idx] : "";
+    };
+
+    const tlHost = el("errHistoryTimeline");
+    if (tlHost) {
+      const rowsHtml = [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        const ra = list[i];
+        const ltr = String(ra.selectedLetter || "-").toUpperCase();
+        const oTxt = optTextFor(ltr);
+        const cls = ra.isCorrect ? "is-correct" : "is-wrong";
+        const modeLbl = String(ra.sourceSection || "").toUpperCase() === "SOLVED_REVISION" ? "Solved Revision" : "Unsolved Retry";
+        const timePart = Number(ra.timeSec) > 0 ? `<span class="tabular">${fmtMMSS(ra.timeSec)}</span>` : "";
+        rowsHtml.push(`<article class="err-hist-item ${cls}">
+          <div class="err-hist-top">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>Reattempt #${i + 1}</strong>
+              <span class="tonal-pill ${ra.isCorrect ? "success" : "error"}">${ra.isCorrect ? "Correct" : "Wrong"}</span>
+            </div>
+            <span class="label-small tabular err-hist-date">${esc(fmtAttemptTimestamp(ra.timestamp))}</span>
+          </div>
+          <div class="err-hist-ans">Answered: <strong>Option ${esc(ltr)}</strong>${oTxt ? ` &mdash; <span class="err-hist-opt-txt">${esc(oTxt)}</span>` : ""}</div>
+          <div class="err-hist-meta">
+            ${timePart}
+            <span class="tonal-pill">${esc(modeLbl)}</span>
+          </div>
+        </article>`);
+      }
+
+      const origLtr = String(item.originalWrongLetter || item.studentSelected || "-").toUpperCase();
+      const origTxt = optTextFor(origLtr);
+      const origTimePart = (item.origTimeSec !== null && item.origTimeSec !== undefined && Number(item.origTimeSec) > 0)
+        ? `<span class="tabular">${fmtMMSS(item.origTimeSec)}</span>`
+        : "";
+      rowsHtml.push(`<article class="err-hist-item is-baseline">
+        <div class="err-hist-top">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>Original Exam</strong>
+            <span class="tonal-pill error">Wrong</span>
+          </div>
+          <span class="label-small tabular err-hist-date">${esc(fmtAttemptTimestamp(item.originalTimestamp || item.date))}</span>
+        </div>
+        <div class="err-hist-ans">Answered: <strong>Option ${esc(origLtr)}</strong>${origTxt ? ` &mdash; <span class="err-hist-opt-txt">${esc(origTxt)}</span>` : ""}</div>
+        ${origTimePart ? `<div class="err-hist-meta">${origTimePart}<span class="tonal-pill">Baseline</span></div>` : `<div class="err-hist-meta"><span class="tonal-pill">Baseline</span></div>`}
+      </article>`);
+
+      tlHost.innerHTML = rowsHtml.join("");
+    }
+
+    dlg.classList.add("show");
+    syncBodyModalLock();
+    window.PortalFX?.sfx?.tabSwitch?.();
+    window.PortalFX?.dialogIn?.(dlg.querySelector(".dialog-card"));
   }
 
   function renderErrorLabList() {
@@ -1684,6 +1796,14 @@
     });
     wrap.querySelectorAll("[data-locked-sol]").forEach((btn) => {
       btn.addEventListener("click", () => nudgeLockedBtn(btn));
+    });
+    wrap.querySelectorAll("[data-err-history-sheet][data-err-history-qid]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.errHistorySheet + "::" + btn.dataset.errHistoryQid;
+        const found = (Array.isArray(errAllItems) ? errAllItems : []).find((x) => (x.sheetName + "::" + x.qId) === key)
+          || errItems.find((x) => (x.sheetName + "::" + x.qId) === key);
+        if (found) openErrorHistoryDialog(found);
+      });
     });
     if (!prefersReducedMotion()) {
       getMotion().then((m) => {
@@ -1764,7 +1884,7 @@
   }
 
   function syncBodyModalLock() {
-    const anyOpen = ["untimedDialog", "signInDialog", "submitDialog"].some((id) => el(id)?.classList.contains("show"));
+    const anyOpen = ["untimedDialog", "signInDialog", "submitDialog", "errHistoryDialog"].some((id) => el(id)?.classList.contains("show"));
     document.body.classList.toggle("modal-open", anyOpen);
   }
 
@@ -2982,6 +3102,11 @@
     }
     el("untimedNextBtn").addEventListener("click", advanceUntimedQuestion);
     el("untimedReattemptNextBtn")?.addEventListener("click", advanceUntimedQuestion);
+    el("errHistoryCloseBtn")?.addEventListener("click", closeErrorHistoryDialog);
+    el("errHistoryDialog")?.addEventListener("click", (e) => { if (e.target === el("errHistoryDialog")) closeErrorHistoryDialog(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && el("errHistoryDialog")?.classList.contains("show")) closeErrorHistoryDialog();
+    });
 
     document.querySelectorAll("[data-lb-sort]").forEach((btn) => btn.addEventListener("click", () => {
       lbSortKey = btn.dataset.lbSort;

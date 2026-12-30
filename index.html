@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>OSSSC MPHW(F) Practice Portal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23365E9D'%3E%3Cpath d='M12 2L4 5.5v6c0 5 3.4 9.5 8 10.9 4.6-1.4 8-5.9 8-10.9v-6L12 2z'/%3E%3Cpath d='M9 12.2l2.1 2.1L15.4 10' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
   <script>
     try {
@@ -16,8 +17,8 @@
       document.documentElement.setAttribute("data-palette", _pal);
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=41" />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="m3-tokens.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -718,51 +719,21 @@
             </section>
           </div>
 
-          <!-- ===== PODCASTS PANE (v41) ===== -->
+          <!-- ===== PODCASTS PANE (v42: Minimalist Color-Coded List) ===== -->
           <div id="skillPodcastPane" style="display:none;">
             <section class="surface-card">
-              <div class="card-header" style="margin-bottom:12px;">
+              <div class="card-header" style="margin-bottom:0;">
                 <div>
-                  <h2 class="title-large">Podcasts &amp; Audio Mentorship</h2>
-                  <p class="body-medium">Motivation, communication, presentation skills &amp; exam guidance &mdash; listen anytime.</p>
+                  <h2 class="title-large">Podcasts</h2>
+                  <p class="body-medium">Tap play to listen. New episodes stand out until completed.</p>
                 </div>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                   <span class="tonal-pill primary tabular" id="podCountPill">0 Episodes</span>
                   <button type="button" class="btn btn-outlined btn-compact" id="podRefreshBtn">Refresh</button>
                 </div>
               </div>
-              <div class="pod-toolbar">
-                <input type="search" id="podSearchInput" class="search-input" placeholder="Search episodes by title or topic..." aria-label="Search podcasts" />
-                <div class="chip-row skill-filter-scroll" id="podCatChips"></div>
-              </div>
             </section>
-
-            <section class="surface-card pod-player-card" id="podPlayerCard" style="display:none;">
-              <div class="pod-now-head">
-                <div>
-                  <div class="label-small" style="color:var(--md-sys-color-primary);font-weight:700;">NOW PLAYING</div>
-                  <div class="title-medium" id="podNowTitle">&mdash;</div>
-                  <div class="label-small" id="podNowSub" style="color:var(--md-sys-color-on-surface-variant);"></div>
-                </div>
-                <button type="button" class="btn btn-tonal btn-compact tabular" id="podSpeedBtn" title="Playback speed">1x</button>
-              </div>
-              <div id="podLoadStatus" class="label-medium" style="display:none;color:var(--md-sys-color-on-surface-variant);margin:8px 0;"></div>
-              <div id="podEmbedHost" style="display:none;margin-top:8px;"></div>
-              <div id="podNativeControls">
-                <div class="pod-scrub-row">
-                  <span class="label-small tabular" id="podCurTime">00:00</span>
-                  <input type="range" id="podSeekRange" min="0" max="100" value="0" step="0.2" class="pod-seek-range" aria-label="Seek audio" />
-                  <span class="label-small tabular" id="podDurTime">00:00</span>
-                </div>
-                <div class="pod-controls-row">
-                  <button type="button" class="btn btn-outlined btn-compact" id="podBack10Btn">&minus;10s</button>
-                  <button type="button" class="btn btn-filled" id="podPlayPauseBtn">Play</button>
-                  <button type="button" class="btn btn-outlined btn-compact" id="podFwd10Btn">+10s</button>
-                </div>
-              </div>
-            </section>
-
-            <div class="pod-episode-list" id="podEpisodeList"></div>
+            <div class="pod-min-list" id="podEpisodeList"></div>
           </div>
         </div>
       </main>
@@ -1347,16 +1318,31 @@
     </div>
   </div>
 
+  <!-- M3 Reattempt History Dialog (v43) -->
+  <div id="errHistoryDialog" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="errHistoryTitle">
+    <div class="dialog-card err-hist-dialog-card">
+      <div class="err-hist-head">
+        <h2 class="title-large" id="errHistoryTitle" style="margin:0;">Reattempt History</h2>
+        <button type="button" class="btn-icon btn-icon-plain" id="errHistoryCloseBtn" aria-label="Close reattempt history">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="err-hist-q" id="errHistoryQuestion"></div>
+      <div class="err-hist-summary" id="errHistorySummary"></div>
+      <div class="err-hist-timeline" id="errHistoryTimeline"></div>
+    </div>
+  </div>
+
   <!-- M3 Snackbar -->
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="portal-fx.js?v=41"></script>
-  <script src="m3-select.js?v=41"></script>
-  <script src="app.js?v=41"></script>
-  <script src="revision-lab.js?v=41"></script>
-  <script src="skill-lab.js?v=41"></script>
-  <script src="podcast-lab.js?v=41"></script>
+  <script src="portal-fx.js?v=43"></script>
+  <script src="m3-select.js?v=43"></script>
+  <script src="app.js?v=43"></script>
+  <script src="revision-lab.js?v=43"></script>
+  <script src="skill-lab.js?v=43"></script>
+  <script src="podcast-lab.js?v=43"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
