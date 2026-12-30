@@ -16,8 +16,8 @@
       document.documentElement.setAttribute("data-palette", _pal);
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="m3-tokens.css?v=39" />
-  <link rel="stylesheet" href="styles.css?v=39" />
+  <link rel="stylesheet" href="m3-tokens.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=41" />
 </head>
 <body>
   <!-- ==================== MAIN PORTAL SHELL (4 Core Destinations) ==================== -->
@@ -109,6 +109,16 @@
             <blockquote class="hero-quote-box" id="heroQuoteBox">
               <p id="heroQuoteText"></p>
             </blockquote>
+            <button type="button" class="hero-pod-banner" id="latestPodcastBanner" style="display:none;" aria-label="Listen to latest podcast">
+              <span class="hero-pod-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </span>
+              <span class="hero-pod-text">
+                <span class="label-small" style="opacity:0.8;">Latest Podcast</span>
+                <strong id="latestPodcastTitle"></strong>
+                <span class="label-small" id="latestPodcastMeta" style="opacity:0.78;"></span>
+              </span>
+            </button>
           </section>
 
           <section class="surface-card">
@@ -538,14 +548,18 @@
                 </div>
                 <p class="body-medium" style="margin-top:4px;">Untimed daily drills for speed &amp; vocabulary &bull; +1 XP per solved (does not affect Exam Marks).</p>
               </div>
-              <div class="skill-seg" role="tablist" aria-label="Skill Lab Section">
+              <div class="skill-seg skill-seg-3" role="tablist" aria-label="Skill Lab Section">
                 <button type="button" class="skill-seg-btn active" data-skill-sub="math" role="tab" aria-selected="true">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                  <span>Skill Math</span>
+                  <span class="sk-lbl-full">Skill Math</span><span class="sk-lbl-short">Math</span>
                 </button>
                 <button type="button" class="skill-seg-btn" data-skill-sub="english" role="tab" aria-selected="false">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                  <span>Skill English</span>
+                  <span class="sk-lbl-full">Skill English</span><span class="sk-lbl-short">English</span>
+                </button>
+                <button type="button" class="skill-seg-btn" data-skill-sub="podcast" role="tab" aria-selected="false">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  <span>Podcasts</span>
                 </button>
               </div>
             </div>
@@ -631,7 +645,11 @@
                   <h2 class="title-large">Today's 5 Words &amp; Vocab Practice</h2>
                   <p class="body-medium">Strictly powered by your uploaded <strong>VOCAB-BANK</strong> sheet.</p>
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <div class="voice-seg" role="group" aria-label="Pronunciation voice">
+                    <button type="button" class="voice-seg-btn active" data-voice-gender="female" aria-pressed="true">Female Voice</button>
+                    <button type="button" class="voice-seg-btn" data-voice-gender="male" aria-pressed="false">Male Voice</button>
+                  </div>
                   <button type="button" class="btn btn-tonal btn-compact" id="seGrammarBtn">English Grammar Notes</button>
                   <button type="button" class="btn btn-outlined btn-compact" id="seRefreshVocabBtn">Refresh Vocab</button>
                 </div>
@@ -698,6 +716,53 @@
               </div>
               <div id="seGraphHost"></div>
             </section>
+          </div>
+
+          <!-- ===== PODCASTS PANE (v41) ===== -->
+          <div id="skillPodcastPane" style="display:none;">
+            <section class="surface-card">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div>
+                  <h2 class="title-large">Podcasts &amp; Audio Mentorship</h2>
+                  <p class="body-medium">Motivation, communication, presentation skills &amp; exam guidance &mdash; listen anytime.</p>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <span class="tonal-pill primary tabular" id="podCountPill">0 Episodes</span>
+                  <button type="button" class="btn btn-outlined btn-compact" id="podRefreshBtn">Refresh</button>
+                </div>
+              </div>
+              <div class="pod-toolbar">
+                <input type="search" id="podSearchInput" class="search-input" placeholder="Search episodes by title or topic..." aria-label="Search podcasts" />
+                <div class="chip-row skill-filter-scroll" id="podCatChips"></div>
+              </div>
+            </section>
+
+            <section class="surface-card pod-player-card" id="podPlayerCard" style="display:none;">
+              <div class="pod-now-head">
+                <div>
+                  <div class="label-small" style="color:var(--md-sys-color-primary);font-weight:700;">NOW PLAYING</div>
+                  <div class="title-medium" id="podNowTitle">&mdash;</div>
+                  <div class="label-small" id="podNowSub" style="color:var(--md-sys-color-on-surface-variant);"></div>
+                </div>
+                <button type="button" class="btn btn-tonal btn-compact tabular" id="podSpeedBtn" title="Playback speed">1x</button>
+              </div>
+              <div id="podLoadStatus" class="label-medium" style="display:none;color:var(--md-sys-color-on-surface-variant);margin:8px 0;"></div>
+              <div id="podEmbedHost" style="display:none;margin-top:8px;"></div>
+              <div id="podNativeControls">
+                <div class="pod-scrub-row">
+                  <span class="label-small tabular" id="podCurTime">00:00</span>
+                  <input type="range" id="podSeekRange" min="0" max="100" value="0" step="0.2" class="pod-seek-range" aria-label="Seek audio" />
+                  <span class="label-small tabular" id="podDurTime">00:00</span>
+                </div>
+                <div class="pod-controls-row">
+                  <button type="button" class="btn btn-outlined btn-compact" id="podBack10Btn">&minus;10s</button>
+                  <button type="button" class="btn btn-filled" id="podPlayPauseBtn">Play</button>
+                  <button type="button" class="btn btn-outlined btn-compact" id="podFwd10Btn">+10s</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="pod-episode-list" id="podEpisodeList"></div>
           </div>
         </div>
       </main>
@@ -916,12 +981,15 @@
           <div id="untimedOptions" class="options-list"></div>
           <div id="untimedResultBanner" class="ut-result-banner" role="status" style="display:none;"></div>
         </div>
-        <div class="btn-row ut-footer">
+        <div class="btn-row ut-footer ut-footer-reattempt">
           <button type="button" class="btn btn-outlined" id="untimedPrevBtn">&larr; Prev</button>
-          <button type="button" class="btn btn-locked" id="untimedViewSolBtn" aria-disabled="true">
-            <svg class="ut-lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span id="untimedViewSolLabel">View Solution</span>
-          </button>
+          <div class="ut-footer-right">
+            <button type="button" class="btn btn-locked" id="untimedViewSolBtn" aria-disabled="true">
+              <svg class="ut-lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span id="untimedViewSolLabel">View Solution</span>
+            </button>
+            <button type="button" class="btn btn-outlined" id="untimedReattemptNextBtn">Next &rarr;</button>
+          </div>
         </div>
       </div>
 
@@ -982,28 +1050,27 @@
         <span class="brand-title" id="pracHeaderTitle" style="font-size:15px;">Practice</span>
       </div>
       <div class="topbar-right">
-        <span class="tonal-pill primary tabular" id="pracElapsedPill">Practice &bull; 00:00</span>
+        <span class="tonal-pill primary tabular" id="pracElapsedPill"><span class="prac-lbl-desk">Practice &bull; </span>00:00</span>
         <button type="button" class="btn btn-outlined cbt-top-btn" id="pracPaletteBtn"><span class="tabular" id="pracProgressLabel">0 / 0</span></button>
-        <button type="button" class="btn btn-filled cbt-top-btn" id="pracSubmitBtn">Save &amp; Submit</button>
+        <button type="button" class="btn btn-filled cbt-top-btn" id="pracSubmitBtn"><span class="prac-lbl-desk">Save &amp; </span>Submit</button>
       </div>
     </header>
     <div class="cbt-layout">
       <div class="cbt-main">
         <div class="question-area">
           <div class="q-meta-row">
-            <span class="label-medium tabular" id="pracMetaSub" style="color:var(--md-sys-color-on-surface-variant);"></span>
-            <span class="tonal-pill tabular" id="pracQTimerPill">Q Time 00:00</span>
+            <span class="tonal-pill primary tabular" id="pracQNumPill">Q.1 / 1</span>
+            <span class="tonal-pill" id="pracMetaSub"></span>
+            <span class="q-elapsed-pill tabular" id="pracQTimerPill">Q Time 00:00</span>
           </div>
           <div class="q-text" id="pracQuestionText"></div>
           <div class="options-list" id="pracOptionsWrap"></div>
-          <div class="ut-result-banner" id="pracFeedbackBanner" role="status"></div>
-          <div class="sol-box" id="pracSolutionWrap" style="display:none; margin-top:14px;"></div>
+          <div class="ut-result-banner" id="pracFeedbackBanner" role="status" style="display:none;"></div>
+          <div class="solution-box" id="pracSolutionWrap" style="display:none; margin-top:14px;"></div>
         </div>
         <footer class="cbt-bottom-bar">
-          <div class="btn-row">
-            <button type="button" class="btn btn-outlined" id="pracPrevBtn">&larr; Prev</button>
-            <button type="button" class="btn btn-filled" id="pracNextBtn">Next &rarr;</button>
-          </div>
+          <button type="button" class="btn btn-outlined" id="pracPrevBtn">&larr; Prev</button>
+          <button type="button" class="btn btn-filled" id="pracNextBtn">Next &rarr;</button>
         </footer>
       </div>
     </div>
@@ -1185,11 +1252,15 @@
     <main class="main-content" style="max-width:640px;">
       <div class="surface-card">
         <div id="seRunBody">
-          <div class="chip-row" style="justify-content:center; margin-bottom:10px;">
+          <div class="chip-row" style="justify-content:center; margin-bottom:10px; align-items:center;">
             <span class="tonal-pill primary" id="seKindPill">Drill</span>
             <span class="tonal-pill success tabular" id="seSolvedPill">Solved (+0 XP)</span>
             <span class="tonal-pill error tabular" id="seWrongPill">Wrong: 0</span>
             <span class="tonal-pill tabular" id="seAccPill">Acc: 0%</span>
+            <div class="voice-seg voice-seg-compact" role="group" aria-label="Pronunciation voice">
+              <button type="button" class="voice-seg-btn active" data-voice-gender="female" aria-pressed="true">F</button>
+              <button type="button" class="voice-seg-btn" data-voice-gender="male" aria-pressed="false">M</button>
+            </div>
           </div>
           <div id="seQBody"></div>
           <div class="ut-result-banner" id="seFeedback" style="display:none; margin-top:12px;"></div>
@@ -1280,11 +1351,12 @@
   <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="portal-fx.js?v=39"></script>
-  <script src="m3-select.js?v=39"></script>
-  <script src="app.js?v=39"></script>
-  <script src="revision-lab.js?v=39"></script>
-  <script src="skill-lab.js?v=39"></script>
+  <script src="portal-fx.js?v=41"></script>
+  <script src="m3-select.js?v=41"></script>
+  <script src="app.js?v=41"></script>
+  <script src="revision-lab.js?v=41"></script>
+  <script src="skill-lab.js?v=41"></script>
+  <script src="podcast-lab.js?v=41"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

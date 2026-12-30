@@ -64,7 +64,7 @@
   }
 
   function showRevOverlay(screenId) {
-    ["homeScreen", "examScreen", "resultScreen", "notesScreen", "practiceScreen", "practiceResultScreen"].forEach((sid) => {
+    ["homeScreen", "examScreen", "resultScreen", "notesScreen", "practiceScreen", "practiceResultScreen", "skillMathRunScreen", "skillMathNotesScreen", "skillEngRunScreen", "skillEngNotesScreen"].forEach((sid) => {
       const node = $(sid);
       if (node) node.classList.toggle("active", sid === screenId);
     });
@@ -656,7 +656,7 @@
     if (!pracSession) return;
     const totalElapsed = Math.max(0, Math.floor((Date.now() - pracStartEpoch) / 1000));
     const elTop = $("pracElapsedPill");
-    if (elTop) elTop.textContent = `Practice • ${fmtMMSS(totalElapsed)}`;
+    if (elTop) elTop.innerHTML = `<span class="prac-lbl-desk">Practice &bull; </span>${fmtMMSS(totalElapsed)}`;
 
     const elQ = $("pracQTimerPill");
     if (elQ) {
@@ -733,20 +733,21 @@
     if (!ans) pracQStartEpoch = Date.now();
 
     $("pracProgressLabel").textContent = `${pracIdx + 1} / ${qs.length}`;
+    if ($("pracQNumPill")) $("pracQNumPill").textContent = `Q.${pracIdx + 1} / ${qs.length}`;
     $("pracMetaSub").textContent = `${q.qId} • ${q.difficulty || "Medium"} • QBANK-2027`;
     $("pracQuestionText").textContent = q.question;
 
     const optsWrap = $("pracOptionsWrap");
     optsWrap.innerHTML = (q.options || []).map((opt, idx) => {
       const ltr = LETTERS[idx];
-      let cls = "opt-btn";
+      let cls = "opt-card";
       if (ans) {
         if (ltr === q.correctLetter) cls += " is-correct";
         else if (ltr === ans.selected && !ans.isCorrect) cls += " is-wrong";
       }
       return `<button type="button" class="${cls}" data-prac-opt="${ltr}" ${ans ? "disabled" : ""}>
-        <span class="opt-letter">${ltr}</span>
-        <span class="opt-text">${esc(opt)}</span>
+        <span class="opt-badge">${ltr}</span>
+        <span>${esc(opt)}</span>
       </button>`;
     }).join("");
 
@@ -762,6 +763,14 @@
           status: isCorrect ? "CORRECT" : "INCORRECT",
           timeSec: qSec
         };
+        if (isCorrect) {
+          window.PortalFX?.sfx?.correct?.(1);
+          window.PortalFX?.burst?.(btn, "correct");
+          window.PortalFX?.floatTag?.(btn, "+1 XP", "success");
+        } else {
+          window.PortalFX?.sfx?.wrong?.();
+          window.PortalFX?.burst?.(btn, "wrong");
+        }
         renderPracticeQuestion();
       });
     });
@@ -769,7 +778,8 @@
     const banner = $("pracFeedbackBanner");
     const solWrap = $("pracSolutionWrap");
     if (ans) {
-      banner.className = `ut-result-banner show ${ans.isCorrect ? "ok" : "err"}`;
+      banner.className = `ut-result-banner ${ans.isCorrect ? "is-correct" : "is-wrong"}`;
+      banner.style.display = "block";
       banner.textContent = ans.isCorrect
         ? `Correct! +0 marks • +1 XP • ${fmtMMSS(ans.timeSec)}`
         : `Incorrect — +0 marks • −0.25 XP (Correct: ${q.correctLetter})`;
@@ -780,6 +790,7 @@
       solWrap.style.display = "block";
     } else {
       banner.className = "ut-result-banner";
+      banner.style.display = "none";
       banner.textContent = "";
       solWrap.innerHTML = "";
       solWrap.style.display = "none";
@@ -787,18 +798,31 @@
 
     $("pracPrevBtn").disabled = pracIdx === 0;
     $("pracNextBtn").textContent = pracIdx === qs.length - 1 ? "Review & Submit" : "Next →";
+    window.PortalFX?.slideQuestion?.($("pracQuestionText"), "next");
     updatePracticeTimers();
   }
 
   function openPracPalette() {
     if (!pracSession) return;
     const grid = $("pracPaletteGrid");
+    const legendHtml = `<div class="palette-legend" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">
+      <span class="tonal-pill success">Correct</span>
+      <span class="tonal-pill error">Incorrect</span>
+      <span class="tonal-pill">Visited / Skipped</span>
+    </div>`;
+    let legendHost = grid.previousElementSibling;
+    if (!legendHost || !legendHost.classList.contains("palette-legend-wrap")) {
+      legendHost = document.createElement("div");
+      legendHost.className = "palette-legend-wrap";
+      legendHost.innerHTML = legendHtml;
+      grid.parentNode.insertBefore(legendHost, grid);
+    }
     grid.innerHTML = pracSession.questions.map((_, i) => {
       const a = pracAnswers[i];
-      let cls = "pal-btn";
-      if (i === pracIdx) cls += " is-current";
-      if (a) cls += a.isCorrect ? " is-answered" : " is-wrong-pal";
-      else if (pracVisited[i]) cls += " is-visited";
+      let cls = "pal-tile";
+      if (i === pracIdx) cls += " current";
+      if (a) cls += a.isCorrect ? " answered" : " not-ans";
+      else if (pracVisited[i]) cls += " visited";
       return `<button type="button" class="${cls}" data-pal-go="${i}">${i + 1}</button>`;
     }).join("");
     grid.querySelectorAll("[data-pal-go]").forEach((btn) => {
@@ -1010,15 +1034,15 @@
 
     host.innerHTML = rows.map(({ q, a, i }) => {
       const st = !a ? "SKIPPED" : (a.isCorrect ? "CORRECT" : "INCORRECT");
-      const cls = !a ? "skipped" : (a.isCorrect ? "correct" : "wrong");
-      return `<article class="review-item ${cls}">
-        <div class="review-top">
-          <span class="tonal-pill ${a ? (a.isCorrect ? "success" : "error") : ""}">Q${i + 1} • ${st}${a ? " • " + fmtMMSS(a.timeSec) : ""}</span>
+      const pillCls = !a ? "" : (a.isCorrect ? "success" : "error");
+      return `<article class="error-card">
+        <div class="q-meta-row">
+          <span class="tonal-pill ${pillCls}">Q${i + 1} • ${st}${a ? " • " + fmtMMSS(a.timeSec) : ""}</span>
           <span class="label-small">${esc(q.qId)}</span>
         </div>
-        <div class="review-q">${esc(q.question)}</div>
-        <div class="review-meta">Your answer: <strong>${a ? esc(a.selected) : "Skipped"}</strong> • Correct: <strong>${esc(q.correctLetter)}</strong></div>
-        <div class="sol-box">${fmtSol(q.solution, q.correctLetter)}</div>
+        <div class="title-medium" style="margin:6px 0;">${esc(q.question)}</div>
+        <div class="body-medium" style="opacity:0.86;margin-bottom:8px;">Your answer: <strong>${a ? esc(a.selected) : "Skipped"}</strong> • Correct: <strong>${esc(q.correctLetter)}</strong></div>
+        <div class="solution-box">${fmtSol(q.solution, q.correctLetter)}</div>
       </article>`;
     }).join("") || `<div class="empty-state">No questions match this filter.</div>`;
   }

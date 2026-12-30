@@ -289,6 +289,7 @@
   let mathElapsedSec = 0;
   let mathSolved = 0;
   let mathWrong = 0;
+  let mathStreak = 0;
   let mathExpected = 0;
   let mathActive = false;
 
@@ -309,13 +310,20 @@
 
   function switchSkillSubTab(tab) {
     activeSubTab = tab;
-    document.querySelectorAll("[data-skill-sub]").forEach((b) => b.classList.toggle("active", b.dataset.skillSub === tab));
-    const pm = $("skillMathPane"), pe = $("skillEngPane");
+    document.querySelectorAll("[data-skill-sub]").forEach((b) => {
+      const on = b.dataset.skillSub === tab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    const pm = $("skillMathPane"), pe = $("skillEngPane"), pp = $("skillPodcastPane");
     if (pm) pm.style.display = tab === "math" ? "block" : "none";
     if (pe) pe.style.display = tab === "english" ? "block" : "none";
-    loadSkillHistory(false);
+    if (pp) pp.style.display = tab === "podcast" ? "block" : "none";
+    if (tab === "math" || tab === "english") loadSkillHistory(false);
     if (tab === "english" && !vocabData) loadVocab(false);
+    if (tab === "podcast") window.PodcastLab?.load?.(false);
   }
+  window.SkillLab = { switchSubTab: switchSkillSubTab };
 
   /* ==================== SKILL MATH ==================== */
   function renderTablePicker() {
@@ -449,7 +457,6 @@
     }, 1000);
   }
 
-  let mathStreak = 0;
   function submitMathAnswer() {
     if (!mathActive) return;
     const inp = $("smAnsIn");
@@ -480,12 +487,11 @@
     if (!mathActive) return;
     mathActive = false;
     stopMathTimer();
-    window.PortalFX?.sfx?.fanfare();
-    const acc = (mathSolved + mathWrong) > 0 ? Math.round((mathSolved / (mathSolved + mathWrong)) * 100) : 0;
-    if (mathSolved >= 10 || (mathSolved >= 5 && acc >= 90)) window.PortalFX?.confetti?.({ count: 65 });
     const tot = mathSolved + mathWrong;
     if (tot === 0) { backToSkillLab(); return; }
     const acc = Math.round((mathSolved / tot) * 100);
+    window.PortalFX?.sfx?.fanfare();
+    if (mathSolved >= 10 || (mathSolved >= 5 && acc >= 90)) window.PortalFX?.confetti?.({ count: 65 });
     $("smRunBody").style.display = "none";
     $("smSummaryCard").style.display = "block";
     $("smSumSolved").textContent = String(mathSolved);
@@ -543,14 +549,76 @@
     }
   }
 
-  /* ==================== SKILL ENGLISH (VOCAB-BANK ONLY) ==================== */
+  /* ==================== SKILL ENGLISH (VOCAB-BANK + FEMALE/MALE VOICE) ==================== */
+  const VOICE_KEY = "ossscVocabVoiceGender";
+  let cachedVoices = [];
+  let voiceGender = "female";
+  try { voiceGender = localStorage.getItem(VOICE_KEY) === "male" ? "male" : "female"; } catch (_) {}
+
+  function refreshVoices() {
+    try {
+      if ("speechSynthesis" in window) {
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length) cachedVoices = list;
+      }
+    } catch (_) {}
+  }
+  refreshVoices();
+  try {
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  } catch (_) {}
+
+  function pickBestSpeechVoice(gender) {
+    refreshVoices();
+    const enVoices = cachedVoices.filter((v) => /^en/i.test(v.lang || ""));
+    if (!enVoices.length) return null;
+    const langRank = (v) => {
+      const l = String(v.lang || "").toLowerCase();
+      if (l.startsWith("en-in")) return 0;
+      if (l.startsWith("en-gb")) return 1;
+      if (l.startsWith("en-us")) return 2;
+      return 3;
+    };
+    const femRe = /female|neerja|heera|veena|samantha|zira|aria|jenny|hazel|karen|moira|tessa|serena|susan|eva|en-in-x-ena|en-in-x-enc|en-in-x-ahp/i;
+    const maleRe = /male|prabhat|ravi|rishi|david|mark|george|daniel|guy|james|en-in-x-end|en-in-x-ene/i;
+    const matches = enVoices.filter((v) => {
+      const id = `${v.name || ""} ${v.voiceURI || ""}`;
+      if (gender === "female") return femRe.test(id) && !/\bmale\b/i.test(id);
+      return maleRe.test(id) && !/female/i.test(id);
+    });
+    const pool = matches.length ? matches : enVoices;
+    pool.sort((a, b) => langRank(a) - langRank(b));
+    return { voice: pool[0], exactMatch: matches.length > 0 };
+  }
+
+  function syncVoiceButtons() {
+    document.querySelectorAll("[data-voice-gender]").forEach((b) => {
+      const on = b.dataset.voiceGender === voiceGender;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function setVoiceGender(g) {
+    voiceGender = g === "male" ? "male" : "female";
+    try { localStorage.setItem(VOICE_KEY, voiceGender); } catch (_) {}
+    syncVoiceButtons();
+    const sample = (vocabData && vocabData.todayWords && vocabData.todayWords[0]) ? vocabData.todayWords[0].word : "Voice updated";
+    speakWord(sample);
+  }
+
   function speakWord(w) {
     try {
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(String(w || ""));
-        u.lang = "en-IN";
+        const picked = pickBestSpeechVoice(voiceGender);
+        u.lang = (picked && picked.voice && picked.voice.lang) || "en-IN";
         u.rate = 0.88;
+        if (picked && picked.voice) u.voice = picked.voice;
+        u.pitch = (picked && picked.exactMatch) ? 1.0 : (voiceGender === "female" ? 1.12 : 0.90);
         window.speechSynthesis.speak(u);
       }
     } catch (_) {}
@@ -582,7 +650,7 @@
       <div class="voc-top">
         <div>
           <div class="voc-word">${esc(w.word)}</div>
-          <div class="voc-pron">${w.phonetic ? `<span>${esc(w.phonetic)}</span> • ` : ""}<span class="voc-odia">${esc(w.odiaPronunciation)}</span></div>
+          <div class="voc-pron voc-odia">${esc(w.odiaPronunciation)}</div>
         </div>
         <button type="button" class="voc-audio-btn" data-speak="${esc(w.word)}" aria-label="Pronounce ${esc(w.word)}" title="Listen">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -739,7 +807,7 @@
           <button type="button" class="btn btn-tonal btn-compact" id="seSpeakBtn">Audio</button>
         </div>
         <div class="options-list" id="seOptsWrap">${q.options.map((opt, i) =>
-          `<button type="button" class="opt-btn" data-se-opt="${esc(opt)}"><span class="opt-letter">${String.fromCharCode(65 + i)}</span><span class="opt-text">${esc(opt)}</span></button>`
+          `<button type="button" class="opt-card" data-se-opt="${esc(opt)}"><span class="opt-badge">${String.fromCharCode(65 + i)}</span><span>${esc(opt)}</span></button>`
         ).join("")}</div>`;
       $("seSpeakBtn").addEventListener("click", () => speakWord(w.word));
       $("seOptsWrap").querySelectorAll("[data-se-opt]").forEach((btn) => {
@@ -765,9 +833,9 @@
   function showEngFeedback(ok, w) {
     updateEngPills();
     const fb = $("seFeedback");
-    fb.className = `ut-result-banner show ${ok ? "ok" : "err"}`;
+    fb.className = `ut-result-banner ${ok ? "is-correct" : "is-wrong"}`;
     fb.innerHTML = `<strong>${ok ? "Correct! (+1 XP)" : `Incorrect — Correct word: ${esc(w.word)}`}</strong><br/>` +
-      `<span>${esc(w.phonetic || "")} • ${esc(w.odiaPronunciation)} • ${esc(w.odiaMeaning)}</span>` +
+      `<span>${esc(w.odiaPronunciation)} • ${esc(w.odiaMeaning)}</span>` +
       (w.sentences && w.sentences[0] ? `<div style="margin-top:4px;font-size:12.5px;">"${esc(w.sentences[0])}"</div>` : "");
     fb.style.display = "block";
     $("seNextBtn").style.display = "inline-flex";
@@ -911,6 +979,10 @@
     }));
     renderTablePicker();
     updateLaunchPreviews();
+    syncVoiceButtons();
+    document.querySelectorAll("[data-voice-gender]").forEach((b) => {
+      b.addEventListener("click", () => setVoiceGender(b.dataset.voiceGender));
+    });
   }
 
   window.SkillLab = {

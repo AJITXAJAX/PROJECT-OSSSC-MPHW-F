@@ -143,3 +143,14 @@
 - **Pastel Theme Picker (Top App Bar → Palette icon):** Switch between **Light / Dark** mode and **6 pastel themes** (*Ocean Blue*, *Matcha Sage*, *Lavender Mist*, *Peach Blossom*, *Mint Sky*, *Butter Honey*). Selection is saved in `localStorage` (`ossscDarkMode`, `ossscColorPalette`) with zero flash on reload.
 - **Sound Toggle (Top App Bar → Speaker icon):** Enables or mutes gentle synthesized Web Audio study chimes (`tap`, `correct`, `wrong`, `fanfare`, `unlock`, `theme`, `start`). Defaults to **ON** and persists in `localStorage` (`ossscSoundEnabled`).
 - **Revision Notes & Glossary:** Markdown bold markers (`**Term:**`) are stripped cleanly into color-cycled `.glossary-term` pills, `### Case Study` blocks render as distinct pastel sub-cards, and tables use portal `.m3-table` styling.
+
+
+---
+
+## Studio Tabs, Vocab Schema & Podcasts (`v41`)
+
+- **Studio Sidebar (`3×2` M3 Pill Grid):** Row 1: **`Question`** | **`Error`** | **`Solution`**. Row 2: **`Notes`** | **`Vocab`** | **`Podcast`**.
+- **`VOCAB-BANK` (Phonetics Removed):** Now `A:M` (`Vocab_ID | Word | Odia_Pronunciation | English_Meaning | Odia_Meaning | Sentence_1 | Sentence_2 | Sentence_3 | Synonyms | Antonyms | Word_Date | Status | Added_Date`). Running **Apply M3 Theme & Verify Schema** deletes any legacy `Phonetic` column non-destructively while keeping all word rows intact.
+- **Skill English Voice Selector:** Persistent **Female Voice** (default) / **Male Voice** toggle (`ossscVocabVoiceGender`) with `en-IN` priority and natural pitch fallback.
+- **`PODCASTS` Sheet (`A:J`) & Drive Folder (`OSSSC-PORTAL-PODCASTS`):** Upload audio files (≤15 MB) directly from the Studio **Podcast** tab or paste a Google Drive / direct audio URL. Students listen in **Skill Lab → Podcasts** with seek, `±10s`, speed toggle (`0.75x`–`1.5x`), resume timestamps, and lock-screen Media Session controls.
+- **Deployment Reminder:** After updating `apps-script/Code.gs` and `apps-script/Studio.gs`, deploy a **New version** of the Web App and run **OSSSC Portal Admin → Apply M3 Theme & Verify Schema** once to create `PODCASTS` and strip any legacy `Phonetic` column.

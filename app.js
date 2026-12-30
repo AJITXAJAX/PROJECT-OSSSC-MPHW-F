@@ -335,9 +335,10 @@
     el("themeDialog")?.classList.remove("show");
   }
 
+  const ALL_SCREEN_IDS = ["homeScreen", "examScreen", "resultScreen", "notesScreen", "practiceScreen", "practiceResultScreen", "skillMathRunScreen", "skillMathNotesScreen", "skillEngRunScreen", "skillEngNotesScreen"];
   function showScreen(id) {
     document.body.classList.toggle("exam-active", id === "examScreen");
-    ["homeScreen", "examScreen", "resultScreen"].forEach((sid) => {
+    ALL_SCREEN_IDS.forEach((sid) => {
       const node = el(sid);
       if (node) node.classList.toggle("active", sid === id);
     });
@@ -1840,6 +1841,13 @@
     el("untimedMeta").textContent = `${item.subject} • ${item.unit || "General"}${item.lastReattemptTag ? " • " + item.lastReattemptTag : ""}`;
     el("untimedTitle").textContent = item.question;
     el("untimedPrevBtn").disabled = untimedIdx <= 0;
+    const rNext = el("untimedReattemptNextBtn");
+    if (rNext) {
+      const isLast = untimedIdx >= untimedQueue.length - 1;
+      rNext.textContent = isLast ? "Finish" : "Next →";
+      rNext.className = "btn btn-outlined";
+      rNext.disabled = false;
+    }
     startErrorStopwatch();
 
     const corrLetter = String(item.correctLetter || "").toUpperCase();
@@ -1904,12 +1912,18 @@
           banner.style.display = "block";
         }
 
-        // Unlock View Solution button smoothly
+        // Unlock View Solution button smoothly & highlight Next/Finish
         const vBtn = el("untimedViewSolBtn");
         if (vBtn) {
           vBtn.className = "btn btn-filled ut-unlocked";
           vBtn.setAttribute("aria-disabled", "false");
           vBtn.innerHTML = `${UNLOCK_ICON_SVG}<span>View Solution &rarr;</span>`;
+        }
+        const rNext = el("untimedReattemptNextBtn");
+        if (rNext) {
+          const isLast = untimedIdx >= untimedQueue.length - 1;
+          rNext.className = isLast ? "btn btn-filled" : "btn btn-tonal";
+          rNext.textContent = isLast ? "Finish" : "Next →";
         }
       });
     });
@@ -2961,11 +2975,13 @@
       stopErrorStopwatch();
       if (untimedIdx > 0) { untimedIdx--; renderUntimedItem(); }
     });
-    el("untimedNextBtn").addEventListener("click", () => {
+    function advanceUntimedQuestion() {
       stopErrorStopwatch();
       if (untimedIdx < untimedQueue.length - 1) { untimedIdx++; renderUntimedItem(); }
       else { resetUntimedSolutionLock(); el("untimedDialog").classList.remove("show"); syncBodyModalLock(); flushErrorBatch(false); }
-    });
+    }
+    el("untimedNextBtn").addEventListener("click", advanceUntimedQuestion);
+    el("untimedReattemptNextBtn")?.addEventListener("click", advanceUntimedQuestion);
 
     document.querySelectorAll("[data-lb-sort]").forEach((btn) => btn.addEventListener("click", () => {
       lbSortKey = btn.dataset.lbSort;

@@ -4254,3 +4254,233 @@ select.m3-select-native {
     display: none !important;
   }
 }
+
+
+/* ==================== v40: ERROR LAB NEXT FOOTER & PRACTICE RUNNER M3 PARITY ==================== */
+.ut-footer-reattempt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ut-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 440px) {
+  .ut-footer-reattempt {
+    gap: 6px;
+  }
+  .ut-footer-reattempt .btn {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+/* Practice Runner mobile-safe top app bar & direct footer alignment */
+#practiceScreen .top-app-bar .topbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+#practiceScreen #pracHeaderTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#practiceScreen .topbar-right {
+  flex-shrink: 0;
+  gap: 6px;
+}
+#practiceScreen #pracElapsedPill {
+  white-space: nowrap;
+}
+#practiceScreen .cbt-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#practiceScreen .cbt-bottom-bar .btn {
+  min-height: 48px;
+}
+@media (max-width: 599px) {
+  .prac-lbl-desk { display: none; }
+  #practiceScreen #pracExitBtn { padding: 0 10px; font-size: 12.5px; }
+  #practiceScreen #pracSubmitBtn { padding: 0 12px; font-size: 12.5px; }
+  #practiceScreen #pracPaletteBtn { padding: 0 10px; font-size: 12.5px; }
+}
+
+
+/* ==================== v41: VOICE SELECTOR, 3-SEG SKILL BAR & PODCAST MODULE ==================== */
+
+/* 3-Segment Skill Lab Switcher (responsive on 360px phones) */
+.skill-seg-3 {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.sk-lbl-short { display: none; }
+@media (max-width: 419px) {
+  .sk-lbl-full { display: none; }
+  .sk-lbl-short { display: inline; }
+  .skill-seg-3 .skill-seg-btn { padding: 0 8px; font-size: 12px; gap: 4px; }
+}
+
+/* Female / Male Voice Switcher */
+.voice-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  gap: 2px;
+}
+.voice-seg-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 9999px;
+  min-height: 32px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.voice-seg-btn.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.voice-seg-compact .voice-seg-btn {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+/* Hero Latest Podcast quick-launch pill */
+.hero-pod-banner {
+  appearance: none;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 26%, var(--md-sys-color-outline-variant));
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 45%, var(--md-sys-color-surface-container-lowest));
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.hero-pod-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hero-pod-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hero-pod-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+
+/* Podcast Library & Now Playing Card */
+.pod-toolbar { display: flex; flex-direction: column; gap: 10px; }
+.pod-player-card {
+  border-color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 28%, var(--md-sys-color-surface-container-lowest));
+}
+.pod-now-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pod-scrub-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.pod-seek-range {
+  flex: 1 1 0;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+}
+.pod-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.pod-embed-frame {
+  width: 100%;
+  height: 110px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.pod-episode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.pod-ep-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.pod-ep-card.is-active {
+  border-color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 22%, var(--md-sys-color-surface-container-lowest));
+}
+.pod-ep-body { flex: 1 1 0; min-width: 0; }
+.pod-ep-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.pod-ep-title { margin: 0 0 4px; }
+.pod-ep-desc { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant); font-size: 13.5px; line-height: 1.5; }
+.pod-play-fab {
+  appearance: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: var(--md-sys-elevation-1);
+}
+.pod-play-fab:active { transform: scale(0.95); }
