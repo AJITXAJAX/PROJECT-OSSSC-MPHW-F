@@ -347,7 +347,7 @@
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function switchTab(tab) {
+  function switchTab(tab, opts) {
     activeTab = tab;
     let activeBtn = null;
     document.querySelectorAll(".m3-nav-btn").forEach((b) => {
@@ -384,7 +384,7 @@
       window.RevisionLab.open();
     }
     if (tab === "skills" && window.SkillLab && typeof window.SkillLab.open === "function") {
-      window.SkillLab.open();
+      window.SkillLab.open(opts && opts.subTab);
     }
   }
 

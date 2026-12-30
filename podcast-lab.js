@@ -63,6 +63,7 @@
     const nextEp = episodes.find((ep) => !(st[ep.podcastId] && st[ep.podcastId].done));
     if (!nextEp) { b.style.display = "none"; return; }
     b.style.display = "flex";
+    b.dataset.podcastId = nextEp.podcastId || "";
     const t = $("latestPodcastTitle");
     const m = $("latestPodcastMeta");
     if (t) t.textContent = nextEp.title;
@@ -303,11 +304,31 @@
     }
   }
 
+  async function openPodcast(podcastId, opts) {
+    if (!loaded) await load(false);
+    const st = readState();
+    let target = podcastId ? episodes.find((ep) => ep.podcastId === podcastId) : null;
+    if (!target) target = episodes.find((ep) => !(st[ep.podcastId] && st[ep.podcastId].done)) || episodes[0];
+    if (!target) return;
+    if (!opts || opts.autoPlay !== false) {
+      await toggleEpisode(target);
+    } else {
+      currentEp = target;
+      renderList();
+    }
+    setTimeout(() => {
+      const btn = document.querySelector(`[data-pod-play="${CSS.escape ? CSS.escape(target.podcastId) : target.podcastId}"]`);
+      const card = btn ? btn.closest(".pod-min-card") : null;
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
+
   function wireEvents() {
     $("podRefreshBtn")?.addEventListener("click", () => load(true));
-    $("latestPodcastBanner")?.addEventListener("click", () => {
-      window.OSSSC_APP?.switchTab?.("skills");
-      window.SkillLab?.switchSubTab?.("podcast");
+    $("latestPodcastBanner")?.addEventListener("click", (e) => {
+      const pid = e.currentTarget?.dataset?.podcastId || "";
+      window.OSSSC_APP?.switchTab?.("skills", { subTab: "podcast" });
+      window.SkillLab?.openPodcast?.(pid, { autoPlay: true });
     });
     audioEl.addEventListener("timeupdate", () => {
       syncInlineProgress();
@@ -336,7 +357,7 @@
     });
   }
 
-  window.PodcastLab = { load, toggleEpisode, refreshState: () => { updateHeroBanner(); renderList(); } };
+  window.PodcastLab = { load, toggleEpisode, openPodcast, refreshState: () => { updateHeroBanner(); renderList(); } };
   document.addEventListener("DOMContentLoaded", () => {
     wireEvents();
     setTimeout(() => { if (!loaded) load(false); }, 1800);

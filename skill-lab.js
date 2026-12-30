@@ -309,21 +309,21 @@
   let engTableShowAll = false;
 
   function switchSkillSubTab(tab) {
-    activeSubTab = tab;
+    const t = tab === "podcasts" ? "podcast" : (tab === "math" || tab === "english" || tab === "podcast" ? tab : activeSubTab);
+    activeSubTab = t;
     document.querySelectorAll("[data-skill-sub]").forEach((b) => {
-      const on = b.dataset.skillSub === tab;
+      const on = b.dataset.skillSub === t;
       b.classList.toggle("active", on);
       b.setAttribute("aria-selected", String(on));
     });
     const pm = $("skillMathPane"), pe = $("skillEngPane"), pp = $("skillPodcastPane");
-    if (pm) pm.style.display = tab === "math" ? "block" : "none";
-    if (pe) pe.style.display = tab === "english" ? "block" : "none";
-    if (pp) pp.style.display = tab === "podcast" ? "block" : "none";
-    if (tab === "math" || tab === "english") loadSkillHistory(false);
-    if (tab === "english" && !vocabData) loadVocab(false);
-    if (tab === "podcast") window.PodcastLab?.load?.(false);
+    if (pm) pm.style.display = t === "math" ? "block" : "none";
+    if (pe) pe.style.display = t === "english" ? "block" : "none";
+    if (pp) pp.style.display = t === "podcast" ? "block" : "none";
+    if (t === "math" || t === "english") loadSkillHistory(false);
+    if (t === "english" && !vocabData) loadVocab(false);
+    if (t === "podcast") window.PodcastLab?.load?.(false);
   }
-  window.SkillLab = { switchSubTab: switchSkillSubTab };
 
   /* ==================== SKILL MATH ==================== */
   function renderTablePicker() {
@@ -986,7 +986,17 @@
   }
 
   window.SkillLab = {
-    open: () => switchSkillSubTab(activeSubTab),
+    open: (subTab) => {
+      const valid = (subTab === "math" || subTab === "english" || subTab === "podcast" || subTab === "podcasts");
+      switchSkillSubTab(valid ? subTab : activeSubTab);
+    },
+    switchSubTab: switchSkillSubTab,
+    openPodcast: async (podcastId, opts) => {
+      switchSkillSubTab("podcast");
+      if (window.PodcastLab && typeof window.PodcastLab.openPodcast === "function") {
+        await window.PodcastLab.openPodcast(podcastId, opts);
+      }
+    },
     refreshVocab: () => loadVocab(true)
   };
 
