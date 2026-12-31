@@ -2735,6 +2735,7 @@ body.modal-open {
   color: var(--md-sys-color-on-surface);
 }
 .note-subheading { margin: 12px 0 6px; font-size: 14.5px; font-weight: 700; }
+.note-subheading-sm { margin: 10px 0 4px; font-size: 13.5px; font-weight: 700; color: var(--md-sys-color-on-surface-variant); }
 .note-para { margin: 0 0 10px; }
 .note-para:last-child { margin-bottom: 0; }
 .note-list { margin: 4px 0 10px; padding-left: 20px; }

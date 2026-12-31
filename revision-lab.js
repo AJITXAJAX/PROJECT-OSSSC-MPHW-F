@@ -473,6 +473,14 @@
         i++; continue;
       }
 
+      // Level 4-6 headings (####, #####, ######)
+      const hSub = tr.match(/^(#{4,6})\s+(.+)$/);
+      if (hSub) {
+        const subText = stripBoldStars(hSub[2].trim());
+        out.push(`<h5 class="note-subheading-sm">${inlineMd(esc(subText))}</h5>`);
+        i++; continue;
+      }
+
       // Markdown table
       if (tr.startsWith("|") && i + 1 < lines.length && lines[i + 1].trim().match(/^\|[\s:-]+\|/)) {
         const tableLines = [];
