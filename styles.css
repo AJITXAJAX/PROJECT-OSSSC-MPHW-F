@@ -4727,3 +4727,155 @@ select.m3-select-native {
   font-size: 12px;
   color: var(--md-sys-color-on-surface-variant);
 }
+
+
+/* ==================== v46: PODCAST NEW BADGE, STUDY COACH & FIRE RIVAL ALERTS ==================== */
+
+.hero-pod-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.new-badge-pill,
+.pod-new-animated {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #EF4444, #F97316);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25);
+}
+.hero-pod-banner.has-new-pod .hero-pod-icon {
+  position: relative;
+}
+.hero-pod-banner.has-new-pod .hero-pod-icon::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid #F97316;
+  opacity: 0.7;
+  animation: podSonar 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes podSonar {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.m3-nav-pill { position: relative; }
+.pod-nav-dot,
+.pod-seg-dot {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #EF4444;
+  border: 1.5px solid var(--md-sys-color-surface);
+  pointer-events: none;
+}
+.skill-seg-btn { position: relative; }
+.pod-seg-dot { top: 6px; right: 6px; }
+
+/* Study Coach single-step focus card */
+.study-coach-card {
+  border-left: 4px solid var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 22%, var(--md-sys-color-surface-container-lowest));
+}
+.sc-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.sc-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sc-dot {
+  width: 10px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-outline-variant);
+  transition: width 220ms ease, background-color 220ms ease;
+}
+.sc-dot.is-done { background: var(--md-sys-color-success); }
+.sc-dot.is-current { width: 22px; background: var(--md-sys-color-primary); }
+.sc-topic-pill {
+  font-size: 11.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.sc-copy { flex: 1 1 220px; min-width: 0; }
+.sc-step-eyebrow {
+  color: var(--md-sys-color-primary);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+.sc-title { margin: 0 0 4px; }
+.sc-sub { margin: 0; color: var(--md-sys-color-on-surface-variant); }
+.sc-action-btn { flex-shrink: 0; min-height: 46px; }
+@media (max-width: 599px) {
+  .sc-action-btn { width: 100%; }
+}
+.sc-praise-banner {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--md-sys-color-success-container);
+  color: var(--md-sys-color-on-success-container);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Competitive Fire Rival Alert strip */
+.sc-rival-strip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: color-mix(in srgb, var(--md-sys-color-warning-container) 78%, var(--md-sys-color-surface-container-lowest));
+  color: var(--md-sys-color-on-warning-container);
+  border: 1px solid color-mix(in srgb, #F97316 42%, var(--md-sys-color-outline-variant));
+  font-size: 12.8px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.sc-flame-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Notes Completion footer button */
+.note-complete-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pod-banner.has-new-pod .hero-pod-icon::after { animation: none !important; display: none; }
+}

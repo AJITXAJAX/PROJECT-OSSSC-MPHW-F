@@ -67,13 +67,13 @@
     return s;
   }
 
-  // Motion.dev lazy loader (offline-safe fallback + prefers-reduced-motion)
+  // Motion loader consolidated to portal-fx.js (motion@15.0.3 + WAAPI fallback)
   const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let motionModPromise = null;
   function getMotion() {
     if (prefersReducedMotion()) return Promise.resolve(null);
     if (!motionModPromise) {
-      motionModPromise = import("https://cdn.jsdelivr.net/npm/motion@12/+esm").catch(() => null);
+      motionModPromise = import("https://cdn.jsdelivr.net/npm/motion@15.0.3/+esm").catch(() => null);
     }
     return motionModPromise;
   }
@@ -367,6 +367,9 @@
       window.PortalFX?.stagger(activePane.querySelectorAll(":scope > .surface-card, :scope > .kpi-grid > .kpi-tile"), { step: 0.035, maxDelay: 0.28 });
     }
     window.PortalFX?.sfx?.tabSwitch?.();
+    if (tab === "tests") {
+      window.StudyCoach?.onReturnToDashboard?.();
+    }
     if (tab === "errors") loadErrorLab(false);
     if (tab === "performance") {
       if (perfCache && (Date.now() - perfLoadedAt) < TAB_CACHE_TTL_MS) renderPerformanceFromData(perfCache);
@@ -1174,6 +1177,7 @@
     const timeTakenSec = Math.max(0, cbtTotalSec - cbtRemainingSec);
 
     renderScorecard({ totalQs, correct, incorrect, skipped, negPenalty, netMarks, maxMarks, netScorePct, accuracy, timeTakenSec, qPayload });
+    window.StudyCoach?.markTaskDone?.("cbt_test");
     window.PortalFX?.sfx?.fanfare();
     if (accuracy >= 75) window.PortalFX?.confetti?.({ count: 68 });
     showScreen("resultScreen");
@@ -1835,6 +1839,7 @@
       // Move permanently into SOLVED bucket (never delete from history!)
       item.bucket = "SOLVED";
       item.status = "ERROR_CORRECTED";
+      window.StudyCoach?.markTaskDone?.("error_lab");
     }
     return { tag, nextNum };
   }
@@ -3474,6 +3479,8 @@
     flushPendingQueue();
     if (pendingErrorBatch.length) flushErrorBatch(false);
     await loadInitPortal();
+    window.StudyCoach?.load?.(false);
+    window.PodcastLab?.refreshState?.();
   }
 
   // Expose clean integration bridge for modular labs (revision-lab.js & skill-lab.js)

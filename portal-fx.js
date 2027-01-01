@@ -564,8 +564,88 @@
       note(392, 0.18, 0.05, "sine", 0);
       note(523.25, 0.22, 0.045, "sine", 0.04);
       note(659.25, 0.26, 0.04, "sine", 0.08);
+    },
+    taskComplete() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      const notes = p === "arcade" ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 554.37, 659.25, 880];
+      notes.forEach((f, i) => note(f, p === "arcade" ? 0.18 : 0.26, 0.075, p === "arcade" ? "triangle" : "sine", i * 0.06));
+      pulseSoundIcon();
     }
   };
+
+  /* ==================== v46: PULSE BADGE, VANISH, FLAME LOOP & TASK REWARD ==================== */
+  function pulseBadge(el) {
+    if (!el || isReduced()) return { stop: () => {} };
+    let anim = null;
+    try {
+      anim = el.animate(
+        [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.09)", opacity: 0.92 }, { transform: "scale(1)", opacity: 1 }],
+        { duration: 1500, iterations: Infinity, easing: "ease-in-out" }
+      );
+    } catch (_) {}
+    return {
+      stop: () => {
+        try { if (anim) anim.cancel(); } catch (_) {}
+        clearInlineTransform(el);
+      }
+    };
+  }
+
+  function vanishBadge(el, onDone) {
+    if (!el) { if (typeof onDone === "function") onDone(); return; }
+    if (isReduced()) { el.remove(); if (typeof onDone === "function") onDone(); return; }
+    try {
+      const anim = el.animate(
+        [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.18)", opacity: 1, offset: 0.35 }, { transform: "scale(0)", opacity: 0 }],
+        { duration: 360, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)", fill: "forwards" }
+      );
+      anim.onfinish = () => { el.remove(); if (typeof onDone === "function") onDone(); };
+    } catch (_) {
+      el.remove();
+      if (typeof onDone === "function") onDone();
+    }
+  }
+
+  function flameLoop(el) {
+    if (!el || isReduced()) return { stop: () => {} };
+    let anim = null;
+    const startAnim = () => {
+      if (document.hidden || anim) return;
+      try {
+        anim = el.animate([
+          { transform: "scaleY(1) rotate(-3deg)", opacity: 0.95 },
+          { transform: "scaleY(1.14) rotate(3deg)", opacity: 1 },
+          { transform: "scaleY(0.96) rotate(-2deg)", opacity: 0.9 },
+          { transform: "scaleY(1.1) rotate(2deg)", opacity: 1 },
+          { transform: "scaleY(1) rotate(-3deg)", opacity: 0.95 }
+        ], { duration: 1400, iterations: Infinity, easing: "ease-in-out" });
+      } catch (_) {}
+    };
+    const onVis = () => {
+      if (document.hidden && anim) { try { anim.pause(); } catch (_) {} }
+      else if (!document.hidden && anim) { try { anim.play(); } catch (_) {} }
+      else startAnim();
+    };
+    startAnim();
+    document.addEventListener("visibilitychange", onVis);
+    return {
+      stop: () => {
+        document.removeEventListener("visibilitychange", onVis);
+        try { if (anim) anim.cancel(); } catch (_) {}
+        clearInlineTransform(el);
+      }
+    };
+  }
+
+  function celebrateTaskReward(cardEl, messageText) {
+    sfx.taskComplete();
+    confetti({ count: 48 });
+    if (cardEl) {
+      spring(cardEl, { scale: [1, 1.025, 1] }, { stiffness: 360, damping: 22, duration: 0.42 });
+      floatTag(cardEl, messageText || "Step Complete!", "success");
+    }
+  }
 
   /* ==================== GLOBAL BOOT & TACTILE DELEGATION ==================== */
   function initGlobalFx() {
@@ -607,7 +687,11 @@
     toggleSound,
     syncSoundButton,
     pulseSoundIcon,
-    clearInlineTransform
+    clearInlineTransform,
+    pulseBadge,
+    vanishBadge,
+    flameLoop,
+    celebrateTaskReward
   };
 
   if (document.readyState === "loading") {

@@ -505,6 +505,7 @@
       : `${mathOp} | ${mathDigits}-digit`;
     syncNode.textContent = "Syncing Skill XP...";
     const res = await syncXpToServer("mental_math", modeLabel, mathSolved, mathWrong, mathElapsedSec);
+    if (mathSolved >= 10 || mathSolved >= 1) window.StudyCoach?.markTaskDone?.("speed_math");
     syncNode.textContent = res.msg;
   }
 
@@ -859,6 +860,7 @@
     const syncNode = $("seSumSyncMsg");
     syncNode.textContent = "Syncing Skill XP...";
     const res = await syncXpToServer("english_vocab", modeMap[engMode] || engMode, engSolved, engWrong, engElapsedSec);
+    if (tot >= 1) window.StudyCoach?.markTaskDone?.("english_vocab");
     syncNode.textContent = res.msg;
   }
 

@@ -56,18 +56,82 @@
     return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]} ${parts[0]}`;
   }
 
+  let heroPulseHandle = null;
+  let listPulseHandle = null;
+
+  function syncNavPodcastDot(hasNew) {
+    const skillNav = document.querySelector('.m3-nav-btn[data-tab="skills"] .m3-nav-pill');
+    if (skillNav) {
+      let dot = skillNav.querySelector(".pod-nav-dot");
+      if (hasNew && !dot) {
+        dot = document.createElement("span");
+        dot.className = "pod-nav-dot";
+        dot.setAttribute("aria-hidden", "true");
+        skillNav.appendChild(dot);
+      } else if (!hasNew && dot) {
+        window.PortalFX?.vanishBadge?.(dot);
+      }
+    }
+    const podSeg = document.querySelector('.skill-seg-btn[data-skill-sub="podcast"]');
+    if (podSeg) {
+      let sdot = podSeg.querySelector(".pod-seg-dot");
+      if (hasNew && !sdot) {
+        sdot = document.createElement("span");
+        sdot.className = "pod-seg-dot";
+        sdot.setAttribute("aria-hidden", "true");
+        podSeg.appendChild(sdot);
+      } else if (!hasNew && sdot) {
+        window.PortalFX?.vanishBadge?.(sdot);
+      }
+    }
+  }
+
   function updateHeroBanner() {
     const b = $("latestPodcastBanner");
     if (!b) return;
+    if (heroPulseHandle) { heroPulseHandle.stop(); heroPulseHandle = null; }
     const st = readState();
+    const latestEp = episodes[0] || null;
+    const latestUnplayed = !!(latestEp && !(st[latestEp.podcastId] && st[latestEp.podcastId].playedOnce));
+    syncNavPodcastDot(latestUnplayed);
+
     const nextEp = episodes.find((ep) => !(st[ep.podcastId] && st[ep.podcastId].done));
     if (!nextEp) { b.style.display = "none"; return; }
     b.style.display = "flex";
     b.dataset.podcastId = nextEp.podcastId || "";
+    const isThisLatestNew = !!(latestEp && nextEp.podcastId === latestEp.podcastId && latestUnplayed);
+    b.classList.toggle("has-new-pod", isThisLatestNew);
     const t = $("latestPodcastTitle");
     const m = $("latestPodcastMeta");
+    const badge = $("latestPodcastNewBadge");
     if (t) t.textContent = nextEp.title;
     if (m) m.textContent = fmtDate(nextEp.dateAdded);
+    if (badge) {
+      badge.style.display = isThisLatestNew ? "inline-flex" : "none";
+      if (isThisLatestNew) heroPulseHandle = window.PortalFX?.pulseBadge?.(badge) || null;
+    }
+  }
+
+  function markPlayedOnce(podId) {
+    if (!podId) return;
+    const st = readState();
+    const prev = st[podId] || {};
+    if (prev.playedOnce) return;
+    saveState(podId, { playedOnce: true });
+    const latestEp = episodes[0];
+    if (latestEp && latestEp.podcastId === podId) {
+      const heroBadge = $("latestPodcastNewBadge");
+      if (heroBadge && heroBadge.style.display !== "none") {
+        window.PortalFX?.vanishBadge?.(heroBadge, () => {
+          $("latestPodcastBanner")?.classList.remove("has-new-pod");
+        });
+      }
+      syncNavPodcastDot(false);
+    }
+    const cardBadge = document.querySelector(`[data-pod-new-badge="${podId}"]`);
+    if (cardBadge) {
+      window.PortalFX?.vanishBadge?.(cardBadge);
+    }
   }
 
   async function load(force) {
@@ -124,18 +188,21 @@
     const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
     const SPIN_SVG = `<svg class="pod-spinner" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>`;
 
-    list.innerHTML = episodes.map((ep) => {
+    list.innerHTML = episodes.map((ep, idx) => {
       const p = st[ep.podcastId] || {};
       const isDone = !!p.done;
+      const isLatestUnplayed = idx === 0 && !p.playedOnce && !isDone;
       const isCurrent = !!(currentEp && currentEp.podcastId === ep.podcastId);
       const isFetching = fetchingId === ep.podcastId;
       const isPlaying = isCurrent && currentMode === "blob" && !audioEl.paused && !isFetching;
 
-      const cardCls = `pod-min-card ${isDone ? "is-listened" : "is-pending"}${isCurrent ? " is-playing" : ""}`;
+      const cardCls = `pod-min-card ${isDone ? "is-listened" : "is-pending"}${isCurrent ? " is-playing" : ""}${isLatestUnplayed ? " is-latest-new" : ""}`;
       const btnIcon = isFetching ? SPIN_SVG : (isPlaying ? PAUSE_SVG : PLAY_SVG);
       const statusBadge = isDone
         ? `<span class="pod-status-pill is-done">Listened &#10003;</span>`
-        : `<span class="pod-status-pill is-new">New</span>`;
+        : (isLatestUnplayed
+            ? `<span class="pod-status-pill is-new pod-new-animated" data-pod-new-badge="${esc(ep.podcastId)}">NEW</span>`
+            : `<span class="pod-status-pill is-new">New</span>`);
 
       let inlinePlayer = "";
       if (isCurrent) {
@@ -184,6 +251,10 @@
         ${inlinePlayer}
       </article>`;
     }).join("");
+
+    if (listPulseHandle) { listPulseHandle.stop(); listPulseHandle = null; }
+    const animBadge = list.querySelector(".pod-new-animated");
+    if (animBadge) listPulseHandle = window.PortalFX?.pulseBadge?.(animBadge) || null;
 
     list.querySelectorAll("[data-pod-play]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -280,6 +351,7 @@
       if (srcInfo.mode === "embed") {
         currentMode = "embed";
         currentEmbedUrl = srcInfo.url;
+        markPlayedOnce(ep.podcastId);
         renderList();
         return;
       }
@@ -295,6 +367,7 @@
         syncInlineProgress();
       };
       await audioEl.play().catch(() => {});
+      markPlayedOnce(ep.podcastId);
       setupMediaSession(ep);
       renderList();
     } catch (err) {
@@ -346,11 +419,15 @@
         }
       }
     });
-    audioEl.addEventListener("play", renderList);
+    audioEl.addEventListener("play", () => {
+      if (currentEp) markPlayedOnce(currentEp.podcastId);
+      renderList();
+    });
     audioEl.addEventListener("pause", renderList);
     audioEl.addEventListener("ended", () => {
       if (currentEp) {
-        saveState(currentEp.podcastId, { pos: 0, done: true });
+        saveState(currentEp.podcastId, { pos: 0, done: true, playedOnce: true });
+        window.StudyCoach?.markTaskDone?.("podcast", { podcastId: currentEp.podcastId });
         updateHeroBanner();
         renderList();
       }

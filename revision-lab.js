@@ -636,15 +636,40 @@
       const rendered = renderDynamicNotesHtml(res.notesBody);
       if (jump) jump.innerHTML = rendered.jumpHtml;
       body.innerHTML = rendered.bodyHtml;
-      wireNoteJumpChips();
+      wireNoteJumpChips(contentObj);
     } catch (err) {
       body.innerHTML = `<div class="empty-state">${esc(err.message || "Could not load notes.")}</div>`;
     }
   }
 
-  function wireNoteJumpChips() {
+  function noteCoachKey(c) {
+    const n = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return `${n(c.subject)}::${n(c.unit)}::${n(c.content)}`;
+  }
+
+  function wireNoteJumpChips(contentObj) {
     const body = $("notesReaderBody");
-    if (body) window.PortalFX?.observeReveal(body, ".note-section-card, .glossary-item");
+    if (body) {
+      if (contentObj) {
+        const ck = noteCoachKey(contentObj);
+        const alreadyDone = !!(window.StudyCoach?.isNoteCompleted?.(ck));
+        const wrap = document.createElement("div");
+        wrap.className = "note-complete-wrap";
+        wrap.innerHTML = `<button type="button" class="btn ${alreadyDone ? "btn-tonal" : "btn-filled"}" id="markNotesDoneBtn">${alreadyDone ? "Notes Completed &#10003;" : "Mark Notes Completed &#10003;"}</button>`;
+        body.appendChild(wrap);
+        const btn = $("markNotesDoneBtn");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            window.StudyCoach?.markTaskDone?.("notes", { contentKey: ck });
+            btn.className = "btn btn-tonal";
+            btn.innerHTML = "Notes Completed &#10003;";
+            window.PortalFX?.sfx?.taskComplete?.();
+            window.PortalFX?.floatTag?.(btn, "Notes Done!", "success");
+          });
+        }
+      }
+      window.PortalFX?.observeReveal(body, ".note-section-card, .glossary-item");
+    }
     document.querySelectorAll("[data-note-jump]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-note-jump]").forEach((b) => b.classList.toggle("active", b === btn));
@@ -923,6 +948,7 @@
       if (res && res.ok) {
         synced = true;
         if (res.sessionDelta) sessionDelta = res.sessionDelta;
+        window.StudyCoach?.markTaskDone?.("practice", { contentKey: noteCoachKey(pracSession.contentObj) });
         if (res.updatedTree) {
           treeData = res.updatedTree;
           treeRollNo = stu ? String(stu.rollNo || "").toUpperCase() : "";
@@ -1103,10 +1129,12 @@
     });
   }
 
-  // Expose public API for app.js
+  // Expose public API for app.js & StudyCoach
   window.RevisionLab = {
     open: () => loadTree(false),
     refresh: () => loadTree(true),
+    openContentNotes: (c) => { if (c) openNotesReader(c); },
+    startContentPractice: (c) => { if (c) startPractice(c, false); },
     invalidateCache
   };
 
