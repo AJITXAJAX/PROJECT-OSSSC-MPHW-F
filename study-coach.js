@@ -307,7 +307,11 @@
         praise.style.display = "block";
         setTimeout(() => { if (praise) praise.style.display = "none"; }, 4600);
       }
-      window.PortalFX?.celebrateTaskReward?.(host, "Step Complete!");
+      window.PortalFX?.celebrateTaskReward?.(
+        host,
+        pr.isCycleComplete ? "Topic Mastered!" : "Step Complete!",
+        { isCycleComplete: !!pr.isCycleComplete }
+      );
     }
   }
 
@@ -333,8 +337,15 @@
       if (!localProg.cycleCompletedSteps.includes(step)) {
         localProg.cycleCompletedSteps.push(step);
       }
+      const isCycleComplete = computeActiveStep(contentObj) === null;
       const line = PRAISE_LINES[Math.floor(Math.random() * PRAISE_LINES.length)];
-      pendingReward = { step, message: `Fantastic effort, ${getFirstName()}! ${line}` };
+      pendingReward = {
+        step,
+        isCycleComplete,
+        message: isCycleComplete
+          ? `Topic Mastered, ${getFirstName()}! Moving on to the next syllabus topic — keep shining!`
+          : `Fantastic effort, ${getFirstName()}! ${line}`
+      };
     }
     writeLocal(roll, localProg);
     syncRemote();

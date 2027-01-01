@@ -571,6 +571,33 @@
       const notes = p === "arcade" ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 554.37, 659.25, 880];
       notes.forEach((f, i) => note(f, p === "arcade" ? 0.18 : 0.26, 0.075, p === "arcade" ? "triangle" : "sine", i * 0.06));
       pulseSoundIcon();
+    },
+    fireworkPop() {
+      const p = getSoundPack();
+      if (p === "off") return;
+      const ctx = ensureAudio();
+      if (!ctx || !masterNode) return;
+      try {
+        const now = ctx.currentTime;
+        const len = Math.floor(ctx.sampleRate * 0.12);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = p === "arcade" ? 1300 : 950;
+        bp.Q.value = 1.4;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(p === "arcade" ? 0.095 : 0.065, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        src.connect(bp); bp.connect(gain); gain.connect(masterNode);
+        src.start(now);
+        // Gentle high harmonic shimmer
+        note(p === "arcade" ? 1567.98 : 1318.5, 0.22, 0.032, "sine", 0.02);
+        note(p === "arcade" ? 2093.0 : 1760.0, 0.26, 0.022, "sine", 0.06);
+      } catch (_) {}
     }
   };
 
@@ -638,12 +665,190 @@
     };
   }
 
-  function celebrateTaskReward(cardEl, messageText) {
-    sfx.taskComplete();
-    confetti({ count: 48 });
+  /* ==================== GOOGLE-STYLE TRANSPARENT CANVAS FIREWORKS ==================== */
+  let fwCanvas = null;
+  let fwCtx = null;
+  let fwSparks = [];
+  let fwRockets = [];
+  let fwRaf = 0;
+  let fwSafetyTimer = null;
+
+  function stopFireworks() {
+    if (fwRaf) { cancelAnimationFrame(fwRaf); fwRaf = 0; }
+    if (fwSafetyTimer) { clearTimeout(fwSafetyTimer); fwSafetyTimer = null; }
+    fwSparks = [];
+    fwRockets = [];
+    if (fwCanvas && fwCanvas.parentNode) fwCanvas.remove();
+    fwCanvas = null;
+    fwCtx = null;
+  }
+
+  function spawnFwBurst(x, y, count) {
+    const palette = getThemeConfettiColors().concat(["#FFD166", "#FF6B6B", "#6EC6FF"]);
+    const baseHue = palette[Math.floor(Math.random() * palette.length)];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
+      const speed = 1.6 + Math.random() * 4.6;
+      const color = i % 3 === 0 ? palette[i % palette.length] : baseHue;
+      fwSparks.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: 0.955 + Math.random() * 0.015,
+        size: 2.0 + Math.random() * 1.8,
+        color,
+        trail: [{ x, y }]
+      });
+    }
+  }
+
+  function ensureFwCanvas() {
+    if (fwCanvas && fwCtx) return true;
+    try {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      fwCanvas = document.createElement("canvas");
+      fwCanvas.className = "fx-confetti-canvas";
+      fwCanvas.width = vw * dpr;
+      fwCanvas.height = vh * dpr;
+      fwCanvas.style.width = `${vw}px`;
+      fwCanvas.style.height = `${vh}px`;
+      fwCtx = fwCanvas.getContext("2d");
+      if (!fwCtx) return false;
+      fwCtx.scale(dpr, dpr);
+      document.body.appendChild(fwCanvas);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function tickFireworks() {
+    if (document.hidden) { stopFireworks(); return; }
+    if (!fwCanvas || !fwCtx) { stopFireworks(); return; }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    fwCtx.clearRect(0, 0, vw, vh);
+    fwCtx.globalCompositeOperation = isDark ? "lighter" : "source-over";
+    fwCtx.shadowBlur = isDark ? 0 : 6;
+
+    // Update rising rockets (grand preset)
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const rk = fwRockets[i];
+      rk.y += rk.vy;
+      rk.trail.push({ x: rk.x, y: rk.y });
+      if (rk.trail.length > 6) rk.trail.shift();
+      fwCtx.beginPath();
+      fwCtx.strokeStyle = rk.color;
+      fwCtx.shadowColor = rk.color;
+      fwCtx.lineWidth = 2.2;
+      fwCtx.globalAlpha = 0.85;
+      fwCtx.moveTo(rk.trail[0].x, rk.trail[0].y);
+      for (let t = 1; t < rk.trail.length; t++) fwCtx.lineTo(rk.trail[t].x, rk.trail[t].y);
+      fwCtx.stroke();
+      if (rk.y <= rk.targetY) {
+        spawnFwBurst(rk.x, rk.y, rk.sparkCount);
+        sfx.fireworkPop();
+        fwRockets.splice(i, 1);
+      }
+    }
+
+    // Update radial sparks with 5-6 point trail history
+    for (let i = fwSparks.length - 1; i >= 0; i--) {
+      const s = fwSparks[i];
+      s.vx *= 0.985;
+      s.vy = s.vy * 0.985 + 0.055;
+      s.x += s.vx;
+      s.y += s.vy;
+      s.alpha *= s.decay;
+      s.trail.push({ x: s.x, y: s.y });
+      if (s.trail.length > 6) s.trail.shift();
+      if (s.alpha < 0.03) { fwSparks.splice(i, 1); continue; }
+
+      fwCtx.globalAlpha = Math.max(0, Math.min(1, s.alpha));
+      fwCtx.strokeStyle = s.color;
+      fwCtx.shadowColor = s.color;
+      fwCtx.lineWidth = s.size;
+      fwCtx.lineCap = "round";
+      fwCtx.beginPath();
+      fwCtx.moveTo(s.trail[0].x, s.trail[0].y);
+      for (let t = 1; t < s.trail.length; t++) fwCtx.lineTo(s.trail[t].x, s.trail[t].y);
+      fwCtx.stroke();
+    }
+
+    fwCtx.globalAlpha = 1;
+    fwCtx.shadowBlur = 0;
+    fwCtx.globalCompositeOperation = "source-over";
+
+    if (fwSparks.length > 0 || fwRockets.length > 0) {
+      fwRaf = requestAnimationFrame(tickFireworks);
+    } else {
+      stopFireworks();
+    }
+  }
+
+  function fireworks(opts) {
+    if (isReduced() || document.hidden) return;
+    if (!ensureFwCanvas()) return;
+    const o = opts || {};
+    const isGrand = o.intensity === "grand";
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const palette = getThemeConfettiColors();
+
+    if (isGrand) {
+      const shots = 5;
+      for (let i = 0; i < shots; i++) {
+        const delay = i * (260 + Math.random() * 120);
+        const tx = vw * (0.18 + Math.random() * 0.64);
+        const ty = vh * (0.16 + Math.random() * 0.28);
+        const sc = 50 + Math.floor(Math.random() * 18);
+        setTimeout(() => {
+          if (document.hidden || !ensureFwCanvas()) return;
+          fwRockets.push({ x: tx, y: vh * 0.72, targetY: ty, vy: -(9 + Math.random() * 3), sparkCount: sc, color: palette[i % palette.length], trail: [{ x: tx, y: vh * 0.72 }] });
+          if (!fwRaf) fwRaf = requestAnimationFrame(tickFireworks);
+        }, delay);
+      }
+    } else {
+      let ax = vw * 0.5, ay = vh * 0.24;
+      if (o.anchorEl && o.anchorEl.getBoundingClientRect) {
+        const r = o.anchorEl.getBoundingClientRect();
+        ax = Math.max(80, Math.min(vw - 80, r.left + r.width * 0.5));
+        ay = Math.max(70, Math.min(vh * 0.45, r.top + 10));
+      }
+      const sc1 = 36 + Math.floor(Math.random() * 10);
+      const sc2 = 36 + Math.floor(Math.random() * 10);
+      spawnFwBurst(ax - 54, ay, sc1);
+      sfx.fireworkPop();
+      setTimeout(() => {
+        if (document.hidden || !ensureFwCanvas()) return;
+        spawnFwBurst(ax + 54, Math.max(64, ay - 22), sc2);
+        sfx.fireworkPop();
+        if (!fwRaf) fwRaf = requestAnimationFrame(tickFireworks);
+      }, 220);
+    }
+
+    if (!fwRaf) fwRaf = requestAnimationFrame(tickFireworks);
+    if (fwSafetyTimer) clearTimeout(fwSafetyTimer);
+    fwSafetyTimer = setTimeout(stopFireworks, isGrand ? 3600 : 2100);
+  }
+
+  function celebrateTaskReward(cardEl, messageText, opts) {
+    const isCycleComplete = !!(opts && opts.isCycleComplete);
+    if (isCycleComplete) {
+      sfx.fanfare();
+      fireworks({ intensity: "grand" });
+      confetti({ count: 54 });
+    } else {
+      sfx.taskComplete();
+      fireworks({ intensity: "step", anchorEl: cardEl });
+    }
     if (cardEl) {
       spring(cardEl, { scale: [1, 1.025, 1] }, { stiffness: 360, damping: 22, duration: 0.42 });
-      floatTag(cardEl, messageText || "Step Complete!", "success");
+      floatTag(cardEl, messageText || (isCycleComplete ? "Topic Mastered!" : "Step Complete!"), "success");
     }
   }
 
@@ -691,6 +896,7 @@
     pulseBadge,
     vanishBadge,
     flameLoop,
+    fireworks,
     celebrateTaskReward
   };
 
